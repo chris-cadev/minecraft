@@ -1,0 +1,175 @@
+# Shared helpers for server/scripts/*.sh (local + remote use).
+# Shellcheck-friendly bash. Source with: . "$(dirname "$0")/common.sh"
+# shellcheck shell=bash
+set -euo pipefail
+
+# Repo root = parent of parent of this file when run from a checkout;
+# on the remote host the synced scripts live under $REMOTE_DIR/scripts.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." 2>/dev/null && pwd || echo "$SCRIPT_DIR")"
+
+# Load .env from repo root when present (local runs). Remote runs get env
+# from the ssh caller, so a missing .env there is fine.
+if [ -f "$REPO_ROOT/.env" ]; then
+  set -a
+  # shellcheck disable=SC1091
+  . "$REPO_ROOT/.env"
+  set +a
+fi
+
+# Tool PATH bootstrap (needed on BOTH ends):
+# non-interactive ssh never sources shell rc files, so mise-managed tools
+# (java, tmux, …) installed via `mise use -g` are invisible unless their
+# shim dirs are on PATH. Prepend every candidate that exists — harmless
+# when absent, decisive when present. Remote run.sh sources this same file,
+# so remote checks benefit automatically.
+for _d in "$HOME/.local/share/mise/shims" "$HOME/.mise/shims" "$HOME/.local/bin"; do
+  if [ -d "$_d" ]; then
+    case ":$PATH:" in
+      *":$_d:"*) ;;
+      *) PATH="$_d:$PATH" ;;
+    esac
+  fi
+done
+unset _d
+
+# Defaults (mirror .env.example; nothing hardcoded downstream of this).
+: "${LABSERV_HOST:=}"
+: "${LABSERV_PORT:=22}"
+: "${LABSERV_USER:=chris}"
+: "${SSH_KEY:=$HOME/.ssh/id_ed25519}"
+: "${REMOTE_DIR:=/home/chris/services/minecraft}"
+: "${MC_VERSION:=1.21.11}"
+: "${PAPER_BUILD:=latest}"
+: "${MC_MEMORY_MIN:=1G}"
+: "${MC_MEMORY_MAX:=4G}"
+: "${TMUX_SESSION:=minecraft}"
+: "${EULA:=false}"
+: "${TUNNEL_PROVIDER:=playit}"
+: "${TUNNEL_SECRET:=}"
+: "${TUNNEL_SESSION:=mc-tunnel}"
+
+FILL_API="https://fill.papermc.io/v3/projects/paper"
+# NOTE (Nov 2026): Paper API v2 (api.papermc.io) is sunset (410 gone).
+# Resolution uses PaperMC Fill v3. MC_VERSION stays an opaque string
+# (Mojang 26.x-safe: no "1." assumptions). Old pins like 1.21.11 still resolve.
+
+# require_var NAME — abort naming the missing variable + pointer (spec: remote-deploy).
+require_var() {
+  local name="$1" value="${!1:-}"
+  if [ -z "$value" ]; then
+    echo "error: $name is not set. Copy .env.example to .env and fill in $name." >&2
+    exit 1
+  fi
+}
+
+require_remote_vars() {
+  require_var LABSERV_HOST
+  # PORT/USER/REMOTE_DIR have safe defaults; HOST (+ key material at use time) do not.
+}
+
+# Remote shell preamble: same shim bootstrap for ad-hoc ssh commands, which
+# never source common.sh on the remote side. Kept single-line for ssh.
+REMOTE_BOOTSTRAP='for d in "$HOME/.local/share/mise/shims" "$HOME/.mise/shims" "$HOME/.local/bin"; do [ -d "$d" ] && case ":$PATH:" in *":$d:"*) ;; *) PATH="$d:$PATH";; esac; done'
+
+# ssh_remote [cmd...] — run a command on labserv001. No args ⇒ interactive shell.
+# Key auth, non-interactive under normal operation; host-key verification stays
+# strict (default) so new/changed host keys fail loudly instead of silently.
+ssh_remote() {
+  require_remote_vars
+  local key="$SSH_KEY"
+  # Tilde expansion (mise does not expand ~ inside .env values).
+  case "$key" in
+    "~/"*) key="$HOME/${key#~/}" ;;
+    "~") key="$HOME" ;;
+  esac
+  if [ ! -f "$key" ]; then
+    echo "error: SSH_KEY '$SSH_KEY' not found. Set SSH_KEY to your private key path." >&2
+    exit 1
+  fi
+  if [ $# -eq 0 ]; then
+    ssh -p "$LABSERV_PORT" -i "$key" -o BatchMode=yes -o ConnectTimeout=10 \
+      "$LABSERV_USER@$LABSERV_HOST"
+  else
+    ssh -p "$LABSERV_PORT" -i "$key" -o BatchMode=yes -o ConnectTimeout=10 \
+      "$LABSERV_USER@$LABSERV_HOST" "$REMOTE_BOOTSTRAP; $*"
+  fi
+}
+
+# paper_version_json — raw Fill v3 version metadata, or fail fast on bad version.
+paper_version_json() {
+  local version="$1" json
+  if ! json="$(curl -fsSL --max-time 20 "$FILL_API/versions/$version" 2>/dev/null)"; then
+    echo "error: unknown MC_VERSION '$version' (Fill has no such Paper version)." >&2
+    echo "error: check MC_VERSION in .env; browse https://fill.papermc.io (e.g. 26.3, 1.21.11)." >&2
+    return 1
+  fi
+  echo "$json"
+}
+
+# paper_java_minimum — minimum Java major for a version (21 for 1.21.x, 25 for 26.x).
+paper_java_minimum() {
+  local version="$1" json min
+  json="$(paper_version_json "$version")" || return 1
+  min="$(echo "$json" | grep -o '"minimum":[0-9]*' | head -1 | grep -o '[0-9]*')"
+  echo "${min:-21}"
+}
+
+# paper_build_number — echo numeric build for $PAPER_BUILD ("latest" supported).
+# Treats MC_VERSION as an opaque string (Mojang 26.x-safe: no "1." assumptions).
+paper_build_number() {
+  local version="$1" want="$2" json build
+  if [ "$want" != "latest" ]; then
+    # Verify the pinned build exists (fail fast on typos).
+    if ! json="$(curl -fsSL --max-time 20 "$FILL_API/versions/$version/builds/$want" 2>/dev/null)"; then
+      echo "error: Paper build $want for MC_VERSION '$version' does not exist." >&2
+      return 1
+    fi
+    echo "$want"
+    return 0
+  fi
+  if ! json="$(curl -fsSL --max-time 20 "$FILL_API/versions/$version/builds/latest" 2>/dev/null)"; then
+    echo "error: unknown MC_VERSION '$version' (Fill has no such Paper version)." >&2
+    echo "error: check MC_VERSION in .env; browse https://fill.papermc.io (e.g. 26.3, 1.21.11)." >&2
+    return 1
+  fi
+  build="$(echo "$json" | grep -o '"id":[0-9]*' | head -1 | grep -o '[0-9]*')"
+  if [ -z "${build:-}" ]; then
+    echo "error: no builds listed for MC_VERSION '$version'." >&2
+    return 1
+  fi
+  echo "$build"
+}
+
+# paper_build_json — raw Fill v3 metadata for one numeric build.
+paper_build_json() {
+  local version="$1" build="$2"
+  curl -fsSL --max-time 20 "$FILL_API/versions/$version/builds/$build" 2>/dev/null || {
+    echo "error: Paper build $build for MC_VERSION '$version' does not exist." >&2
+    return 1
+  }
+}
+
+# paper_jar_info — echo "<build> <jar-name> <download-url> <sha256>".
+paper_jar_info() {
+  local version="$1" want="$2" build json jar url sha
+  build="$(paper_build_number "$version" "$want")" || return 1
+  json="$(paper_build_json "$version" "$build")" || return 1
+  jar="$(echo "$json" | grep -o '"name":"[^"]*\.jar"' | head -1 | cut -d'"' -f4)"
+  url="$(echo "$json" | grep -o '"url":"[^"]*"' | head -1 | cut -d'"' -f4)"
+  sha="$(echo "$json" | grep -o '"sha256":"[0-9a-fA-F]*"' | head -1 | cut -d'"' -f4)"
+  if [ -z "${jar:-}" ] || [ -z "${url:-}" ]; then
+    echo "error: could not determine jar download for $version build $build." >&2
+    return 1
+  fi
+  echo "$build $jar $url ${sha:-}"
+}
+
+# paper_jar_url — echo the download URL for $MC_VERSION/$PAPER_BUILD.
+paper_jar_url() {
+  paper_jar_info "$1" "$2" | cut -d' ' -f3
+}
+
+java_flags() {
+  echo "-Xms$MC_MEMORY_MIN -Xmx$MC_MEMORY_MAX"
+}

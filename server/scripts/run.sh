@@ -1,0 +1,206 @@
+#!/usr/bin/env bash
+# Remote PaperMC runtime entrypoint (runs ON labserv001).
+# Local dry-run/verify path: run.sh --help | run.sh resolve --dry-run
+# Remote lifecycle (executed via ssh by start/stop/restart/status/logs wrappers,
+# or directly on the host, e.g. from cron @reboot):
+#   run.sh {start|stop|restart|status|logs|resolve} [--dry-run]
+#
+# Layout: everything resolves under $REMOTE_DIR (default
+# /home/chris/services/minecraft). Nothing hardcodes host paths.
+set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck disable=SC1091
+. "$SCRIPT_DIR/common.sh"
+
+usage() {
+  cat <<EOF
+Usage: run.sh [start|stop|restart|status|logs|resolve] [--dry-run] [--help]
+
+Env (see .env.example): REMOTE_DIR MC_VERSION PAPER_BUILD
+MC_MEMORY_MIN MC_MEMORY_MAX TMUX_SESSION EULA
+
+  resolve [--dry-run]  print the Paper jar URL for MC_VERSION/PAPER_BUILD
+  start   [--dry-run]  fetch jar (if needed), gate EULA, launch under tmux
+  stop                graceful stop (say + stop, then kill on timeout)
+  restart [--dry-run] stop then start
+  status              tmux session + Java process liveness
+  logs                last 100 tmux pane lines (attach: tmux attach -t \$TMUX_SESSION)
+EOF
+}
+
+DRY_RUN=0
+CMD="${1:-start}"
+for arg in "$@"; do
+  case "$arg" in
+    --help|-h) usage; exit 0 ;;
+    --dry-run) DRY_RUN=1 ;;
+  esac
+done
+case "$CMD" in
+  --dry-run) CMD="start" ;;
+esac
+
+SERVER_DIR="$REMOTE_DIR"
+JAR_FILE="$SERVER_DIR/paper.jar"
+VERSION_FILE="$SERVER_DIR/.paper-version"
+EULA_FILE="$SERVER_DIR/eula.txt"
+
+require_java() {
+  local minimum="${1:-21}"
+  if ! command -v java >/dev/null 2>&1; then
+    echo "error: java not found on remote. Install Java $minimum+ (e.g. sudo apt install openjdk-$minimum-jre-headless) and retry." >&2
+    return 1
+  fi
+  local major
+  major="$(java -version 2>&1 | grep -oE 'version "[0-9]+' | grep -oE '[0-9]+' | head -1 || true)"
+  if [ -z "${major:-}" ] || [ "$major" -lt "$minimum" ]; then
+    echo "error: Java $minimum+ is required for MC_VERSION=$MC_VERSION (found: ${major:-unknown})." >&2
+    return 1
+  fi
+}
+
+resolve_jar() {
+  local info build jar url sha
+  if ! info="$(paper_jar_info "$MC_VERSION" "$PAPER_BUILD")"; then
+    return 1
+  fi
+  build="$(echo "$info" | cut -d' ' -f1)"
+  jar="$(echo "$info" | cut -d' ' -f2)"
+  url="$(echo "$info" | cut -d' ' -f3)"
+  sha="$(echo "$info" | cut -d' ' -f4)"
+  if [ "$DRY_RUN" = "1" ]; then
+    echo "MC_VERSION=$MC_VERSION PAPER_BUILD=$PAPER_BUILD -> build $build ($jar)"
+    echo "jar URL: $url"
+    [ -n "$sha" ] && echo "sha256: $sha"
+    # shellcheck disable=SC2086
+    echo "java flags: java $(java_flags) -jar paper.jar nogui"
+    echo "(dry-run: nothing downloaded, Java not started)"
+    return 0
+  fi
+  mkdir -p "$SERVER_DIR"
+  if [ -f "$VERSION_FILE" ] && [ "$(cat "$VERSION_FILE" 2>/dev/null)" = "$MC_VERSION/$build" ] && [ -f "$JAR_FILE" ]; then
+    echo "paper.jar already at $MC_VERSION build $build"
+    return 0
+  fi
+  echo "downloading Paper $MC_VERSION build $build ($jar) ..."
+  curl -fsSL --max-time 300 -o "$JAR_FILE.tmp" "$url"
+  if [ -n "$sha" ] && command -v sha256sum >/dev/null 2>&1; then
+    echo "$sha  $JAR_FILE.tmp" | sha256sum -c - || {
+      echo "error: sha256 mismatch for downloaded jar; refusing to install." >&2
+      rm -f "$JAR_FILE.tmp"
+      return 1
+    }
+  fi
+  mv "$JAR_FILE.tmp" "$JAR_FILE"
+  echo "$MC_VERSION/$build" > "$VERSION_FILE"
+  echo "saved $JAR_FILE ($MC_VERSION build $build)"
+}
+
+gate_eula() {
+  if [ "$DRY_RUN" = "1" ]; then
+    if [ "$EULA" = "true" ]; then
+      echo "(dry-run: would write eula=true to $EULA_FILE)"
+    else
+      echo "(dry-run: EULA=false -> start would stop here until EULA=true)"
+    fi
+    return 0
+  fi
+  mkdir -p "$(dirname "$EULA_FILE")"
+  if [ "$EULA" = "true" ]; then
+    echo "eula=true" > "$EULA_FILE"
+    return 0
+  fi
+  if [ ! -f "$EULA_FILE" ]; then
+    echo "eula=false" > "$EULA_FILE"
+  fi
+  if ! grep -q "^eula=true" "$EULA_FILE" 2>/dev/null; then
+    echo "error: Mojang EULA not accepted. Set EULA=true in .env, redeploy, and restart." >&2
+    echo "By setting EULA=true you agree to https://aka.ms/MinecraftEULA." >&2
+    return 1
+  fi
+}
+
+do_start() {
+  local java_min
+  java_min="$(paper_java_minimum "$MC_VERSION" 2>/dev/null)" || java_min=21
+  require_java "$java_min"
+  resolve_jar || return 1
+  gate_eula || return 1
+  if ! command -v tmux >/dev/null 2>&1; then
+    echo "error: tmux not found on remote. Install tmux (e.g. sudo apt install tmux) and retry." >&2
+    return 1
+  fi
+  if tmux has-session -t "$TMUX_SESSION" 2>/dev/null; then
+    if tmux capture-pane -p -t "$TMUX_SESSION" 2>/dev/null | grep -q .; then
+      echo "tmux session '$TMUX_SESSION' already running; use restart to replace it."
+      return 0
+    fi
+  else
+    tmux new-session -d -s "$TMUX_SESSION" -c "$SERVER_DIR"
+  fi
+  if [ "$DRY_RUN" = "1" ]; then
+    # shellcheck disable=SC2086
+    echo "would run in tmux '$TMUX_SESSION': java $(java_flags) -jar paper.jar nogui"
+    echo "(dry-run: server not started)"
+    return 0
+  fi
+  # shellcheck disable=SC2086
+  tmux send-keys -t "$TMUX_SESSION" "cd '$SERVER_DIR' && exec java $(java_flags) -jar paper.jar nogui" C-m
+  echo "started PaperMC in tmux session '$TMUX_SESSION' (reattach: tmux attach -t $TMUX_SESSION)"
+}
+
+do_stop() {
+  if ! tmux has-session -t "$TMUX_SESSION" 2>/dev/null; then
+    echo "tmux session '$TMUX_SESSION' not running."
+    return 0
+  fi
+  tmux send-keys -t "$TMUX_SESSION" "say Server stopping in 5s..." C-m || true
+  sleep 5
+  tmux send-keys -t "$TMUX_SESSION" "stop" C-m || true
+  for _ in $(seq 1 24); do
+    pgrep -f "paper\.jar" >/dev/null 2>&1 || break
+    sleep 5
+  done
+  if pgrep -f "paper\.jar" >/dev/null 2>&1; then
+    echo "graceful stop timed out; killing session '$TMUX_SESSION'."
+    tmux kill-session -t "$TMUX_SESSION" || true
+  else
+    echo "server stopped."
+  fi
+}
+
+do_status() {
+  local tmux_state="missing" java_state="missing"
+  if tmux has-session -t "$TMUX_SESSION" 2>/dev/null; then tmux_state="alive"; fi
+  if pgrep -f "paper\.jar" >/dev/null 2>&1; then java_state="alive (pid $(pgrep -f 'paper\.jar' | head -1))"; fi
+  echo "tmux session '$TMUX_SESSION': $tmux_state"
+  echo "java paper.jar: $java_state"
+  if [ "$tmux_state" = "alive" ] && [ "$java_state" != "missing" ]; then
+    return 0
+  fi
+  return 1
+}
+
+do_logs() {
+  if ! tmux has-session -t "$TMUX_SESSION" 2>/dev/null; then
+    echo "tmux session '$TMUX_SESSION' not running; no logs."
+    return 1
+  fi
+  tmux capture-pane -p -t "$TMUX_SESSION" -S -100
+}
+
+case "$CMD" in
+  resolve) resolve_jar ;;
+  start) do_start ;;
+  stop) do_stop ;;
+  restart)
+    do_stop || true
+    do_start ;;
+  status) do_status ;;
+  logs) do_logs ;;
+  --help|-h|help) usage ;;
+  *)
+    echo "error: unknown command '$CMD'" >&2
+    usage >&2
+    exit 1 ;;
+esac
