@@ -16,7 +16,7 @@ if ! command -v rsync >/dev/null 2>&1; then
   exit 1
 fi
 RSYNC_KEY="$SSH_KEY"
-case "$RSYNC_KEY" in "~/"*) RSYNC_KEY="$HOME/${RSYNC_KEY#~/}" ;; "~") RSYNC_KEY="$HOME" ;; esac
+case "$RSYNC_KEY" in "~/"*) RSYNC_KEY="$HOME/${RSYNC_KEY:2}" ;; "~") RSYNC_KEY="$HOME" ;; esac
 rsync -avz -e "ssh -p $LABSERV_PORT -i $RSYNC_KEY -o BatchMode=yes" \
   "$SCRIPT_DIR/" "$LABSERV_USER@$LABSERV_HOST:$REMOTE_DIR/scripts/"
 ssh_remote "chmod +x '$REMOTE_DIR/scripts/'*.sh"

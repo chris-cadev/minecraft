@@ -1,0 +1,10 @@
+# Instance registry (SINGLE-SOURCED — do not duplicate).
+# Shared contract between:
+#   - whitelist-applier  (click in /admin → host HTTP applier → tmux)
+#   - whitelist-hot-reload (laptop `mise run whitelist:*` → tmux)
+# Both triggers use THESE instance ids and THESE tmux sessions.
+# Task families (hot-reload): `whitelist:*` = survival, `creative:whitelist:*` = creative.
+# Failure rule (both): stopped instance ⇒ fail fast naming the instance, send nothing.
+# Readers: bash `source`s this file; python parses non-comment KEY=VALUE lines.
+survival=minecraft
+creative=minecraft-creative

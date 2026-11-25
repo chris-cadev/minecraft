@@ -1,0 +1,7 @@
+# instance=RCON-port map (SINGLE-SOURCED — do not duplicate).
+# Read by the whitelist applier (server/scripts/applier.py).
+# RCON binds loopback-only conceptually; Paper binds it on 0.0.0.0, so the
+# host firewall MUST drop remote RCON ports (see rcon-config.sh + runbook).
+# Change ports here (not via env) so survival/creative never drift apart.
+survival=25575
+creative=25576

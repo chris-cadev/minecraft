@@ -1,0 +1,25 @@
+# Geyser-Spigot config template (NetherNet via playit).
+# Managed file: rendered at deploy time from .env, NEVER committed with secrets.
+# Placeholders look like @NAME@ and are filled by server/scripts/geyser-config.sh
+# (bedrock port, NetherNet token, java auth-type, optional advertise block).
+# Partial config: Geyser fills any missing keys with its own defaults.
+# Do NOT edit the copy on labserv001: `mise run deploy` overwrites it.
+bedrock:
+  address: 0.0.0.0
+  port: @GEYSER_BEDROCK_PORT@
+  webrtc-port: 0
+  # Ignored by playit's signaling server. Optional on some systems.
+@GEYSER_ADVERTISE_BLOCK@
+  transport: nethernet
+  clone-remote-port: false
+
+  signaling:
+    mode: nxs
+    stun-discovery: false
+
+    nxs:
+      token: '@GEYSER_NXS_TOKEN@'
+      endpoint: https://nethernet.playit.gg
+
+java:
+  auth-type: @GEYSER_AUTH_TYPE@

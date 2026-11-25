@@ -45,6 +45,10 @@ JAR_FILE="$SERVER_DIR/paper.jar"
 VERSION_FILE="$SERVER_DIR/.paper-version"
 EULA_FILE="$SERVER_DIR/eula.txt"
 
+# Audit log (multi-operator box): who ran what, when. Append-only.
+echo "$(date -Iseconds 2>/dev/null || date) ${USER:-?} $CMD tmux=$TMUX_SESSION" \
+  >> "$(dirname "$SERVER_DIR")/ops.log" 2>/dev/null || true
+
 require_java() {
   local minimum="${1:-21}"
   if ! command -v java >/dev/null 2>&1; then
@@ -120,24 +124,88 @@ gate_eula() {
   fi
 }
 
+# ensure_property <file> <key> <value> — idempotent server.properties edit:
+# updates the key when present, appends when missing. Only manages keys we
+# own; every other line is left untouched.
+ensure_property() {
+  local file="$1" key="$2" value="$3"
+  if [ ! -f "$file" ]; then
+    echo "# Managed by run.sh (server-port/level-type); other lines untouched." > "$file"
+  fi
+  if grep -qE "^$key=" "$file"; then
+    sed -i "s|^$key=.*|$key=$value|" "$file"
+  else
+    echo "$key=$value" >> "$file"
+  fi
+}
+
+# ensure_instance_identity — per-instance ports/world-type. server-port is
+# always enforced (two servers on one host must not share 25565); level-type
+# only when LEVEL_TYPE is set (applies to FRESH worlds; existing worlds ignore
+# it). Geyser's Bedrock port is pre-seeded before first boot and patched on
+# later boots (scoped to the bedrock: block so remote: stays intact).
+ensure_instance_identity() {
+  mkdir -p "$SERVER_DIR"
+  ensure_property "$SERVER_DIR/server.properties" "server-port" "$MC_SERVER_PORT"
+  if [ -n "${LEVEL_TYPE:-}" ]; then
+    ensure_property "$SERVER_DIR/server.properties" "level-type" "$LEVEL_TYPE"
+  fi
+  if [ -n "${LEVEL_GENERATOR_SETTINGS:-}" ]; then
+    ensure_property "$SERVER_DIR/server.properties" "generator-settings" "$LEVEL_GENERATOR_SETTINGS"
+  fi
+  if [ -n "${GAME_MODE:-}" ]; then
+    ensure_property "$SERVER_DIR/server.properties" "gamemode" "$GAME_MODE"
+  fi
+  if [ -n "${FORCE_GAMEMODE:-}" ]; then
+    ensure_property "$SERVER_DIR/server.properties" "force-gamemode" "$FORCE_GAMEMODE"
+  fi
+  local geyser_config="$SERVER_DIR/plugins/Geyser-Spigot/config.yml"
+  if [ ! -f "$geyser_config" ]; then
+    mkdir -p "$(dirname "$geyser_config")"
+    printf 'bedrock:\n  address: 0.0.0.0\n  port: %s\n' "$GEYSER_PORT" > "$geyser_config"
+    echo "pre-seeded Geyser Bedrock port $GEYSER_PORT (rest fills with defaults on boot)"
+  elif grep -q "transport: nethernet" "$geyser_config"; then
+    # Template-owned (server/templates/geyser-config.yml via geyser-config.sh):
+    # the NetherNet token + ports are managed there. Hands off.
+    echo "Geyser config is template-managed (nethernet); leaving untouched"
+  else
+    awk -v port="$GEYSER_PORT" '
+      /^bedrock:/ { inbed=1 }
+      inbed && /^  port:/ { $0="  port: " port; inbed=0 }
+      /^[^[:space:]]/ && !/^bedrock:/ { inbed=0 }
+      { print }
+    ' "$geyser_config" > "$geyser_config.tmp" && mv "$geyser_config.tmp" "$geyser_config"
+  fi
+}
+
 do_start() {
   local java_min
   java_min="$(paper_java_minimum "$MC_VERSION" 2>/dev/null)" || java_min=21
   require_java "$java_min"
   resolve_jar || return 1
   gate_eula || return 1
+  if [ "$DRY_RUN" = "1" ]; then
+    echo "(dry-run: would enforce server-port=$MC_SERVER_PORT in server.properties)"
+    [ -n "${LEVEL_TYPE:-}" ] && echo "(dry-run: would enforce level-type=$LEVEL_TYPE)"
+    [ -n "${GAME_MODE:-}" ] && echo "(dry-run: would enforce gamemode=$GAME_MODE force-gamemode=${FORCE_GAMEMODE:-<unchanged>})"
+    echo "(dry-run: would enforce Geyser Bedrock port $GEYSER_PORT)"
+  else
+    ensure_instance_identity
+  fi
   if ! command -v tmux >/dev/null 2>&1; then
     echo "error: tmux not found on remote. Install tmux (e.g. sudo apt install tmux) and retry." >&2
     return 1
   fi
   if tmux has-session -t "$TMUX_SESSION" 2>/dev/null; then
-    if tmux capture-pane -p -t "$TMUX_SESSION" 2>/dev/null | grep -q .; then
-      echo "tmux session '$TMUX_SESSION' already running; use restart to replace it."
+    if [ -n "$(instance_pids)" ]; then
+      echo "tmux session '$TMUX_SESSION' already running paper; use restart to replace it."
       return 0
     fi
-  else
-    tmux new-session -d -s "$TMUX_SESSION" -c "$SERVER_DIR"
+    # La sesión existe pero java ya no corre (pane muerto tras un stop):
+    # reciclarla en vez de asumir que "ya está corriendo".
+    tmux kill-session -t "$TMUX_SESSION" 2>/dev/null || true
   fi
+  tmux new-session -d -s "$TMUX_SESSION" -c "$SERVER_DIR"
   if [ "$DRY_RUN" = "1" ]; then
     # shellcheck disable=SC2086
     echo "would run in tmux '$TMUX_SESSION': java $(java_flags) -jar paper.jar nogui"
@@ -158,10 +226,10 @@ do_stop() {
   sleep 5
   tmux send-keys -t "$TMUX_SESSION" "stop" C-m || true
   for _ in $(seq 1 24); do
-    pgrep -f "paper\.jar" >/dev/null 2>&1 || break
+    [ -z "$(instance_pids)" ] && break
     sleep 5
   done
-  if pgrep -f "paper\.jar" >/dev/null 2>&1; then
+  if [ -n "$(instance_pids)" ]; then
     echo "graceful stop timed out; killing session '$TMUX_SESSION'."
     tmux kill-session -t "$TMUX_SESSION" || true
   else
@@ -169,10 +237,22 @@ do_stop() {
   fi
 }
 
+# instance_pids — PIDs of paper.jar processes whose working directory is
+# $SERVER_DIR (i.e. belonging to THIS instance, not a sibling server).
+instance_pids() {
+  local pid cwd
+  for pid in $(pgrep -f "paper\.jar" 2>/dev/null); do
+    cwd="$(readlink "/proc/$pid/cwd" 2>/dev/null || true)"
+    [ "$cwd" = "$SERVER_DIR" ] && echo "$pid"
+  done
+  return 0 # last [ ] test may be false when a sibling instance owns the last pid
+}
+
 do_status() {
-  local tmux_state="missing" java_state="missing"
+  local tmux_state="missing" java_state="missing" pids
   if tmux has-session -t "$TMUX_SESSION" 2>/dev/null; then tmux_state="alive"; fi
-  if pgrep -f "paper\.jar" >/dev/null 2>&1; then java_state="alive (pid $(pgrep -f 'paper\.jar' | head -1))"; fi
+  pids="$(instance_pids)"
+  if [ -n "$pids" ]; then java_state="alive (pid $(echo "$pids" | head -1))"; fi
   echo "tmux session '$TMUX_SESSION': $tmux_state"
   echo "java paper.jar: $java_state"
   if [ "$tmux_state" = "alive" ] && [ "$java_state" != "missing" ]; then

@@ -8,13 +8,26 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." 2>/dev/null && pwd || echo "$SCRIPT_DIR")"
 
-# Load .env from repo root when present (local runs). Remote runs get env
-# from the ssh caller, so a missing .env there is fine.
+# Load .env from repo root when present (local runs), but ONLY for variables
+# that are not already set — so `creative:*` mise tasks (and callers) can
+# override per-instance values (REMOTE_DIR, TMUX_SESSION, ports, ...) via
+# the environment. Remote runs get env from the ssh caller.
 if [ -f "$REPO_ROOT/.env" ]; then
-  set -a
-  # shellcheck disable=SC1091
-  . "$REPO_ROOT/.env"
-  set +a
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in ''|'#'*) continue ;; *'='*) ;; *) continue ;; esac
+    key="${line%%=*}"
+    key="$(echo "$key" | tr -d '[:space:]')"
+    case "$key" in ''|*[!A-Za-z0-9_]* ) continue ;; esac
+    if [ -z "${!key+x}" ]; then
+      val="${line#*=}"
+      case "$val" in
+        '"'*'"') val="${val#\"}"; val="${val%\"}" ;;
+        "'"*"'") val="${val#\'}"; val="${val%\'}" ;;
+      esac
+      printf -v "$key" '%s' "$val"
+      export "$key"
+    fi
+  done < "$REPO_ROOT/.env"
 fi
 
 # Tool PATH bootstrap (needed on BOTH ends):
@@ -46,6 +59,10 @@ unset _d
 : "${GEYSER_BUILD:=latest}"
 : "${FLOODGATE_VERSION:=latest}"
 : "${FLOODGATE_BUILD:=latest}"
+# AuthMe (login passwords, login-auth change): pinned Paper build.
+: "${AUTHME_VERSION:=6.0.1}"
+# PacketEvents (AuthMe ProtectInventory/DenyTabComplete dependency, no config).
+: "${PACKETEVENTS_VERSION:=2.14.0}"
 : "${MC_MEMORY_MIN:=1G}"
 : "${MC_MEMORY_MAX:=4G}"
 : "${TMUX_SESSION:=minecraft}"
@@ -53,6 +70,23 @@ unset _d
 : "${TUNNEL_PROVIDER:=playit}"
 : "${TUNNEL_SECRET:=}"
 : "${TUNNEL_SESSION:=mc-tunnel}"
+# Per-instance identity (multi-server on one host). LEVEL_TYPE empty = don't
+# touch server.properties (safe default for the main server); set to e.g.
+# minecraft:flat for a creative instance (applies to FRESH worlds only).
+: "${MC_SERVER_PORT:=25565}"
+: "${LEVEL_TYPE:=}"
+: "${LEVEL_GENERATOR_SETTINGS:=}"
+# GAME_MODE empty = don't touch (main stays as generated). Creative: creative.
+: "${GAME_MODE:=}"
+# FORCE_GAMEMODE forces every login to GAME_MODE (true/false, empty = don't touch).
+: "${FORCE_GAMEMODE:=}"
+: "${GEYSER_PORT:=19132}"
+
+# Assignments forwarded to remote run.sh invocations (wrappers + deploy).
+# Computed after .env load so task-level overrides win. REMOTE_DIR is FIRST
+# and mandatory: without it the remote side falls back to the main-server
+# default and one instance operates on the other's directory.
+REMOTE_RUN_ENV="REMOTE_DIR='$REMOTE_DIR' MC_VERSION='$MC_VERSION' PAPER_BUILD='$PAPER_BUILD' MC_MEMORY_MIN='$MC_MEMORY_MIN' MC_MEMORY_MAX='$MC_MEMORY_MAX' TMUX_SESSION='$TMUX_SESSION' EULA='$EULA' MC_SERVER_PORT='$MC_SERVER_PORT' LEVEL_TYPE='$LEVEL_TYPE' LEVEL_GENERATOR_SETTINGS='$LEVEL_GENERATOR_SETTINGS' GAME_MODE='$GAME_MODE' FORCE_GAMEMODE='$FORCE_GAMEMODE' GEYSER_PORT='$GEYSER_PORT'"
 
 FILL_API="https://fill.papermc.io/v3/projects/paper"
 # NOTE (Nov 2026): Paper API v2 (api.papermc.io) is sunset (410 gone).
@@ -83,9 +117,10 @@ REMOTE_BOOTSTRAP='for d in "$HOME/.local/share/mise/shims" "$HOME/.mise/shims" "
 ssh_remote() {
   require_remote_vars
   local key="$SSH_KEY"
-  # Tilde expansion (mise does not expand ~ inside .env values).
+  # Tilde expansion (neither bash `source` nor ${var#~/} can be relied on for
+  # this across bash versions — slice the prefix explicitly).
   case "$key" in
-    "~/"*) key="$HOME/${key#~/}" ;;
+    "~/"*) key="$HOME/${key:2}" ;;
     "~") key="$HOME" ;;
   esac
   if [ ! -f "$key" ]; then
@@ -213,6 +248,46 @@ geyser_resolve() {
 # geyser_jar_url <project> <version> <build> — direct jar download URL.
 geyser_jar_url() {
   echo "$GEYSER_API/$1/versions/$2/builds/$3/downloads/spigot"
+}
+
+# authme_resolve <want-version> — echo "<version>". "latest" queries GitHub.
+authme_resolve() {
+  local want="$1" tag
+  if [ "$want" != "latest" ]; then
+    echo "$want"
+    return 0
+  fi
+  tag="$(curl -fsSL --max-time 20 https://api.github.com/repos/AuthMe/AuthMeReloaded/releases/latest 2>/dev/null | grep -o '"tag_name": *"[^"]*"' | head -1 | cut -d'"' -f4)" || true
+  if [ -z "${tag:-}" ]; then
+    echo "error: could not resolve latest AuthMe version (network/API?)." >&2
+    return 1
+  fi
+  echo "$tag"
+}
+
+# authme_jar_url <version> — direct Paper-build jar download URL.
+authme_jar_url() {
+  echo "https://github.com/AuthMe/AuthMeReloaded/releases/download/$1/AuthMe-$1-Paper.jar"
+}
+
+# packetevents_resolve <want-version> — echo "<version>". "latest" queries GitHub.
+packetevents_resolve() {
+  local want="$1" tag
+  if [ "$want" != "latest" ]; then
+    echo "$want"
+    return 0
+  fi
+  tag="$(curl -fsSL --max-time 20 https://api.github.com/repos/retrooper/packetevents/releases/latest 2>/dev/null | grep -o '"tag_name": *"[^"]*"' | head -1 | cut -d'"' -f4 | sed 's/^v//')" || true
+  if [ -z "${tag:-}" ]; then
+    echo "error: could not resolve latest PacketEvents version (network/API?)." >&2
+    return 1
+  fi
+  echo "$tag"
+}
+
+# packetevents_jar_url <version> — direct spigot jar download URL.
+packetevents_jar_url() {
+  echo "https://github.com/retrooper/packetevents/releases/download/v$1/packetevents-spigot-$1.jar"
 }
 
 java_flags() {

@@ -11,8 +11,12 @@ description = "Create REMOTE_DIR on labserv001 and preflight Java 21+/tmux/rsync
 run = "bash server/scripts/provision.sh"
 
 [tasks.deploy]
-description = "Sync server payload to labserv001 (world-safe) and resolve Paper jar"
-run = "bash server/scripts/deploy.sh"
+description = "Sync server payload to labserv001 (world-safe), resolve Paper jar + push Geyser NetherNet config"
+run = "bash server/scripts/deploy.sh && bash server/scripts/geyser-config.sh"
+
+[tasks."geyser:config"]
+description = "Render Geyser-Spigot config.yml from template + .env (GEYSER_NXS_TOKEN secret) and push it 0600 to labserv001"
+run = "bash server/scripts/geyser-config.sh"
 
 [tasks.start]
 description = "Start PaperMC on labserv001 in tmux"
@@ -45,3 +49,117 @@ run = "bash server/scripts/tunnel.sh start"
 [tasks."tunnel:status"]
 description = "Show tunnel agent liveness + public address"
 run = "bash server/scripts/tunnel.sh status"
+
+# Creative flat server (second instance): own dir/session/ports, 2G max.
+# Inline env wins over .env by construction (see common.sh loader).
+[tasks."creative:provision"]
+description = "Create creative instance dir on labserv001"
+run = "REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative bash server/scripts/provision.sh"
+
+[tasks."creative:deploy"]
+description = "Sync payload + plugins to creative instance (world-safe) and push its NetherNet Geyser config"
+run = "REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative bash server/scripts/deploy.sh && REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative MC_SERVER_PORT=25566 GEYSER_BEDROCK_PORT=19133 GEYSER_NXS_TOKEN=\"$GEYSER_NXS_TOKEN_CREATIVE\" bash server/scripts/geyser-config.sh"
+
+[tasks."creative:geyser-config"]
+description = "Render + push creative Geyser-Spigot config.yml (own NetherNet token) 0600 to labserv001"
+run = "REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative MC_SERVER_PORT=25566 GEYSER_BEDROCK_PORT=19133 GEYSER_NXS_TOKEN=\"$GEYSER_NXS_TOKEN_CREATIVE\" bash server/scripts/geyser-config.sh"
+
+[tasks."creative:start"]
+description = "Start creative server (flat, 1G/2G) on labserv001"
+run = "REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative MC_SERVER_PORT=25566 LEVEL_TYPE=minecraft:flat MC_MEMORY_MIN=1G MC_MEMORY_MAX=2G GEYSER_PORT=19133 GAME_MODE=creative FORCE_GAMEMODE=true bash server/scripts/start.sh"
+
+[tasks."creative:stop"]
+description = "Gracefully stop creative server"
+run = "REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative MC_SERVER_PORT=25566 LEVEL_TYPE=minecraft:flat MC_MEMORY_MIN=1G MC_MEMORY_MAX=2G GEYSER_PORT=19133 bash server/scripts/stop.sh"
+
+[tasks."creative:restart"]
+description = "Restart creative server"
+run = "REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative MC_SERVER_PORT=25566 LEVEL_TYPE=minecraft:flat MC_MEMORY_MIN=1G MC_MEMORY_MAX=2G GEYSER_PORT=19133 GAME_MODE=creative FORCE_GAMEMODE=true bash server/scripts/restart.sh"
+
+[tasks."creative:status"]
+description = "Report creative tmux + Java liveness"
+run = "REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative MC_SERVER_PORT=25566 LEVEL_TYPE=minecraft:flat MC_MEMORY_MIN=1G MC_MEMORY_MAX=2G GEYSER_PORT=19133 bash server/scripts/status.sh"
+
+[tasks."creative:logs"]
+description = "Show creative server console output"
+run = "REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative MC_SERVER_PORT=25566 LEVEL_TYPE=minecraft:flat MC_MEMORY_MIN=1G MC_MEMORY_MAX=2G GEYSER_PORT=19133 bash server/scripts/logs.sh"
+
+[tasks."whitelist:add"]
+description = "Whitelist a player on survival (hot, no restart): whitelist:add <player>"
+run = "bash server/scripts/whitelist.sh add"
+
+[tasks."whitelist:remove"]
+description = "Remove a player from survival whitelist (hot): whitelist:remove <player>"
+run = "bash server/scripts/whitelist.sh remove"
+
+[tasks."whitelist:list"]
+description = "Show survival whitelist as Paper enforces it"
+run = "bash server/scripts/whitelist.sh list"
+
+[tasks."whitelist:reload"]
+description = "Re-read survival whitelist.json from disk (hot)"
+run = "bash server/scripts/whitelist.sh reload"
+
+[tasks."whitelist:on"]
+description = "Enforce survival whitelist"
+run = "bash server/scripts/whitelist.sh on"
+
+[tasks."whitelist:off"]
+description = "Stop enforcing survival whitelist"
+run = "bash server/scripts/whitelist.sh off"
+
+[tasks."creative:whitelist:add"]
+description = "Whitelist a player on creative (hot, no restart)"
+run = "REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative bash server/scripts/whitelist.sh add"
+
+[tasks."creative:whitelist:remove"]
+description = "Remove a player from creative whitelist (hot)"
+run = "REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative bash server/scripts/whitelist.sh remove"
+
+[tasks."creative:whitelist:list"]
+description = "Show creative whitelist as Paper enforces it"
+run = "REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative bash server/scripts/whitelist.sh list"
+
+[tasks."creative:whitelist:reload"]
+description = "Re-read creative whitelist.json from disk (hot)"
+run = "REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative bash server/scripts/whitelist.sh reload"
+
+[tasks."creative:whitelist:on"]
+description = "Enforce creative whitelist"
+run = "REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative bash server/scripts/whitelist.sh on"
+
+[tasks."creative:whitelist:off"]
+description = "Stop enforcing creative whitelist"
+run = "REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative bash server/scripts/whitelist.sh off"
+
+[tasks."applier:start"]
+description = "Start host applier (127.0.0.1:18080) for /admin one-click apply"
+run = "bash server/scripts/applier-ctl.sh start"
+
+[tasks."applier:stop"]
+description = "Stop host applier (admin falls back to manual command)"
+run = "bash server/scripts/applier-ctl.sh stop"
+
+[tasks."applier:restart"]
+description = "Restart host applier"
+run = "bash server/scripts/applier-ctl.sh restart"
+
+[tasks."applier:status"]
+description = "Host applier liveness (tmux session + 401 probe + log tail)"
+run = "bash server/scripts/applier-ctl.sh status"
+
+[tasks."applier:smoke"]
+description = "Remote smoke test (401/400/applied/instance-down, self-cleaning)"
+run = "bash server/scripts/applier-ctl.sh smoke"
+
+[tasks."applier:tunnel"]
+description = "Local forward 127.0.0.1:18882 -> applier on labserv001 (for npm run dev)"
+run = "bash server/scripts/applier-ctl.sh tunnel"
+
+[tasks."rcon:config"]
+description = "Enable Paper RCON for the applier (survival) + store password host-side"
+run = "bash server/scripts/rcon-config.sh"
+
+[tasks."creative:rcon-config"]
+description = "Enable Paper RCON for the applier (creative) + store password host-side"
+run = "REMOTE_DIR=/home/chris/services/minecraft-creative RCON_INSTANCE=creative RCON_PASSWORD=$RCON_PASSWORD_CREATIVE bash server/scripts/rcon-config.sh"

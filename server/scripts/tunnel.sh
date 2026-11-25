@@ -59,13 +59,20 @@ tunnel_start() {
 
 tunnel_status() {
   if ssh_remote "tmux has-session -t '$TUNNEL_SESSION' 2>/dev/null"; then
-    echo "tunnel session '$TUNNEL_SESSION' ($TUNNEL_PROVIDER): alive"
+    echo "tunnel session '$TUNNEL_SESSION' ($TUNNEL_PROVIDER): alive (tmux)"
     ssh_remote "tmux capture-pane -p -t '$TUNNEL_SESSION' -S -30 2>/dev/null | grep -oiE '[a-z0-9.-]+\.(at\.ply\.gg|play\.gg)(:[0-9]+)?' | head -5 || true"
     echo "reattach: ssh -p $LABSERV_PORT $LABSERV_USER@$LABSERV_HOST -t \"tmux attach -t $TUNNEL_SESSION\""
-  else
-    echo "tunnel session '$TUNNEL_SESSION' ($TUNNEL_PROVIDER): NOT running (run tunnel:start)."
-    return 1
+    return 0
   fi
+  # El agente también puede correr como daemon del sistema (p. ej. playitd
+  # instalado por apt), fuera de tmux: no reportarlo como caído.
+  if ssh_remote "pgrep -f 'playitd|playit-linux' >/dev/null 2>&1"; then
+    echo "tunnel agent ($TUNNEL_PROVIDER): alive (system daemon, not tmux)"
+    echo "check addresses in the playit.gg dashboard (no tmux pane to read)."
+    return 0
+  fi
+  echo "tunnel session '$TUNNEL_SESSION' ($TUNNEL_PROVIDER): NOT running (run tunnel:start)."
+  return 1
 }
 
 case "$CMD" in
