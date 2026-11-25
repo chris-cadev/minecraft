@@ -1,5 +1,10 @@
 import { defineConfig } from 'astro/config';
 import node from '@astrojs/node';
+import dotenv from 'dotenv';
+
+// .env solo para desarrollo local (dev/build). En producción (labserv001)
+// el entorno lo pone docker-compose; el servidor standalone no lee .env.
+dotenv.config();
 
 // SSR standalone: server list (SERVERS_JSON) and whitelist/admin flows
 // are rendered per request; SQLite lives at /data/whitelist.db.

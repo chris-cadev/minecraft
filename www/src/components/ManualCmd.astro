@@ -1,0 +1,33 @@
+---
+// Comando manual equivalente (rollback sin applier): se muestra junto al
+// error para poder aplicarlo a mano en la consola del servidor.
+interface Props {
+  target: string | null;
+}
+
+const { target } = Astro.props;
+
+let cmds: string[] = [];
+try {
+  const arr: unknown = target ? JSON.parse(target) : [];
+  if (Array.isArray(arr)) {
+    cmds = arr.map((t) => {
+      const o = t as { bedrock?: boolean; player?: string; instance?: string };
+      const cmd = `${o.bedrock ? 'fwhitelist' : 'whitelist'} add ${o.player ?? '?'}`;
+      return o.instance ? `[${o.instance}] ${cmd}` : cmd;
+    });
+  }
+} catch {
+  cmds = [];
+}
+---
+{cmds.length > 0 && (
+  <p class="tenue" style="font-size:13px">
+    Manual:{' '}
+    {cmds.map((c, i) => (
+      <span>
+        {i > 0 && ' · '}<code>{c}</code>
+      </span>
+    ))}
+  </p>
+)}

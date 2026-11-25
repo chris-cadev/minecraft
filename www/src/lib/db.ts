@@ -19,6 +19,9 @@ export interface Solicitud {
   ip: string | null;
   status: Estado;
   note: string | null;
+  apply_state: string;
+  apply_target: string | null;
+  applied_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -68,6 +71,21 @@ export function getDb(ruta?: string): DatabaseSync {
     );
     CREATE INDEX IF NOT EXISTS idx_requests_status ON requests(status, id);
   `);
+  // Migración ligera: columnas de apply (el panel aprueba y aplica).
+  const cols = new Set(
+    (db.prepare('PRAGMA table_info(requests)').all() as { name: string }[]).map(
+      (c) => c.name,
+    ),
+  );
+  if (!cols.has('apply_state')) {
+    db.exec(`ALTER TABLE requests ADD COLUMN apply_state TEXT NOT NULL DEFAULT 'pending'`);
+  }
+  if (!cols.has('apply_target')) {
+    db.exec('ALTER TABLE requests ADD COLUMN apply_target TEXT');
+  }
+  if (!cols.has('applied_at')) {
+    db.exec('ALTER TABLE requests ADD COLUMN applied_at TEXT');
+  }
   return db;
 }
 
@@ -124,4 +142,50 @@ export function decideRequest(
        RETURNING *`,
     )
     .get(decision, note ?? null, id) as Solicitud | undefined;
+}
+
+export function getRequest(id: number, ruta?: string): Solicitud | undefined {
+  const d = getDb(ruta);
+  return d.prepare('SELECT * FROM requests WHERE id = ?').get(id) as
+    | Solicitud
+    | undefined;
+}
+
+export type ApplyState = 'applied' | 'apply-error' | 'instance-down';
+
+export function setApplyOutcome(
+  id: number,
+  state: ApplyState | 'pending',
+  targetJson: string | null,
+  ruta?: string,
+): void {
+  const d = getDb(ruta);
+  d.prepare(
+    `UPDATE requests
+     SET apply_state = ?, apply_target = COALESCE(?, apply_target),
+         applied_at = CASE WHEN ? = 'applied' THEN datetime('now') ELSE applied_at END,
+         updated_at = datetime('now')
+     WHERE id = ?`,
+  ).run(state, targetJson, state, id);
+}
+
+export function setNote(id: number, note: string | null, ruta?: string): void {
+  const d = getDb(ruta);
+  d.prepare(
+    `UPDATE requests SET note = ?, updated_at = datetime('now') WHERE id = ?`,
+  ).run(note, id);
+}
+
+/** Reabre una solicitud decidida: vuelve a pendiente y limpia decisión + apply. */
+export function reopenRequest(id: number, ruta?: string): Solicitud | undefined {
+  const d = getDb(ruta);
+  return d
+    .prepare(
+      `UPDATE requests
+       SET status = 'pending', note = NULL, apply_state = 'pending',
+           apply_target = NULL, applied_at = NULL, updated_at = datetime('now')
+       WHERE id = ? AND status != 'pending'
+       RETURNING *`,
+    )
+    .get(id) as Solicitud | undefined;
 }

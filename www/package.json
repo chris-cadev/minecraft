@@ -10,8 +10,9 @@
     "test": "node --test test/db.test.mjs"
   },
   "dependencies": {
+    "@astrojs/node": "^9.1.0",
     "astro": "^5.13.0",
-    "@astrojs/node": "^9.1.0"
+    "dotenv": "^18.0.10"
   },
   "allowScripts": {
     "esbuild@0.27.7": true,

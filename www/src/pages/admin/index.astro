@@ -1,12 +1,25 @@
 ---
 import AdminBase from '../../layouts/AdminBase.astro';
+import ManualCmd from '../../components/ManualCmd.astro';
 import { listRequests, type Solicitud } from '../../lib/db';
 import { loadServidores } from '../../lib/servidores';
 
 // Mundos ofrecidos en la revisión: los configurados, o los 3 de la
-// referencia si no hay SERVERS_JSON.
+// referencia si no hay SERVERS_JSON. El value lleva "backend:edition"
+// para que el approve sepa a qué instancia y variante aplicar.
 const configurados = loadServidores(process.env.SERVERS_JSON);
-const mundos = configurados.length > 0 ? configurados.map((s) => s.nombre) : ['S1 · Tranquila', 'S2 · Aventura', 'C · Creativo'];
+const mundos =
+  configurados.length > 0
+    ? configurados.map((s) => ({
+        nombre: s.nombre,
+        backend: s.backend ?? '',
+        edition: s.edition,
+      }))
+    : [
+        { nombre: 'S1 · Tranquila', backend: '', edition: 'java' as const },
+        { nombre: 'S2 · Aventura', backend: '', edition: 'java' as const },
+        { nombre: 'C · Creativo', backend: '', edition: 'java' as const },
+      ];
 
 const pendientes = listRequests('pending');
 const aprobadas = listRequests('approved');
@@ -82,7 +95,7 @@ function fechaCorta(iso: string): string {
                     <input type="hidden" name="id" value={String(s.id)} />
                     <div class="mundos" role="group" aria-label={`Mundos para ${s.nick}`}>
                       {mundos.map((m, i) => (
-                        <label><input type="checkbox" name="mundos" value={m} checked={i === 0} /> {m}</label>
+                        <label><input type="checkbox" name="mundos" value={`${m.backend}:${m.edition}`} checked={i === 0} /> {m.nombre}</label>
                       ))}
                     </div>
                     <input class="nota-decision" type="text" name="nota" placeholder="Nota (opcional)" autocomplete="off" />
@@ -113,7 +126,9 @@ function fechaCorta(iso: string): string {
                   <th scope="col">Jugador</th>
                   <th scope="col">Contacto</th>
                   <th scope="col">Estado</th>
+                  <th scope="col">Aplicado</th>
                   <th scope="col">Nota</th>
+                  <th scope="col">Reabrir</th>
                 </tr>
               </thead>
               <tbody>
@@ -128,7 +143,48 @@ function fechaCorta(iso: string): string {
                         <span class="pildora rechazada">Rechazada</span>
                       )}
                     </td>
+                    <td>
+                      {s.status === 'approved' ? (
+                        s.apply_state === 'applied' ? (
+                          <span class="pildora aprobada">Aplicado</span>
+                        ) : s.apply_state === 'instance-down' ? (
+                          <>
+                            <span class="pildora pendiente">Servidor caído</span>
+                            <ManualCmd target={s.apply_target} />
+                            <form method="post" action="/api/admin/retry" style="margin-top:8px">
+                              <input type="hidden" name="id" value={String(s.id)} />
+                              <div class="acciones-tabla">
+                                <button class="aprobar" type="submit">Reintentar</button>
+                              </div>
+                            </form>
+                          </>
+                        ) : s.apply_state === 'apply-error' ? (
+                          <>
+                            <span class="pildora rechazada">Error</span>
+                            <ManualCmd target={s.apply_target} />
+                            <form method="post" action="/api/admin/retry" style="margin-top:8px">
+                              <input type="hidden" name="id" value={String(s.id)} />
+                              <div class="acciones-tabla">
+                                <button class="aprobar" type="submit">Reintentar</button>
+                              </div>
+                            </form>
+                          </>
+                        ) : (
+                          <span class="pildora pendiente">Pendiente</span>
+                        )
+                      ) : (
+                        <span class="tenue">—</span>
+                      )}
+                    </td>
                     <td>{s.note || '—'}</td>
+                    <td>
+                      <form method="post" action="/api/admin/reopen">
+                        <input type="hidden" name="id" value={String(s.id)} />
+                        <div class="acciones-tabla">
+                          <button type="submit" title="Borrar el intento y devolver a pendientes">Reabrir</button>
+                        </div>
+                      </form>
+                    </td>
                   </tr>
                 ))}
               </tbody>

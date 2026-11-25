@@ -8,7 +8,7 @@ import RulesFaq from './RulesFaq.astro';
     <h2 id="titulo-tutorial">Jugar Minecraft con amigos, desde cero</h2>
     <p class="descripcion">Si tienes prisa, lee solo los resúmenes verdes. El detalle está debajo para cuando lo necesites.</p>
     <div class="resumen" aria-label="Resumen de 30 segundos">
-      <p><strong>◉ 30 segundos:</strong> instala el launcher → elige la versión que anuncia Discord → pide whitelist con tu nick → recibe tu mundo e IP por privado y entra.</p>
+      <p><strong>◉ 30 segundos:</strong> instala el launcher → elige la versión que anuncia Discord → pide whitelist con tu nick → recibe tu mundo e IP por privado, entra y registra tu password con <code>/register</code>.</p>
       <p><strong>◆ Versión:</strong> última estable (ahora 1.21). Si sale una nueva, espera 1–2 semanas y no actualices hasta el aviso de Discord.</p>
       <p><strong>✓ Java:</strong> no lo instales a mano: el launcher lo pone solo. Solo actúa si el juego te pide Java.</p>
     </div>
@@ -139,6 +139,36 @@ import RulesFaq from './RulesFaq.astro';
             </figure>
           </div>
         </div>
+      </article>
+
+      <article class="guia paso" aria-labelledby="p4">
+        <p class="guia-numero"><span class="paso-icono" aria-hidden="true">🔑</span> Paso 4 · 2 minutos</p>
+        <h3 id="p4">Registra tu password (solo la primera vez)</h3>
+        <p class="tldr">◉ Primera vez: <code>/register</code> dos veces → siguientes veces: <code>/login</code>. Tienes 60 segundos.</p>
+        <p style="color:var(--texto-suave);margin:0 0 12px">Al entrar verás que no puedes moverte ni escribir: es normal, es la protección anti-suplantación. Nadie puede tocar tu cuenta sin tu password.</p>
+        <div class="doble-camino">
+          <div class="camino">
+            <h4>4A · Primera vez: regístrate</h4>
+            <p>Abre el chat (tecla <strong>T</strong>) y escribe dos veces la misma password:</p>
+            <p><code>/register tu-password tu-password</code></p>
+            <p>Ya puedes jugar. No compartas esa password con nadie.</p>
+            <figure class="captura">
+              <div class="captura-marco" aria-hidden="true"><span>Foto 4A · Register</span></div>
+              <figcaption>Aquí irá foto: chat con el comando /register y mensaje de registro correcto.</figcaption>
+            </figure>
+          </div>
+          <div class="camino">
+            <h4>4B · Siguientes veces: entra con /login</h4>
+            <p>Cada vez que entres, abre el chat (tecla <strong>T</strong>) y escribe:</p>
+            <p><code>/login tu-password</code></p>
+            <p>Si tardas más de 60 segundos te expulsa: vuelve a entrar e inténtalo de nuevo, no pasa nada.</p>
+            <figure class="captura">
+              <div class="captura-marco" aria-hidden="true"><span>Foto 4B · Login</span></div>
+              <figcaption>Aquí irá foto: chat con el comando /login y mensaje de bienvenida.</figcaption>
+            </figure>
+          </div>
+        </div>
+        <p class="aviso">Importante: si olvidas tu password, no crees otra cuenta. Pide en Discord que te la reseteen y te avisamos para que pongas una nueva con <code>/register</code>.</p>
       </article>
     </div>
     <RulesFaq />

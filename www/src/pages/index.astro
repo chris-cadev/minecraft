@@ -7,10 +7,11 @@ import Discord from '../components/Discord.astro';
 import Tutorial from '../components/Tutorial.astro';
 import WhitelistForm from '../components/WhitelistForm.astro';
 import Footer from '../components/Footer.astro';
-import { loadServidores } from '../lib/servidores';
+import { loadServidores, loadLiveStatuses } from '../lib/servidores';
 
 // Servidores desde env por request (tarea 2.3). Sin SERVERS_JSON → estado vacío.
 const servidores = loadServidores(process.env.SERVERS_JSON);
+await loadLiveStatuses(servidores);
 const tituloServidores =
   servidores.length === 0
     ? 'Aún no hay mundos visibles'

@@ -1,0 +1,7 @@
+# Nunca meter secretos ni build local en la imagen web.
+# (whitelist-applier 3.3: la imagen no debe contener .env de ningún plano.)
+.env
+*.db
+node_modules/
+dist/
+.git/
