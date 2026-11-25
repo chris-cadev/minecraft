@@ -47,6 +47,10 @@ Env surface: `LABSERV_HOST`, `LABSERV_PORT` (default 22), `LABSERV_USER` (defaul
 
 `rsync -avz --exclude world* --exclude logs/` for code/config; jar resolved remotely (not shipped) to keep deploys small and version-pinned. Destructive `--delete-world` style flags excluded from v1. Alternative (scp tarball) rejected — rsync resumes and preserves perms.
 
+### 5. Bedrock via Geyser + Floodgate (added Nov 25)
+
+Bedrock players join the same Java world through Geyser-Spigot, with Floodgate so no Java account is needed. Both jars resolve `latest` from `download.geysermc.org` at deploy time (version-marked, never committed) and sync under `plugins/`. Bedrock serving needs UDP 19132 reachable — on the tunnel that means the playit NetherNet tunnel type; direct port-forwarding is the fallback.
+
 ## Risks / Trade-offs
 
 - [playit.gg anycast routing not optimal on free] → Mitigation: document region pinning as Premium-only; fallback to Portwarp/Portmap.io test procedure in docs.

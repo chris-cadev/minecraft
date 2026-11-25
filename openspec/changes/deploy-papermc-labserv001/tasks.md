@@ -28,3 +28,8 @@
 
 - [ ] 5.1 Run full flow on labserv001 (`provision` → accept EULA → `deploy` → `status`/`logs` → vanilla join → `restart` → `stop`/`start`) and verify server stays up in tmux after SSH close.
 - [x] 5.2 Add cron `@reboot` autostart note and runbook (common failures: bad MC_VERSION, missing Java, tmux name clash, secret leak check with `git grep TUNNEL_SECRET`) and verify each runbook command executes as documented.
+
+## 6. Bedrock support via Geyser (added Nov 25: play latest 26.3 on Java + Bedrock)
+
+- [x] 6.1 Fetch Geyser-Spigot + Floodgate-Spigot (`GEYSER_VERSION`/`GEYSER_BUILD`, `FLOODGATE_VERSION`/`FLOODGATE_BUILD`, `latest` supported) into `server/plugins/` at deploy time (version-marked, jars gitignored) and verify the 26.3 server boots with the Bedrock listener on UDP 19132.
+- [ ] 6.2 Verify Bedrock-client join (Floodgate: no Java account needed) through the published address; Java-client join on the same world.
