@@ -1,3 +1,10 @@
 .env
 server/work/*
 !server/work/.gitkeep
+# Downloaded at deploy time (never commit jars)
+server/plugins/*.jar
+server/plugins/*.version
+# Astro www site (build output + deps are reproducible via npm)
+www/node_modules/
+www/dist/
+www/.astro/
