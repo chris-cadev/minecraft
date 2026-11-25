@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Qué ofrecemos, servidores en vivo y cómo pedir whitelist." />
+  <title>Bloque Común — Comunidad Minecraft en español</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="top">
+    <div class="wrap bar">
+      <a class="logo" href="index.html"><span class="cube" aria-hidden="true"><i></i><i></i><i></i><i></i></span> Bloque Común</a>
+      <nav class="main" aria-label="Navegación principal">
+        <a href="index.html" aria-current="page">Inicio</a>
+        <a href="descargar-minecraft.html">Descargar</a>
+        <a href="como-conectar.html">Cómo conectar</a>
+        <a href="reglas-faq.html">Reglas y FAQ</a>
+        <a href="solicitar-whitelist.html">Whitelist</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenido">
+    <div class="wrap" style="padding-top:40px;padding-bottom:16px">
+      <p class="demo-note">Vista estática para revisión de diseño. Los datos de ejemplo imitan la configuración de servidores; la versión Astro guarda la whitelist en SQLite.</p>
+      <span class="eyebrow">Servidores Java · En español · Todas las edades</span>
+      <h1>Juega Minecraft con gente que ayuda</h1>
+      <p style="max-width:60ch;font-size:19px" class="muted">Somos una comunidad pequeña de supervivencia y creativo. Sin trampas, sin insultos y con ayuda para empezar. Elige un servidor, copia la dirección y entra. Si es tu primera vez, te guiamos paso a paso.</p>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;margin:24px 0">
+        <a class="btn btn-primary" href="como-conectar.html">Cómo jugar</a>
+        <a class="btn btn-ghost" href="solicitar-whitelist.html">Solicitar whitelist</a>
+      </div>
+      <hr class="pixel-rule" aria-hidden="true" />
+      <div class="grid grid-3">
+        <div class="card"><h3>Supervivencia cuidada</h3><p class="muted">Mundo persistente, clanes y eventos de fin de semana. Los moderadores juegan contigo.</p></div>
+        <div class="card"><h3>Ayuda en español</h3><p class="muted">Guías cortas para descargar Java, entrar por Multijugador y pedir ayuda sin vergüenza.</p></div>
+        <div class="card"><h3>Acceso con whitelist</h3><p class="muted">Rellena un formulario de 2 minutos. Revisamos a mano y te avisamos por correo.</p></div>
+      </div>
+
+      <h2 id="servidores">Servidores en vivo</h2>
+      <p class="muted">Direcciones de ejemplo. Funcionan con Minecraft Java Edition. <button type="button" class="btn btn-ghost" data-toggle-empty style="min-height:40px;padding:6px 12px">Ver estado vacío</button></p>
+      <div class="grid grid-2" data-server-grid>
+        <article class="card" aria-labelledby="srv-0">
+          <h3 id="srv-0">Supervivencia Principal</h3>
+          <p class="muted" style="margin-bottom:8px">Versión: Java 1.21</p>
+          <p style="margin-bottom:8px">Supervivencia sin trucos, clanes y eventos semanales.</p>
+          <p><code class="addr">juega.ejemplo.es:25565</code></p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-ghost" data-copy="juega.ejemplo.es:25565" style="min-height:44px;padding:8px 16px">Copiar</button>
+            <a class="btn btn-primary" href="como-conectar.html" style="min-height:44px;padding:8px 16px">Conectar</a>
+          </div>
+        </article>
+        <article class="card" aria-labelledby="srv-1">
+          <h3 id="srv-1">Creativo y Pruebas</h3>
+          <p class="muted" style="margin-bottom:8px">Versión: Java 1.21</p>
+          <p style="margin-bottom:8px">Parcelas para construir y probar granjas con calma.</p>
+          <p><code class="addr">creativo.ejemplo.es:25566</code></p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-ghost" data-copy="creativo.ejemplo.es:25566" style="min-height:44px;padding:8px 16px">Copiar</button>
+            <a class="btn btn-primary" href="como-conectar.html" style="min-height:44px;padding:8px 16px">Conectar</a>
+          </div>
+        </article>
+      </div>
+      <div class="card" role="status" data-server-empty hidden>
+        <h3>Sin servidores por ahora</h3>
+        <p class="muted">Aún no hay servidores configurados. Vuelve más tarde o escribe a <a href="mailto:hola@ejemplo.es">hola@ejemplo.es</a>. No mostramos direcciones inventadas.</p>
+      </div>
+
+      <h2>Empieza en 3 pasos</h2>
+      <ol class="steps">
+        <li><strong>Descarga Minecraft Java.</strong> <a href="descargar-minecraft.html">Guía de descarga</a> con pasos y requisitos.</li>
+        <li><strong>Pide la whitelist.</strong> <a href="solicitar-whitelist.html">Formulario corto</a>: usuario de Minecraft, nombre, correo, teléfono, región y origen.</li>
+        <li><strong>Entra por Multijugador.</strong> <a href="como-conectar.html">Añade el servidor</a> con la dirección copiada y pulsa Unirse.</li>
+      </ol>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <p><strong style="color:var(--ink)">Bloque Común</strong> · Comunidad de Minecraft en español. Sin cuentas, sin anuncios. Solo jugar.</p>
+      <p><a href="reglas-faq.html">Reglas y preguntas</a> · <a href="admin.html">Admin</a> · El whitelisting final se hace a mano dentro del juego.</p>
+    </div>
+  </footer>
+  <script src="app.js" defer></script>
+</body>
+</html>

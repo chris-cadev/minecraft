@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Pide acceso a los servidores con un formulario corto." />
+  <title>Solicitar whitelist</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="top">
+    <div class="wrap bar">
+      <a class="logo" href="index.html"><span class="cube" aria-hidden="true"><i></i><i></i><i></i><i></i></span> Bloque Común</a>
+      <nav class="main" aria-label="Navegación principal">
+        <a href="index.html">Inicio</a>
+        <a href="descargar-minecraft.html">Descargar</a>
+        <a href="como-conectar.html">Cómo conectar</a>
+        <a href="reglas-faq.html">Reglas y FAQ</a>
+        <a href="solicitar-whitelist.html" aria-current="page">Whitelist</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenido">
+    <div class="wrap" style="padding:32px 16px;max-width:760px">
+      <span class="eyebrow">Whitelist · 2 minutos</span>
+      <h1>Pide tu whitelist</h1>
+      <p class="demo-note">Demostración estática: valida en español y muestra la pantalla de confirmación. La versión Astro lo guarda como pendiente en SQLite.</p>
+      <div class="ok" role="status" data-whitelist-ok hidden>
+        <h2>Listo, <span data-ok-name>jugador</span></h2>
+        <p>Hemos guardado tu solicitud como <strong>pendiente</strong>. Te avisaremos por correo en 1–2 días.</p>
+        <p class="muted">El último paso lo hace una persona dentro del juego, no es automático. Mientras tanto mira <a href="como-conectar.html">cómo conectar</a>.</p>
+        <p><a class="btn btn-ghost" href="index.html">Volver al inicio</a></p>
+      </div>
+      <form data-whitelist-form novalidate>
+        <p class="muted">Sin cuentas ni contraseñas. Revisamos cada solicitud a mano.</p>
+        <div class="card" role="alert" data-error-summary hidden style="border-color:#e06c5b;margin-bottom:16px">
+          <strong>Revisa <span data-error-count>0</span> campo(s).</strong>
+        </div>
+        <div class="field">
+          <label for="f-mc_username">Usuario de Minecraft *</label>
+          <input id="f-mc_username" name="mc_username" autocomplete="username" required />
+          <p class="error" data-err="mc_username"></p>
+        </div>
+        <div class="field">
+          <label for="f-real_name">Nombre y apellidos *</label>
+          <input id="f-real_name" name="real_name" autocomplete="name" required />
+          <p class="error" data-err="real_name"></p>
+        </div>
+        <div class="grid grid-2">
+          <div class="field">
+            <label for="f-email">Correo *</label>
+            <input id="f-email" name="email" type="email" autocomplete="email" required />
+            <p class="error" data-err="email"></p>
+          </div>
+          <div class="field">
+            <label for="f-phone">Teléfono *</label>
+            <input id="f-phone" name="phone" type="tel" autocomplete="tel" required />
+            <p class="error" data-err="phone"></p>
+          </div>
+        </div>
+        <div class="grid grid-2">
+          <div class="field">
+            <label for="f-region">Región *</label>
+            <select id="f-region" name="region" required>
+              <option value="">Elige…</option>
+              <option>Andalucía</option><option>Aragón</option><option>Asturias</option><option>Baleares</option><option>Canarias</option><option>Cantabria</option><option>Castilla-La Mancha</option><option>Castilla y León</option><option>Cataluña</option><option>Extremadura</option><option>Galicia</option><option>Madrid</option><option>Murcia</option><option>Navarra</option><option>País Vasco</option><option>La Rioja</option><option>C. Valenciana</option><option>Ceuta / Melilla</option><option>México</option><option>Argentina</option><option>Chile</option><option>Colombia</option><option>Perú</option><option>Otro país</option>
+            </select>
+            <p class="error" data-err="region"></p>
+          </div>
+          <div class="field">
+            <label for="f-origin">¿Cómo nos conociste? *</label>
+            <select id="f-origin" name="origin" required>
+              <option value="">Elige…</option>
+              <option>Un amigo</option><option>Discord</option><option>YouTube / Twitch</option><option>Buscador</option><option>Otro</option>
+            </select>
+            <p class="error" data-err="origin"></p>
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-message">Mensaje (opcional)</label>
+          <textarea id="f-message" name="message" rows="4" maxlength="500"></textarea>
+          <p class="error" data-err="message"></p>
+        </div>
+        <button class="btn btn-primary" type="submit">Enviar solicitud</button>
+        <p class="muted" style="margin-top:8px;font-size:14px">Al enviar aceptas que guardemos estos datos para revisar tu acceso.</p>
+      </form>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <p><strong style="color:var(--ink)">Bloque Común</strong> · Comunidad de Minecraft en español. Sin cuentas, sin anuncios. Solo jugar.</p>
+      <p><a href="reglas-faq.html">Reglas y preguntas</a> · <a href="admin.html">Admin</a> · El whitelisting final se hace a mano dentro del juego.</p>
+    </div>
+  </footer>
+  <script src="app.js" defer></script>
+</body>
+</html>
