@@ -28,10 +28,12 @@ free public tunnel for players behind NAT/CGNAT.
 
 | Command | Effect |
 |---|---|
-| `mise run deploy` | Sync payload (never wipes `world/`, `world_nether/`, `world_the_end/`), pin Paper jar |
+| `mise run deploy` | Sync payload (never wipes `world/`, `world_nether/`, `world_the_end/`), pin Paper jar + push Geyser NetherNet config (needs `GEYSER_NXS_TOKEN`) |
+| `mise run geyser:config` | Render + push only `plugins/Geyser-Spigot/config.yml` from template + `.env` (0600 remote), then `mise run restart` to apply |
 | `mise run start` / `stop` / `restart` | Lifecycle in tmux session `$TMUX_SESSION` (survives SSH disconnect) |
 | `mise run status` / `logs` | Tmux + Java liveness / recent console (`tmux attach -t <session>` for console) |
 | `mise run tunnel:install` / `tunnel:start` / `tunnel:status` | Free tunnel agent lifecycle (playit.gg default, Portwarp fallback) |
+| `mise run whitelist:add <player>` / `remove` / `list` / `reload` / `on` / `off` | Hot whitelist on survival, direct to server (no restart, no local files, no DB writes); `creative:whitelist:*` twins for creative |
 
 Secrets (`TUNNEL_SECRET`, `.env`) are never committed: `.env` is gitignored,
 scripts mask the secret (`set +x`, stdin-piped, remote `0600` file).

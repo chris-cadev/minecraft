@@ -15,7 +15,7 @@ maqueta de referencia (no editar):
 |---|---|---|
 | `index.html` cabecera/nav (`.cabecera`) | `src/components/Header.astro` | pendiente (2.1) |
 | `index.html` héroe `#empezar` (`.heroe`) | `src/components/Hero.astro` | pendiente (2.1) |
-| `index.html` servidores `#servidores` (`.rejilla-servidores` + `.vacio`) | `src/components/ServerGrid.astro` (datos de `SERVERS_JSON`) | pendiente (2.1/2.3) |
+| `index.html` servidores `#servidores` | `src/components/ServerGrid.astro` (pestañas compactas por `backend`: filas Java/Bedrock con chip copiable + botón Copiar + badge en vivo; desvío documentado de la paridad) | hecho (5.6) |
 | `index.html` discord `#discord` (`.discord-marco`) | `src/components/Discord.astro` | pendiente (2.1) |
 | `index.html` tutorial `#paso1` (pasos 0–3, `.pasos`) | `src/components/Tutorial.astro` | pendiente (2.1) |
 | `index.html` normas `#normas` + FAQ `details` | `src/components/RulesFaq.astro` (anidado en `Tutorial.astro`, misma sección `#paso1`) | pendiente (2.1) |
@@ -72,9 +72,52 @@ Variables en `.env` (ver `.env.example` en la raíz del repo):
      ante la duda, preguntar en Discord antes de aprobar.
   3. Marcar mundos + nota opcional y pulsar **Aprobar** o **Rechazar**
      (`POST /api/admin/decide` → 303 a `/admin/`; doble decisión no cambia nada).
-  4. **Paso manual en el juego** (el panel no toca ningún servidor):
-     añadir el nick a la whitelist de PaperMC y pasar mundo e IP por
-     mensaje privado en Discord. Nunca publicar IPs en la página.
+  4. Al aprobar, el admin llama al **applier** del host (`POST /apply` con
+     `{instance, player, bedrock}`; instancia por `backend`, variante por
+     `edition`). La fila muestra `Aplicado`, `Servidor caído` o `Error` con
+     botón **Reintentar** (`POST /api/admin/retry`) + el comando manual
+     equivalente por si hay que hacerlo a mano. La aprobación nunca se
+     revierte por un fallo del apply.
+  5. Pasar mundo e IP por mensaje privado en Discord.
+     Nunca publicar IPs en la página.
+
+## Applier en labserv001 (`server/scripts/applier.py`)
+
+- Qué es: HTTP mínimo en `127.0.0.1:18080` (solo loopback) que ejecuta
+  comandos de consola vía **RCON** (cliente puro stdlib, sin tmux ni SSH).
+- Configurar RCON (una vez por instancia, requiere restart de Paper):
+  `mise run rcon:config` (survival) y `mise run creative:rcon-config`
+  (usa `RCON_PASSWORD*` de `.env`, verifica formato, deja backup de
+  `server.properties` y guarda las claves en
+  `$REMOTE_DIR/.applier/rcon.env` 0600). Puertos en
+  `server/scripts/rcon.map` (25575/25576).
+- Arranque: `mise run applier:start` (sesión tmux `applier`, log en
+  `$REMOTE_DIR/.applier/applier.log`). Parar/reiniciar/estado:
+  `mise run applier:{stop|restart|status}`; smoke completo:
+  `mise run applier:smoke`.
+- Seguridad: RCON solo escucha en loopback para el applier; denegar los
+  puertos RCON remotos en el firewall (no exponer 25575/25576).
+  Token con `openssl rand -hex 32` como antes; rotación igual.
+- Arranque: `mise run applier:start` (sesión tmux `applier`, bind
+  `127.0.0.1:18080`, log en `$REMOTE_DIR/.applier/applier.log`).
+  Alternativa: unidad systemd con `EnvironmentFile` apuntando al token.
+  Estado + smoke test: `mise run applier:status`.
+- Token: generar con `openssl rand -hex 32` (64 hex) y guardarlo en
+  `$REMOTE_DIR/.applier/token` (`0600`, verificado); mismo valor en
+  `APPLIER_TOKEN` del compose admin (o de `www/.env` en local).
+  Rotación: regen → actualizar ambos lados → `mise run applier:restart` →
+  `mise run applier:status`. Desarrollo local: `mise run applier:tunnel`
+  (forward `127.0.0.1:18882` → applier) + `APPLIER_URL=http://127.0.0.1:18882`
+  en `www/.env`.
+- Runbook: `Servidor caído` → arrancar la instancia (`mise run start` /
+  `mise run creative:start`) y **Reintentar**; `Error` → mirar el log del
+  applier (`tmux attach -t applier`, sin secretos en logs) y usar el comando
+  manual visible en la fila (la nota dice el motivo: token rechazado,
+  inalcanzable, etc.); rollback → `mise run applier:stop` y el panel vuelve
+  al flujo manual. Nota: `aplicado` significa "comando entregado a la
+  consola"; Paper/Floodgate resuelven el perfil contra Mojang/Xbox, así
+  que un nick o gamertag inexistente falla ahí (ver con `whitelist list`
+  ante la duda).
 - Seguridad: `security.checkOrigin: false` en `astro.config.mjs` porque el
   host público es dinámico (túnel playit.gg/Portwarp) y no hay allowlist
   estable; el formulario público no tiene sesión y el admin solo lo usan
@@ -83,7 +126,19 @@ Variables en `.env` (ver `.env.example` en la raíz del repo):
 
 ## Servidores
 
-- `SERVERS_JSON` (array `[{name, host?, port?, version?, description?,
-  pieIzq?, pieDer?}]`, se parsea por request; inválido o ausente → estado
-  vacío en español, la página sigue 200). Verificado en código:
-  `src/lib/servidores.ts` + `src/lib/db.ts`.
+- `SERVERS_JSON` (array `[{name, host?, port?, edition?, backend?,
+  version?, description?, pieIzq?, pieDer?}]`, `edition`: `java` (defecto)
+  o `bedrock`; puerto por defecto 25565/19132). El puerto se muestra
+  siempre explícito (`host:puerto`) para copiar-pegar sin fallos.
+  `backend` agrupa Java + Bedrock del mismo servidor para las pestañas
+  y el conteo compartido. Se parsea por request; inválido o ausente →
+  estado vacío en español, la página sigue 200.
+- Estado en vivo: ping directo Java SLP / Bedrock RakNet con timeout 2.5s
+  y caché 30s; "En línea · N/M" o "Sin respuesta" (nunca rompe la página).
+  Bedrock con transporte NetherNet no responde al ping RakNet por diseño:
+  si el puerto TCP acepta, se muestra "En línea" sin conteo.
+  Mismo backend Java + Bedrock (Paper + Geyser): el conteo SLP del Java ya
+  incluye a los Bedrock, así que la tarjeta Bedrock hereda el del Java de
+  su mismo `backend` (o del primer Java en línea si no declara backend).
+  Verificado en código: `src/lib/servidores.ts` + `src/lib/db.ts` +
+  `src/lib/mcstatus.ts`.

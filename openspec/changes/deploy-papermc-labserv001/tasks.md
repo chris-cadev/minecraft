@@ -29,6 +29,11 @@
 - [ ] 5.1 Run full flow on labserv001 (`provision` → accept EULA → `deploy` → `status`/`logs` → vanilla join → `restart` → `stop`/`start`) and verify server stays up in tmux after SSH close.
 - [x] 5.2 Add cron `@reboot` autostart note and runbook (common failures: bad MC_VERSION, missing Java, tmux name clash, secret leak check with `git grep TUNNEL_SECRET`) and verify each runbook command executes as documented.
 
+## 7. Creative flat server (second instance, 2G)
+
+- [x] 7.1 Parameterize run.sh identity (`server-port`/`level-type` ensure, Geyser port pre-seed/patch, fill-unset `.env` loader) + `creative:*` mise tasks (own dir/session `minecraft-creative`, Java 25566, Geyser 19133, 1G/2G) and verify creative boots flat while survival stays untouched.
+- [x] 7.2 Wire creative NetherNet token (`GEYSER_NXS_TOKEN_CREATIVE` → `creative:geyser-config`, template render 0600, port 19133) and verify creative registers via NXS signaling after restart.
+
 ## 6. Bedrock support via Geyser (added Nov 25: play latest 26.3 on Java + Bedrock)
 
 - [x] 6.1 Fetch Geyser-Spigot + Floodgate-Spigot (`GEYSER_VERSION`/`GEYSER_BUILD`, `FLOODGATE_VERSION`/`FLOODGATE_BUILD`, `latest` supported) into `server/plugins/` at deploy time (version-marked, jars gitignored) and verify the 26.3 server boots with the Bedrock listener on UDP 19132.

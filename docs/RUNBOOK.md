@@ -17,6 +17,47 @@ ssh -p "$LABSERV_PORT" "$LABSERV_USER@$LABSERV_HOST" "crontab -l 2>/dev/null; ec
 Verify after the next reboot: `mise run status` and `mise run tunnel:status`.
 systemd units are a possible future path; tmux is the current choice.
 
+## Whitelist without restart
+
+```sh
+mise run whitelist:add <player>       # exact Java username, or Xbox Gamertag for Bedrock
+mise run whitelist:remove <player>
+mise run whitelist:list               # what Paper enforces right now
+mise run whitelist:reload             # re-read whitelist.json from disk (hot)
+mise run whitelist:on                 # enforce it (kicks non-whitelisted on next login)
+mise run creative:whitelist:add <player>   # same surface for creative
+```
+
+Rules:
+
+- Player names must match exactly (case-sensitive Java usernames; exact Gamertag incl. spaces for Bedrock via Floodgate). Typos whitelist the wrong name — `list` echoes the result, check it.
+- "Edité el archivo y no se aplica" → Paper only re-reads its remote `whitelist.json` on `reload`: run `mise run whitelist:reload` (or `creative:whitelist:reload`). No restart needed, ever. There is no repo-local whitelist file to edit.
+- Bulk adds: there is no sync step — loop `mise run whitelist:add <name>` per player (or `creative:whitelist:add`). Slow but single source of truth.
+- CLI is game-only, it never touches www `requests`: `add`/`remove` apply in Paper only and `/admin` will not reflect them. CLI revoke → close the row manually in `/admin` (reject, or reopen) if the panel must show the revoke. Approvals that must be recorded go through `/admin` (applier), not the CLI.
+
+
+## Login passwords (AuthMe, fase 1)
+
+Primer ingreso de cada jugador: `/register <password> <password>`. Siguientes: `/login <password>`. Hasta autenticarse no hay movimiento, daño, chat ni comandos (salvo `/login` `/register`).
+
+```sh
+# Reset desde consola (sin SMTP configurado, el email no funciona):
+# survival: tmux send-keys -t minecraft "authme changepassword <nick> <nueva>" C-m
+# creative: tmux send-keys -t minecraft-creative "authme changepassword <nick> <nueva>" C-m
+# Borrar cuenta (el jugador se vuelve a registrar):
+#   tmux send-keys -t minecraft "authme unregister <nick>" C-m
+```
+
+Reglas:
+
+- BCRYPT + timeout 60s + `ForceSingleSession` (el online no es pateado). Mensajes en español.
+- Sesiones y tempban por IP desactivados a propósito: sin IP real detrás de playit bloquearían a todos. `maxRegPerIp: 0` por el mismo motivo.
+- `ProtectInventoryBeforeLogIn` activo vía PacketEvents 2.14.0 (pineado en `deploy.sh`, sin config).
+
+## Known limitation: sin IP real (fase 2, no prioritaria)
+
+Todo llega como loopback vía playit; AuthMe no distingue IPs. Java podría recuperar IP real con PROXY v2 (dashboard playit + `proxies.proxy-protocol: true` en `paper-global.yml`), pero Bedrock NetherNet queda en `None` sin IP real de todos modos. Solo compensa si el re-tecleo de password se vuelve pesado (sesiones cómodas + tempban IP solo Java). Ver `openspec/changes/add-login-auth/design.md`.
+
 ## Common failures
 
 | Symptom | Cause → fix |
@@ -38,7 +79,7 @@ Each command above is runnable as written (with `.env` loaded).
 Tunnel credentials must never be committed. Verify:
 
 ```sh
-git grep -nE 'TUNNEL_SECRET=.+' -- . ':!.env.example' || true   # expect: no committed values
+git grep -nE 'GEYSER_NXS_TOKEN[A-Z_]*=.+|TUNNEL_SECRET=.+' -- . ':!.env.example' || true   # expect: no committed values
 git status --short .env                                    # expect: ignored (no output)
 grep -rn "secret" server/scripts/ | grep -v "SECRET" || true  # scripts never embed values
 ```
