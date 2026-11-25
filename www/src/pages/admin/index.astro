@@ -1,0 +1,142 @@
+---
+import AdminBase from '../../layouts/AdminBase.astro';
+import { listRequests, type Solicitud } from '../../lib/db';
+import { loadServidores } from '../../lib/servidores';
+
+// Mundos ofrecidos en la revisión: los configurados, o los 3 de la
+// referencia si no hay SERVERS_JSON.
+const configurados = loadServidores(process.env.SERVERS_JSON);
+const mundos = configurados.length > 0 ? configurados.map((s) => s.nombre) : ['S1 · Tranquila', 'S2 · Aventura', 'C · Creativo'];
+
+const pendientes = listRequests('pending');
+const aprobadas = listRequests('approved');
+const rechazadas = listRequests('rejected');
+const decididas = [...aprobadas, ...rechazadas];
+
+function ipCorta(ip: string | null): string {
+  if (!ip) return 'pendiente';
+  const m = ip.match(/^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/);
+  if (m) return `${m[1]}.${m[2]}.__.__`;
+  return 'registrada';
+}
+
+function fechaCorta(iso: string): string {
+  return iso.slice(0, 16).replace('T', ' ');
+}
+---
+<AdminBase
+  title="Admin — Revisar whitelist · Guía privada"
+  description="Panel interno para revisar solicitudes: nick, contacto, cómo nos conocemos, región e IP."
+>
+  <a class="saltar" href="#tabla">Saltar a la tabla</a>
+  <header class="cabecera">
+    <div class="contenedor cabecera-interior">
+      <a class="marca" href="/" aria-label="Volver al sitio">
+        <span class="marca-bloque" aria-hidden="true"><span></span><span></span></span>
+        <span><strong>Guía privada · Admin</strong><small>Whitelist por jugador · IP solo por privado</small></span>
+      </a>
+      <nav class="nav" aria-label="Navegación admin">
+        <a href="/">← Ver sitio</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="admin-bar">
+    <p class="admin-kicker">Back-office · Uso interno · No compartir</p>
+    <h1>Solicitudes pendientes</h1>
+    <p class="admin-intro">
+      El formulario ya no pide mundo: <strong>tú decides el acceso según el jugador</strong> y le pasas su mundo e IP por mensaje privado en Discord. {pendientes.length} pendientes hoy.
+    </p>
+    <p class="admin-ayuda">Cómo reconocer: compara nick + contacto con lo que sabes de esa persona en la vida real. La columna Región / IP ayuda: región que declara el jugador y la IP que veas cuando intente entrar. Si no lo reconoces, pregunta en Discord antes de aprobar.</p>
+
+    <div class="tabla-marco">
+      <div class="tabla-scroll">
+        <table id="tabla">
+          <caption>{pendientes.length} pendientes · mundo e IP solo por privado</caption>
+          <thead>
+            <tr>
+              <th scope="col">Jugador</th>
+              <th scope="col">Contacto</th>
+              <th scope="col">¿Cómo nos conocemos?</th>
+              <th scope="col">Región / IP</th>
+              <th scope="col">Mundo asignado</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pendientes.map((s: Solicitud) => (
+              <tr>
+                <td><strong>{s.nick}</strong><br /><span class="tenue">{fechaCorta(s.created_at)}</span></td>
+                <td>
+                  {s.contacto}
+                  {[s.email, s.phone].filter(Boolean).map((extra) => (<><br /><span class="tenue">{extra}</span></>))}
+                </td>
+                <td>{s.motivo || '—'}</td>
+                <td>
+                  {s.region || s.origin || '¿?'}<br />
+                  <span class="tenue">IP: {ipCorta(s.ip)}</span>
+                </td>
+                <td>
+                  <form method="post" action="/api/admin/decide">
+                    <input type="hidden" name="id" value={String(s.id)} />
+                    <div class="mundos" role="group" aria-label={`Mundos para ${s.nick}`}>
+                      {mundos.map((m, i) => (
+                        <label><input type="checkbox" name="mundos" value={m} checked={i === 0} /> {m}</label>
+                      ))}
+                    </div>
+                    <input class="nota-decision" type="text" name="nota" placeholder="Nota (opcional)" autocomplete="off" />
+                    <div class="acciones-tabla" style="margin-top:8px">
+                      <button class="aprobar" type="submit" name="decision" value="approved">Aprobar</button>
+                      <button type="submit" name="decision" value="rejected">Rechazar</button>
+                    </div>
+                  </form>
+                </td>
+                <td><span class="pildora pendiente">Pendiente</span></td>
+                <td><span class="tenue" style="font-size:13px">Usa los botones de la columna Mundo.</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {decididas.length > 0 && (
+      <>
+        <h2>Decididas</h2>
+        <div class="tabla-marco">
+          <div class="tabla-scroll">
+            <table>
+              <caption>{decididas.length} decididas</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Jugador</th>
+                  <th scope="col">Contacto</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">Nota</th>
+                </tr>
+              </thead>
+              <tbody>
+                {decididas.map((s: Solicitud) => (
+                  <tr>
+                    <td><strong>{s.nick}</strong><br /><span class="tenue">{fechaCorta(s.created_at)}</span></td>
+                    <td>{s.contacto}</td>
+                    <td>
+                      {s.status === 'approved' ? (
+                        <span class="pildora aprobada">Aprobada</span>
+                      ) : (
+                        <span class="pildora rechazada">Rechazada</span>
+                      )}
+                    </td>
+                    <td>{s.note || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </>
+    )}
+    <p class="pie-admin">Flujo real: verificar identidad → elegir mundo en esta tabla → apuntar nick en whitelist → enviar mundo e IP por mensaje privado en Discord → nunca publicar IPs en la página.</p>
+  </main>
+</AdminBase>

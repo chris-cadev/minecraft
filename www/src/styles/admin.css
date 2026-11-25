@@ -1,0 +1,69 @@
+/* Admin: tema claro verbatim de la referencia (admin.html + bloque admin de styles.css).
+   No hereda el fondo oscuro global: este es el único CSS del panel. */
+@import './tokens.css';
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  font-family:var(--font-body);
+  font-size:17px;
+  line-height:1.5;
+}
+::selection{background:var(--verde);color:#10150f}
+a{color:var(--verde-profundo)}
+a:hover{color:#3f7a24}
+:focus-visible{outline:3px solid var(--ambar);outline-offset:3px;border-radius:4px}
+.saltar{
+  position:absolute;left:16px;top:-64px;z-index:50;
+  background:var(--ambar);color:#1c1305;font-weight:700;
+  padding:12px 16px;border-radius:var(--radio);text-decoration:none;
+}
+.saltar:focus{top:16px}
+.contenedor{max-width:var(--ancho);margin:0 auto;padding:0 24px}
+
+.admin-cuerpo{background:#f4f2ec;color:#1d1d1b;background-image:none}
+.admin-cuerpo .cabecera{background:#fff;border-bottom:1px solid #d9d6cc}
+.admin-cuerpo .marca,.admin-cuerpo .nav a{color:#1d1d1b}
+.admin-cuerpo .nav a:hover{background:#efede4}
+.cabecera{
+  position:sticky;top:0;z-index:20;
+  background:#fff;
+  border-bottom:1px solid #d9d6cc;
+}
+.cabecera-interior{display:flex;align-items:center;gap:16px;min-height:64px}
+.marca{display:flex;align-items:center;gap:12px;text-decoration:none;color:#1d1d1b;margin-right:auto}
+.marca-bloque{width:32px;height:32px;border-radius:var(--radio);border:1px solid #c9c6b8;display:grid;grid-template-rows:1fr 1fr;overflow:hidden;flex:none}
+.marca-bloque span:nth-child(1){background:var(--verde)}
+.marca-bloque span:nth-child(2){background:#5a4128;background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.22) 0 4px,transparent 4px 8px)}
+.marca strong{font-family:var(--font-display);font-size:15px;letter-spacing:.02em;font-weight:700}
+.marca small{display:block;font-family:var(--font-body);font-size:12px;color:#6b6a64;letter-spacing:.04em}
+.nav{display:flex;gap:4px;align-items:center}
+.nav a{color:#1d1d1b;text-decoration:none;font-size:15px;font-weight:600;padding:10px 12px;border-radius:var(--radio)}
+.nav a:hover{background:#efede4}
+.admin-bar{max-width:1080px;margin:0 auto;padding:24px}
+.admin-kicker{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#6b6a64;margin:8px 0}
+.admin-bar h1{font-size:28px;margin:0 0 8px;font-family:Georgia,serif;letter-spacing:-.01em}
+.admin-intro{color:#5a5952;margin:0 0 8px;max-width:72ch}
+.admin-ayuda{color:#5a5952;margin:0 0 20px;max-width:72ch;font-size:14px}
+.admin-bar h2{font-family:Georgia,serif;font-size:22px;margin:32px 0 8px;color:#1d1d1b}
+.tabla-marco{background:#fff;border:1px solid #d9d6cc;border-radius:6px;overflow:hidden}
+.tabla-scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:760px}
+caption{text-align:left;padding:16px;font-weight:700}
+th{text-align:left;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#6b6a64;background:#f6f4ed;padding:12px 16px;border-top:1px solid #d9d6cc;border-bottom:1px solid #d9d6cc}
+td{padding:12px 16px;border-bottom:1px solid #e8e5d9;vertical-align:top}
+tr:last-child td{border-bottom:0}
+td .tenue{color:#6b6a64}
+.pildora{display:inline-flex;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:800;letter-spacing:.04em;border:1px solid}
+.pildora.pendiente{background:#fdf3d7;border-color:#d9b23c;color:#6b4d0a}
+.pildora.aprobada{background:#e1f0d4;border-color:#5a8f2e;color:#2a5013}
+.pildora.rechazada{background:#f9ddd8;border-color:#b94a38;color:#7a2418}
+.acciones-tabla{display:flex;gap:8px}
+.acciones-tabla button{font-family:inherit;font-size:13px;font-weight:700;padding:8px 12px;border-radius:6px;border:1px solid #c9c6b8;color:#1d1d1b;background:#fff;min-height:36px;cursor:pointer}
+.acciones-tabla button.aprobar{background:#1d1d1b;color:#fff;border-color:#1d1d1b}
+.mundos{display:grid;gap:6px;font-size:13px}
+.mundos label{display:flex;gap:8px;align-items:center;min-height:32px}
+.nota-decision{width:100%;margin-top:8px;font:inherit;font-size:13px;padding:8px 10px;border:1px solid #c9c6b8;border-radius:6px;background:#fff;color:#1d1d1b}
+.pie-admin{color:#6b6a64;font-size:13px;margin-top:12px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none !important}}

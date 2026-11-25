@@ -1,0 +1,37 @@
+---
+---
+<section class="seccion" id="discord" aria-labelledby="titulo-discord">
+  <div class="contenedor">
+    <div class="discord-marco">
+      <div>
+        <p class="kicker">Discord del grupo</p>
+        <h2 id="titulo-discord">Todo pasa en Discord</h2>
+        <p class="descripcion" style="margin-bottom:16px">Entra al Discord para pedir ayuda, avisar cuando juegas y recibir el aviso de whitelist. Si te atascas en cualquier paso, escribe ahí con una foto de tu pantalla.</p>
+        <ul class="discord-lista">
+          <li>✓ Canal #ayuda-para-entrar con fotos y pasos.</li>
+          <li>✓ Aviso cuando tu whitelist está lista.</li>
+          <li>✓ Quedadas para jugar por la tarde.</li>
+        </ul>
+      </div>
+      <div class="discord-tarjeta">
+        <p class="discord-nombre">Servidor privado de amigos</p>
+        <p class="discord-detalle">Solo con invitación · Español · 3 mundos</p>
+        <p><a class="btn btn-calido" href="https://discord.gg/wZdH3Vye4n" target="_blank" rel="noopener">Entrar al Discord</a></p>
+        <p class="ayuda" style="color:var(--texto-suave)">Enlace de ejemplo: cambia <code>tu-invitacion</code> por tu invitación real. También puedes pedirla en el grupo.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .discord-marco{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio);padding:24px;display:grid;gap:24px}
+  @media(min-width:960px){.discord-marco{grid-template-columns:1.1fr .9fr;align-items:center}}
+  .discord-marco .descripcion{margin-bottom:16px}
+  .discord-lista{margin:0;padding:0;list-style:none;display:grid;gap:8px;color:var(--texto-suave);font-size:15px}
+  .discord-tarjeta{background:#141b14;border:1px solid var(--borde-claro);border-radius:var(--radio);padding:24px;display:grid;gap:8px}
+  .discord-nombre{margin:0;font-weight:800;font-size:17px}
+  .discord-detalle{margin:0;color:var(--texto-suave);font-size:14px}
+  .ayuda{font-size:14px;color:var(--texto-tenue);margin:6px 0 0}
+  .ayuda a{color:var(--texto-suave)}
+  .guia code,.ayuda code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#0e130e;border:1px solid var(--borde-claro);padding:2px 6px;border-radius:4px;color:var(--verde-suave);font-size:14px}
+</style>

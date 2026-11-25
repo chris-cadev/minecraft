@@ -1,0 +1,47 @@
+import { defineMiddleware } from 'astro:middleware';
+import crypto from 'node:crypto';
+
+function sha256hex(s: string): string {
+  return crypto.createHash('sha256').update(s, 'utf8').digest('hex');
+}
+
+function credencialesValidas(req: Request): boolean {
+  const user = process.env.ADMIN_USER;
+  const hash = (process.env.ADMIN_PASSWORD_HASH || '').toLowerCase();
+  if (!user || !hash) return false;
+  const auth = req.headers.get('authorization');
+  if (!auth || !auth.startsWith('Basic ')) return false;
+  let decoded: string;
+  try {
+    decoded = Buffer.from(auth.slice(6), 'base64').toString('utf8');
+  } catch {
+    return false;
+  }
+  const i = decoded.indexOf(':');
+  if (i < 0) return false;
+  const u = decoded.slice(0, i);
+  const p = decoded.slice(i + 1);
+  const a = Buffer.from(u);
+  const b = Buffer.from(user);
+  const c = Buffer.from(sha256hex(p));
+  const d = Buffer.from(hash);
+  return (
+    a.length === b.length &&
+    c.length === d.length &&
+    crypto.timingSafeEqual(a, b) &&
+    crypto.timingSafeEqual(c, d)
+  );
+}
+
+export const onRequest = defineMiddleware(async (context, next) => {
+  const { pathname } = context.url;
+  const esAdmin = pathname === '/admin' || pathname.startsWith('/admin/') || pathname.startsWith('/api/admin/');
+  if (!esAdmin) return next();
+  if (!credencialesValidas(context.request)) {
+    return new Response('Panel interno. Se requiere autenticación.', {
+      status: 401,
+      headers: { 'WWW-Authenticate': 'Basic realm="Admin whitelist", charset="UTF-8"' },
+    });
+  }
+  return next();
+});

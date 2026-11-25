@@ -1,0 +1,72 @@
+---
+---
+<section class="heroe" id="empezar" aria-labelledby="titulo-guia">
+  <div class="contenedor heroe-reticula">
+    <div>
+      <p class="insignia"><i aria-hidden="true"></i> Página privada · No la compartas fuera del grupo</p>
+      <h1 id="titulo-guia">Cómo jugar Minecraft <span class="bloque-verde">con nosotros,</span> <span class="bloque-ambar">paso a paso.</span></h1>
+      <p class="subtitulo">Hola. Esta página es solo para amigos. Aquí explico desde cero cómo entrar a nuestro servidor con whitelist. No necesitas saber de videojuegos: sigue los pasos en orden y en 30 minutos estás dentro.</p>
+      <div class="acciones">
+        <a class="btn btn-primario" href="#paso1">Empezar por el paso 1</a>
+        <a class="btn btn-calido" href="#whitelist">Pedir whitelist</a>
+      </div>
+      <ol class="meta-hero" style="list-style:decimal;padding-left:22px;display:grid;gap:8px">
+        <li><strong>1. Instala</strong>&nbsp;el juego con el launcher.</li>
+        <li><strong>2. Pide acceso</strong>&nbsp;con tu nombre exacto de jugador.</li>
+        <li><strong>3. Entra</strong>&nbsp;con la dirección que te pasemos.</li>
+      </ol>
+      <p class="ayuda">¿Dudas? Pregunta en <a href="#discord">nuestro Discord</a> y te ayudamos.</p>
+    </div>
+    <div class="arte" aria-label="Resumen de lo que necesitas">
+      <div class="arte-marco">
+        <div class="arte-pie" style="border-bottom:1px solid var(--borde)">
+          <span><strong>¿Qué necesitas?</strong></span>
+          <span class="etiqueta verde">5 cosas</span>
+        </div>
+        <ul style="list-style:none;margin:0;padding:16px;display:grid;gap:12px;color:var(--texto-suave);font-size:15px">
+          <li>✓ Un PC con Windows, Mac o Linux. En móvil también se puede.</li>
+          <li>✓ Conexión a internet normal.</li>
+          <li>✓ 30 minutos tranquilos para instalar.</li>
+          <li>✓ Tu nombre de jugador exacto para la whitelist.</li>
+          <li>✓ La <strong style="color:var(--texto)">última versión Java</strong> que anuncia Discord (ahora 1.21).</li>
+        </ul>
+        <div class="arte-pie">
+          <span>Servidor con whitelist: solo entra quien apuntemos.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .heroe{border-bottom:1px solid var(--borde);padding:56px 0 48px;position:relative;overflow:hidden}
+  .heroe-reticula{display:grid;gap:32px;align-items:center}
+  @media(min-width:960px){.heroe-reticula{grid-template-columns:1.05fr .95fr}}
+  .insignia{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--verde-suave);background:#1d2a18;border:1px solid var(--verde-profundo);
+    padding:8px 12px;border-radius:var(--radio);margin:0 0 16px;
+  }
+  .insignia i{width:8px;height:8px;background:var(--verde);display:inline-block;border-radius:2px}
+  .heroe h1{
+    font-family:var(--font-display);
+    font-size:clamp(30px,5.2vw,54px);
+    line-height:1.12;letter-spacing:-.01em;
+    margin:0 0 16px;color:#fff;
+  }
+  .heroe h1 .bloque-verde{color:var(--verde)}
+  .heroe h1 .bloque-ambar{color:var(--ambar)}
+  .subtitulo{font-size:19px;color:var(--texto-suave);max-width:56ch;margin:0 0 24px}
+  .acciones{display:flex;flex-wrap:wrap;gap:16px;margin:0 0 24px}
+  .meta-hero{display:flex;flex-wrap:wrap;gap:16px 24px;color:var(--texto-suave);font-size:15px;margin:0;padding:0;list-style:none}
+  .meta-hero strong{color:var(--texto)}
+  .meta-hero li{display:flex;align-items:center;gap:8px}
+  .arte{border:1px solid var(--borde);border-radius:var(--radio);background:var(--superficie);padding:16px}
+  .arte-marco{border:1px solid var(--borde-claro);border-radius:var(--radio);overflow:hidden;background:#0e130e}
+  .arte-pie{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:12px 16px;font-size:14px;color:var(--texto-suave)}
+  .etiqueta{font-size:13px;font-weight:700;padding:6px 10px;border-radius:20px;border:1px solid var(--borde-claro);color:var(--texto-suave);background:#141b14;display:inline-flex;align-items:center;gap:6px}
+  .etiqueta.verde{background:#1d2a18;border-color:var(--verde-profundo);color:var(--verde-suave)}
+  .ayuda{font-size:14px;color:var(--texto-tenue);margin:6px 0 0}
+  .ayuda a{color:var(--texto-suave)}
+</style>

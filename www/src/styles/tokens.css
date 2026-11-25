@@ -1,0 +1,70 @@
+/* Tokens extraídos verbatim de la referencia:
+   www/Visually-Stunning-Fully-Responsive-Spanish-language-Minecraft/styles.css (:root).
+   No introducir valores nuevos: cualquier cambio visual nace de la referencia. */
+
+@font-face {
+  font-family: 'Silkscreen';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/silkscreen-400-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Silkscreen';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/silkscreen-700-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/inter-400-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/inter-600-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/inter-700-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/inter-800-latin.woff2') format('woff2');
+}
+
+:root{
+  --fondo:#121713;
+  --superficie:#1a211b;
+  --superficie-2:#222b23;
+  --tierra:#2b2318;
+  --tierra-borde:#4a3a26;
+  --borde:#2e3a2f;
+  --borde-claro:#3d4c3e;
+  --texto:#eef3ea;
+  --texto-suave:#b9c4b6;
+  --texto-tenue:#8d9a8b;
+  --verde:#6fbf3a;
+  --verde-profundo:#2f5c1a;
+  --verde-suave:#dff0cd;
+  --ambar:#e8a33d;
+  --ambar-suave:#f7e3bd;
+  --rojo-suave:#f2c6c0;
+  --rojo:#c4503f;
+  --radio:6px;
+  --font-display:"Silkscreen","Courier New",Courier,monospace;
+  --font-body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif;
+  --ancho:1120px;
+}

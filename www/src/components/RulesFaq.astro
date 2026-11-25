@@ -1,0 +1,95 @@
+---
+import '../styles/guias.css';
+---
+
+<style>
+  .video-dialogo{
+    border:1px solid var(--borde-claro);border-radius:var(--radio);
+    background:var(--superficie);color:var(--texto);padding:0;
+    width:min(880px,92vw);
+  }
+  .video-dialogo::backdrop{background:rgba(0,0,0,.7)}
+  .video-cabecera{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--borde)}
+  .video-cabecera h3{margin:0;font-size:17px}
+  .video-cerrar{
+    font:inherit;font-weight:700;font-size:14px;color:var(--texto);
+    background:#141b14;border:1px solid var(--borde-claro);border-radius:var(--radio);
+    min-width:44px;min-height:44px;cursor:pointer;
+  }
+  .video-cerrar:hover{border-color:var(--verde)}
+  .video-ventana{aspect-ratio:16/9;background:#000}
+  .video-ventana iframe{width:100%;height:100%;border:0;display:block}
+</style>
+
+<div class="divisor" aria-hidden="true">Normas entre amigos</div>
+
+<div class="rejilla-guias">
+    <article class="guia" id="normas" aria-labelledby="g3">
+      <p class="guia-numero">Convivencia</p>
+      <h3 id="g3">4 normas simples</h3>
+      <ul>
+        <li><strong>No rompas lo ajeno:</strong> pregunta antes de tocar una casa.</li>
+        <li><strong>Juego limpio:</strong> nada de hacks ni trucos.</li>
+        <li><strong>Buen rollo:</strong> hablamos en español, sin insultos.</li>
+        <li><strong>Avisa si traes a alguien:</strong> todo el que entra pasa por whitelist.</li>
+      </ul>
+    </article>
+    <div>
+      <article class="guia" aria-labelledby="g4" style="margin-bottom:16px">
+        <p class="guia-numero">Dudas de amigos</p>
+        <h3 id="g4">Preguntas que me hacen</h3>
+      </article>
+      <details open>
+        <summary>Nunca jugué, ¿me voy a perder?</summary>
+        <p>No. Mira este video corto en español: explica moverse, pegar a un árbol, hacer mesa y sobrevivir la primera noche. Es justo lo que harás el primer día con nosotros.</p>
+        <p><a class="btn btn-primario btn-pequeno" data-video-boton href="https://youtu.be/5ZV0IAtUzEw?t=14" target="_blank" rel="noopener">Ver: Minecraft para principiantes en YouTube</a></p>
+        <dialog class="video-dialogo" data-video-dialogo aria-labelledby="titulo-video">
+          <div class="video-cabecera">
+            <h3 id="titulo-video">Minecraft para principiantes</h3>
+            <button class="video-cerrar" type="button" data-video-cerrar aria-label="Cerrar video">✕</button>
+          </div>
+          <div class="video-ventana">
+            <iframe data-video-marco title="Minecraft para principiantes en YouTube" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+          </div>
+        </dialog>
+        <p>En nuestro servidor el spawn está protegido: allí no rompes ni te pegan. Sal unos pasos fuera, pega a un árbol con el clic, recoge madera y vuelve. Si te pierdes, escribe en Discord y te guiamos. Java no lo instales a mano: el launcher lo pone solo; si te pide actualizar, acepta.</p>
+      </details>
+      <details>
+        <summary>¿Y si lo compré o no lo compré?</summary>
+        <p>Los dos casos entran. Si lo compraste, usa el launcher oficial. Si no, usa tu launcher habitual con tu nick. Lo único importante es que el nick del formulario sea letra por letra igual al del juego.</p>
+      </details>
+      <details>
+        <summary>¿Qué versión pongo?</summary>
+        <p>La <strong>última estable que anuncia Discord (ahora 1.21)</strong>. Tardamos 1–2 semanas en subirnos a cada versión nueva: si acaba de salir una, no actualices y pregunta en el Discord con una foto de tu pantalla.</p>
+      </details>
+      <details>
+        <summary>¿Se suben fotos al tutorial?</summary>
+        <p>Sí. Los recuadros grises son huecos para capturas reales que subirán jugadores del grupo.</p>
+      </details>
+    </div>
+  </div>
+
+<script>
+  // Video embebido en diálogo: sin JS el enlace sigue yendo a YouTube.
+  const boton = document.querySelector('[data-video-boton]');
+  const dialogo = document.querySelector('[data-video-dialogo]');
+  if (boton && dialogo && typeof dialogo.showModal === 'function') {
+    const marco = dialogo.querySelector('[data-video-marco]');
+    const cerrarBtn = dialogo.querySelector('[data-video-cerrar]');
+    const SRC = 'https://www.youtube-nocookie.com/embed/5ZV0IAtUzEw?start=14&autoplay=1&rel=0';
+    boton.addEventListener('click', (e) => {
+      e.preventDefault();
+      marco.setAttribute('src', SRC);
+      dialogo.showModal();
+    });
+    const cerrar = () => dialogo.close();
+    if (cerrarBtn) cerrarBtn.addEventListener('click', cerrar);
+    dialogo.addEventListener('click', (e) => {
+      if (e.target === dialogo) cerrar();
+    });
+    dialogo.addEventListener('close', () => {
+      marco.removeAttribute('src');
+      boton.focus();
+    });
+  }
+</script>

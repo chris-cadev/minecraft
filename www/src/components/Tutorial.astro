@@ -1,0 +1,146 @@
+---
+import '../styles/guias.css';
+import RulesFaq from './RulesFaq.astro';
+---
+<section class="seccion" id="paso1" aria-labelledby="titulo-tutorial">
+  <div class="contenedor">
+    <p class="kicker">Tutorial para dummies</p>
+    <h2 id="titulo-tutorial">Jugar Minecraft con amigos, desde cero</h2>
+    <p class="descripcion">Si tienes prisa, lee solo los resúmenes verdes. El detalle está debajo para cuando lo necesites.</p>
+    <div class="resumen" aria-label="Resumen de 30 segundos">
+      <p><strong>◉ 30 segundos:</strong> instala el launcher → elige la versión que anuncia Discord → pide whitelist con tu nick → recibe tu mundo e IP por privado y entra.</p>
+      <p><strong>◆ Versión:</strong> última estable (ahora 1.21). Si sale una nueva, espera 1–2 semanas y no actualices hasta el aviso de Discord.</p>
+      <p><strong>✓ Java:</strong> no lo instales a mano: el launcher lo pone solo. Solo actúa si el juego te pide Java.</p>
+    </div>
+
+    <div class="pasos">
+      <article class="guia paso" aria-labelledby="p0">
+        <p class="guia-numero"><span class="paso-icono" aria-hidden="true">○</span> Paso 0 · 2 minutos</p>
+        <h3 id="p0">¿Qué es esto que vamos a hacer?</h3>
+        <p class="tldr">◉ Entrar a un mundo privado solo para amigos.</p>
+        <p style="color:var(--texto-suave);margin:0 0 12px">Minecraft es un juego de bloques donde construimos y exploramos. Nuestro servidor es privado: un mundo solo nuestro, con whitelist para que solo entren amigos.</p>
+        <figure class="captura">
+          <div class="captura-marco" aria-hidden="true"><span>Captura 0</span></div>
+          <figcaption>Aquí irá captura: vista del spawn con casas de amigos.</figcaption>
+        </figure>
+      </article>
+
+      <article class="guia paso" aria-labelledby="p1">
+        <p class="guia-numero"><span class="paso-icono" aria-hidden="true">⬣</span> Paso 1 · 15 minutos</p>
+        <h3 id="p1">Instala el juego: elige tu caso</h3>
+        <p class="tldr">◉ Descarga el launcher → elige la versión del aviso → pulsa Jugar una vez.</p>
+        <p style="color:var(--texto-suave);margin:0 0 16px">Hay dos caminos y los dos valen para entrar. Elige el tuyo. Aquí tienes los enlaces directos:</p>
+        <div class="descargas" aria-label="Descargas directas">
+          <a class="btn btn-primario btn-pequeno" href="https://www.minecraft.net/es-es/download" target="_blank" rel="noopener">Descargar Minecraft</a>
+          <a class="btn btn-fantasma btn-pequeno" href="https://adoptium.net/temurin/releases/" target="_blank" rel="noopener">Descargar Java</a>
+          <a class="btn btn-fantasma btn-pequeno" href="#p1" title="Cambia este enlace por tu launcher preferido">Launcher alternativo</a>
+        </div>
+        <div class="doble-camino">
+          <div class="camino">
+            <h4>Si compraste el juego</h4>
+            <p>Lo compraste en minecraft.net.</p>
+            <ol>
+              <li>Entra en <strong>minecraft.net</strong> e inicia sesión. <a href="https://www.minecraft.net/es-es/download" target="_blank" rel="noopener">Ir a la descarga</a></li>
+              <li>Descarga el <strong>Minecraft Launcher</strong> oficial.</li>
+              <li>Abre el launcher y elige <strong>la versión del aviso</strong> <code>(ahora 1.21)</code>.</li>
+              <li>Pulsa <strong>Jugar</strong> una vez y cierra. El launcher ya instala Java por ti.</li>
+            </ol>
+            <figure class="captura">
+              <div class="captura-marco" aria-hidden="true"><span>Foto 1A · Descarga</span></div>
+              <figcaption>Aquí irá foto: página de descarga de minecraft.net con el botón marcado.</figcaption>
+            </figure>
+            <figure class="captura">
+              <div class="captura-marco" aria-hidden="true"><span>Foto 1B · Versión</span></div>
+              <figcaption>Aquí irá foto: launcher oficial con versión 1.21 marcada.</figcaption>
+            </figure>
+          </div>
+          <div class="camino">
+            <h4>Si no lo compraste</h4>
+            <p>No pasa nada. También puedes entrar.</p>
+            <ol>
+              <li>Instala un launcher compatible con modo sin verificar. <a href="#p1" title="Cambia este enlace por tu launcher">Enlace a tu launcher</a></li>
+              <li>Crea un perfil con <strong>la versión del aviso</strong> <code>(ahora 1.21)</code>.</li>
+              <li>Escribe tu nick <strong>exacto</strong>, sin espacios raros.</li>
+              <li>Guarda ese nick: es el que pondrás en el formulario de abajo.</li>
+              <li>No necesitas instalar Java a mano: el launcher lo trae. Si te pide actualizar Java, acepta y sigue. <a href="https://adoptium.net/temurin/releases/" target="_blank" rel="noopener">Java solo si falla</a></li>
+            </ol>
+            <figure class="captura">
+              <div class="captura-marco" aria-hidden="true"><span>Foto 1C · Launcher</span></div>
+              <figcaption>Aquí irá foto: instalación del launcher alternativo paso a paso.</figcaption>
+            </figure>
+            <figure class="captura">
+              <div class="captura-marco" aria-hidden="true"><span>Foto 1D · Nick</span></div>
+              <figcaption>Aquí irá foto: dónde escribir el nick si no compraste el juego.</figcaption>
+            </figure>
+          </div>
+        </div>
+        <div class="camino" style="margin-top:16px">
+          <h4>◆ ¿Y Java? Solo en estos casos</h4>
+          <p><strong>Solo actúa si el juego te lo pide.</strong> Si abre normal, no instales nada.</p>
+          <ol>
+            <li>Si ves un error que dice <code>Java</code> o <code>Java runtime</code>, instala <strong>Temurin (LTS)</strong> desde adoptium.net: <a href="https://adoptium.net/temurin/releases/" target="_blank" rel="noopener">descargar Java</a>, versión de tu sistema. La versión exacta la pide el launcher (suele ser 17 o 21).</li>
+            <li>Instala, cierra el launcher del todo, vuelve a abrir y pulsa <strong>Jugar</strong>.</li>
+          </ol>
+          <figure class="captura">
+            <div class="captura-marco" aria-hidden="true"><span>Foto 1E · Java</span></div>
+            <figcaption>Aquí irá foto: instalador de Java 17 con la opción marcada y el error que lo pide.</figcaption>
+          </figure>
+        </div>
+        <p class="aviso">Importante: el nick distingue mayúsculas. <strong>Lucia_7</strong> no es lo mismo que <strong>lucia_7</strong>. Apúntalo tal cual.</p>
+      </article>
+
+      <article class="guia paso" aria-labelledby="p2">
+        <p class="guia-numero"><span class="paso-icono" aria-hidden="true">✓</span> Paso 2 · 2 minutos</p>
+        <h3 id="p2">Pide tu whitelist</h3>
+        <p class="tldr">◉ Nick exacto + cómo contactarte en Discord.</p>
+        <p style="color:var(--texto-suave);margin:0 0 12px">Rellena el formulario de abajo con tu nick exacto y cómo te contactamos. Te apuntamos a mano y te avisamos en Discord.</p>
+        <figure class="captura">
+          <div class="captura-marco" aria-hidden="true"><span>Captura 2</span></div>
+          <figcaption>Aquí irá captura: ejemplo de formulario ya relleno.</figcaption>
+        </figure>
+        <p><a class="btn btn-primario btn-pequeno" href="#whitelist">Ir al formulario</a></p>
+      </article>
+
+      <article class="guia paso" aria-labelledby="p3">
+        <p class="guia-numero"><span class="paso-icono" aria-hidden="true">▶</span> Paso 3 · 5 minutos</p>
+        <h3 id="p3">Añade el servidor y entra</h3>
+        <p class="tldr">◉ Multijugador → Añadir servidor → pega tu IP privada → doble clic.</p>
+        <div class="doble-camino">
+          <div class="camino">
+            <h4>3A · Abre Multijugador</h4>
+            <p>En el menú principal pulsa <strong>Multijugador</strong>.</p>
+            <figure class="captura">
+              <div class="captura-marco" aria-hidden="true"><span>Foto 3A · Menú</span></div>
+              <figcaption>Aquí irá foto: menú principal con Multijugador marcado.</figcaption>
+            </figure>
+          </div>
+          <div class="camino">
+            <h4>3B · Pulsa Añadir servidor</h4>
+            <p>Abajo del todo, pulsa <strong>Añadir servidor</strong>.</p>
+            <figure class="captura">
+              <div class="captura-marco" aria-hidden="true"><span>Foto 3B · Añadir</span></div>
+              <figcaption>Aquí irá foto: lista de servidores con el botón Añadir marcado.</figcaption>
+            </figure>
+          </div>
+          <div class="camino">
+            <h4>3C · Pega tu IP privada y guarda</h4>
+            <p>En dirección pega <strong>la IP que te pasamos por privado en Discord</strong> y pulsa <strong>Listo</strong>. Cada jugador recibe su acceso: no compartas la IP.</p>
+            <figure class="captura">
+              <div class="captura-marco" aria-hidden="true"><span>Foto 3C · Dirección</span></div>
+              <figcaption>Aquí irá foto: campo de dirección con la IP privada ya pegada.</figcaption>
+            </figure>
+          </div>
+          <div class="camino">
+            <h4>3D · Entra y resuelve errores</h4>
+            <p>Haz doble clic para entrar. Si dice “no estás en la whitelist”, revisa el nick y pregunta en Discord.</p>
+            <figure class="captura">
+              <div class="captura-marco" aria-hidden="true"><span>Foto 3D · Entrar</span></div>
+              <figcaption>Aquí irá foto: servidor ya guardado y mensaje típico de whitelist.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </article>
+    </div>
+    <RulesFaq />
+  </div>
+</section>

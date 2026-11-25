@@ -1,0 +1,53 @@
+/* Base global verbatim de la referencia (elementos + utilidades de layout).
+   Los estilos por sección viven en cada componente Astro. */
+@import './tokens.css';
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  font-family:var(--font-body);
+  background:var(--fondo);
+  color:var(--texto);
+  font-size:17px;
+  line-height:1.5;
+  background-image:
+    linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
+  background-size:32px 32px;
+}
+::selection{background:var(--verde);color:#10150f}
+a{color:var(--verde)}
+a:hover{color:#8fd45a}
+:focus-visible{outline:3px solid var(--ambar);outline-offset:3px;border-radius:4px}
+.saltar{
+  position:absolute;left:16px;top:-64px;z-index:50;
+  background:var(--ambar);color:#1c1305;font-weight:700;
+  padding:12px 16px;border-radius:var(--radio);text-decoration:none;
+}
+.saltar:focus{top:16px}
+.contenedor{max-width:var(--ancho);margin:0 auto;padding:0 24px}
+
+/* Botones (verbatim referencia; usados en Hero, Discord, Tutorial, Whitelist) */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  font-weight:700;font-size:16px;text-decoration:none;
+  padding:14px 20px;border-radius:var(--radio);
+  border:1px solid transparent;min-height:48px;
+}
+.btn-primario{background:var(--verde);color:#10150f;border-color:#4d8a22}
+.btn-primario:hover{background:#7fd14a;color:#10150f;transform:translateY(-2px)}
+.btn-calido{background:var(--ambar);color:#1c1305;border-color:#9a6414}
+.btn-calido:hover{background:#f2b45a;color:#1c1305;transform:translateY(-2px)}
+.btn-fantasma{background:transparent;color:var(--texto);border-color:var(--borde-claro)}
+.btn-fantasma:hover{border-color:var(--verde);color:var(--texto)}
+.btn-pequeno{padding:10px 14px;min-height:44px;font-size:15px}
+@media(hover:hover){.btn{transition:transform 180ms ease-out,background 180ms ease-out}}
+
+/* Secciones (verbatim referencia; marco común de cada bloque público) */
+.seccion{padding:56px 0}
+.seccion + .seccion{border-top:1px solid var(--borde)}
+.kicker{font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ambar);margin:0 0 8px}
+h2{font-family:var(--font-display);font-size:clamp(20px,3vw,28px);line-height:1.25;margin:0 0 12px;color:#fff}
+.descripcion{color:var(--texto-suave);max-width:72ch;margin:0 0 24px;font-size:17px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none !important}}

@@ -1,0 +1,23 @@
+---
+// Página de error del formulario whitelist (solo la renderiza el endpoint
+// POST con AstroContainer; no se enlaza desde ningún sitio público).
+import Base from '../layouts/Base.astro';
+import Header from './Header.astro';
+import WhitelistForm, { type Errores, type Valores } from './WhitelistForm.astro';
+import Footer from './Footer.astro';
+
+interface Props {
+  errores: Errores;
+  valores: Valores;
+}
+
+const { errores, valores } = Astro.props;
+---
+<Base title="Revisa tu solicitud — Guía privada Minecraft">
+  <a class="saltar" href="#whitelist">Saltar al formulario</a>
+  <Header />
+  <main id="contenido">
+    <WhitelistForm errores={errores} valores={valores} />
+  </main>
+  <Footer />
+</Base>
