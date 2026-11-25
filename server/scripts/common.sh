@@ -39,8 +39,13 @@ unset _d
 : "${LABSERV_USER:=chris}"
 : "${SSH_KEY:=$HOME/.ssh/id_ed25519}"
 : "${REMOTE_DIR:=/home/chris/services/minecraft}"
-: "${MC_VERSION:=1.21.11}"
+: "${MC_VERSION:=26.3}"
 : "${PAPER_BUILD:=latest}"
+# Geyser/Floodgate (Bedrock support via Geyser-Spigot + Floodgate-Spigot).
+: "${GEYSER_VERSION:=latest}"
+: "${GEYSER_BUILD:=latest}"
+: "${FLOODGATE_VERSION:=latest}"
+: "${FLOODGATE_BUILD:=latest}"
 : "${MC_MEMORY_MIN:=1G}"
 : "${MC_MEMORY_MAX:=4G}"
 : "${TMUX_SESSION:=minecraft}"
@@ -168,6 +173,46 @@ paper_jar_info() {
 # paper_jar_url — echo the download URL for $MC_VERSION/$PAPER_BUILD.
 paper_jar_url() {
   paper_jar_info "$1" "$2" | cut -d' ' -f3
+}
+
+GEYSER_API="https://download.geysermc.org/v2/projects"
+
+# geyser_resolve <project> <want-version> <want-build>
+# Echo "<version> <build>". "latest" supported for both (last entry wins).
+geyser_resolve() {
+  local project="$1" want_v="$2" want_b="$3" version build json
+  if [ "$want_v" = "latest" ]; then
+    json="$(curl -fsSL --max-time 20 "$GEYSER_API/$project" 2>/dev/null)" || {
+      echo "error: could not list $project versions (network/API?)." >&2
+      return 1
+    }
+    version="$(echo "$json" | grep -o '"versions":\[[^]]*\]' | grep -o '"[0-9][^"]*"' | tr -d '"' | tail -1)"
+  else
+    version="$want_v"
+  fi
+  if [ -z "${version:-}" ]; then
+    echo "error: no $project version found (want: $want_v)." >&2
+    return 1
+  fi
+  if [ "$want_b" = "latest" ]; then
+    json="$(curl -fsSL --max-time 20 "$GEYSER_API/$project/versions/$version" 2>/dev/null)" || {
+      echo "error: unknown $project version '$version'." >&2
+      return 1
+    }
+    build="$(echo "$json" | grep -o '"builds":\[[0-9, ]*\]' | grep -o '[0-9]*' | tail -1)"
+  else
+    build="$want_b"
+  fi
+  if [ -z "${build:-}" ]; then
+    echo "error: no $project build found for version '$version' (want: $want_b)." >&2
+    return 1
+  fi
+  echo "$version $build"
+}
+
+# geyser_jar_url <project> <version> <build> — direct jar download URL.
+geyser_jar_url() {
+  echo "$GEYSER_API/$1/versions/$2/builds/$3/downloads/spigot"
 }
 
 java_flags() {

@@ -14,6 +14,27 @@ fi
 RSYNC_KEY="$SSH_KEY"
 case "$RSYNC_KEY" in "~/"*) RSYNC_KEY="$HOME/${RSYNC_KEY#~/}" ;; "~") RSYNC_KEY="$HOME" ;; esac
 
+echo "resolving Bedrock plugins (Geyser $GEYSER_VERSION/$GEYSER_BUILD, Floodgate $FLOODGATE_VERSION/$FLOODGATE_BUILD) ..."
+mkdir -p "$REPO_ROOT/server/plugins"
+fetch_plugin() { # <project> <want-version> <want-build> <dest-jar>
+  local project="$1" want_v="$2" want_b="$3" dest="$4" resolved version build url marker
+  resolved="$(geyser_resolve "$project" "$want_v" "$want_b")" || return 1
+  version="$(echo "$resolved" | cut -d' ' -f1)"
+  build="$(echo "$resolved" | cut -d' ' -f2)"
+  marker="$dest.version"
+  if [ -f "$marker" ] && [ "$(cat "$marker")" = "$project/$version/$build" ] && [ -f "$dest" ]; then
+    echo "$project already at $version build $build"
+    return 0
+  fi
+  url="$(geyser_jar_url "$project" "$version" "$build")"
+  echo "downloading $project $version build $build ..."
+  curl -fsSL --max-time 300 -o "$dest.tmp" "$url"
+  mv "$dest.tmp" "$dest"
+  echo "$project/$version/$build" > "$marker"
+}
+fetch_plugin geyser "$GEYSER_VERSION" "$GEYSER_BUILD" "$REPO_ROOT/server/plugins/geyser.jar"
+fetch_plugin floodgate "$FLOODGATE_VERSION" "$FLOODGATE_BUILD" "$REPO_ROOT/server/plugins/floodgate.jar"
+
 echo "syncing payload to $LABSERV_USER@$LABSERV_HOST:$REMOTE_DIR ..."
 # Never wipe world data: exclude worlds + logs. No --delete on world paths.
 rsync -avz --exclude 'world*' --exclude 'logs/' --exclude '.tunnel/' --exclude 'work/' \
