@@ -1,0 +1,47 @@
+# mise entrypoint: env-driven deploy + lifecycle for labserv001 PaperMC.
+# See README.md (SSH preflight) and docs/tunnels/ (public access).
+# Copy .env.example to .env first; tasks fail naming the missing variable
+# (see server/scripts/common.sh require_var) when required values are absent.
+
+[env]
+_.file = ".env"
+
+[tasks.provision]
+description = "Create REMOTE_DIR on labserv001 and preflight Java 21+/tmux/rsync"
+run = "bash server/scripts/provision.sh"
+
+[tasks.deploy]
+description = "Sync server payload to labserv001 (world-safe) and resolve Paper jar"
+run = "bash server/scripts/deploy.sh"
+
+[tasks.start]
+description = "Start PaperMC on labserv001 in tmux"
+run = "bash server/scripts/start.sh"
+
+[tasks.stop]
+description = "Gracefully stop PaperMC on labserv001"
+run = "bash server/scripts/stop.sh"
+
+[tasks.restart]
+description = "Restart PaperMC on labserv001"
+run = "bash server/scripts/restart.sh"
+
+[tasks.status]
+description = "Report tmux + Java liveness on labserv001"
+run = "bash server/scripts/status.sh"
+
+[tasks.logs]
+description = "Show recent server console output from tmux"
+run = "bash server/scripts/logs.sh"
+
+[tasks."tunnel:install"]
+description = "Install tunnel agent on labserv001 (TUNNEL_PROVIDER)"
+run = "bash server/scripts/tunnel.sh install"
+
+[tasks."tunnel:start"]
+description = "Start tunnel agent on labserv001 in tmux (secret masked)"
+run = "bash server/scripts/tunnel.sh start"
+
+[tasks."tunnel:status"]
+description = "Show tunnel agent liveness + public address"
+run = "bash server/scripts/tunnel.sh status"
