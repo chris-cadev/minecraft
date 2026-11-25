@@ -29,3 +29,8 @@
 
 - [x] 5.1 Run the full parity check (screenshots vs reference at 390/820/1440px, copy diff of Spanish text, form + admin end-to-end with restart persistence, no game-server calls on approval) and verify every spec scenario passes before requesting review.
 - [x] 5.2 Video FAQ embebido en diálogo (desvío documentado de la paridad): el botón abre `<dialog>` con embed `youtube-nocookie` en autoplay sin salir de la página, cerrar detiene el video y devuelve el foco, y sin JS el enlace sigue yendo a YouTube; verificar con click real en Chromium (CDP) que el diálogo abre/cierra y el iframe solo carga al abrir.
+- [x] 5.3 Estado en vivo en tarjetas (Java SLP + Bedrock RakNet, timeout 2.5s, caché 30s): "En línea · N/M" o "Sin respuesta" sin romper la página; verificado contra Hypixel (24k jugadores) y con los 2 túneles configurados mostrando fallback elegante.
+- [x] 5.4 Fallback NetherNet: Bedrock que ignora RakNet pero acepta TCP muestra "En línea" sin conteo; verificado con stallion-schools:19132 (online) + stallion-hard (0/20) en la página.
+- [x] 5.5 Conteo compartido: la tarjeta Bedrock sin conteo hereda el del primer Java en línea (mismo backend); verificado: ambas tarjetas muestran "En línea · 0/20".
+- [x] 5.6 Tarjetas compactas en pestañas por backend (radio CSS sin JS, botón Copiar con fallback a selección manual, `backend` agrupa Java+Bedrock para el conteo); verificado con click real: cambio de pestaña y copiado funcionan.
+- [x] 5.7 Puerto siempre explícito en la dirección visible y copiable (`host:puerto`, usando el defecto 25565/19132 si no se configura); verificado en las 4 tarjetas.

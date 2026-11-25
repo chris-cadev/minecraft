@@ -29,15 +29,38 @@ The system SHALL expose every reference section (empezar, servidores, discord, t
 - **THEN** the system presents one top-level heading followed by hierarchical section headings matching the reference order
 
 ### Requirement: Server list with reference card design
-The system SHALL render each configured server as a reference-style card (name, badges, address block, description, footer) driven by runtime configuration, with the reference empty-state tone when no servers are configured.
+The system SHALL render each configured server group as a compact tab (one tab per backend: Java + Bedrock rows with copyable address chip, copy button, and live badge), grouped from runtime configuration, with the reference empty-state tone when no servers are configured. Tabs switch without JavaScript (radio inputs); the copy button is progressive enhancement over manual text selection.
 
-#### Scenario: Configured servers render as cards
-- **WHEN** two servers are configured at runtime
-- **THEN** the system shows two cards in the reference card style with each server's name and address
+#### Scenario: Configured servers render as tabs
+- **WHEN** two backends are configured at runtime
+- **THEN** the system shows two tabs, each with its Java and Bedrock copyable addresses
+
+#### Scenario: Copy button copies the address
+- **WHEN** a visitor activates Copiar on an address
+- **THEN** the system copies the address to the clipboard and confirms visually
 
 #### Scenario: Empty server configuration
 - **WHEN** no servers are configured at runtime
-- **THEN** the system shows a Spanish empty-state message in place of the card grid
+- **THEN** the system shows a Spanish empty-state message in place of the tabs
+
+### Requirement: Live server status on cards
+The system SHALL ping each configured server at request time (Java SLP over TCP, Bedrock RakNet over UDP, 2.5s timeout, 30s cache) and show a live badge on its card: green "En línea · N/M" with player counts when reachable, plain "Sin respuesta" when not. A ping failure SHALL never break the page.
+
+#### Scenario: Reachable server shows players
+- **WHEN** a configured server answers the ping with 3/20 players
+- **THEN** the system shows "En línea · 3/20" on its card
+
+#### Scenario: Unreachable server degrades gracefully
+- **WHEN** a configured server does not answer within the timeout
+- **THEN** the system shows "Sin respuesta" on its card and the page still returns 200
+
+#### Scenario: Bedrock NetherNet reachable without player counts
+- **WHEN** a Bedrock server ignores the RakNet ping (NetherNet transport) but accepts TCP on its port
+- **THEN** the system shows "En línea" without player counts instead of "Sin respuesta"
+
+#### Scenario: Bedrock shares its backend Java count
+- **WHEN** a Bedrock card has no counts of its own and a Java server is online with counts
+- **THEN** the system shows the Java counts on the Bedrock card too (same backend)
 
 ### Requirement: FAQ beginner video embedded in dialog
 The system SHALL open the beginner video in an on-page dialog with embedded playback instead of navigating away (documented deviation from the reference, which links out to YouTube). The embed loads only when opened and playback stops on close; the plain YouTube link stays as the no-JS fallback.
