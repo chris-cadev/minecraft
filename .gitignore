@@ -4,6 +4,9 @@ server/work/*
 # Downloaded at deploy time (never commit jars)
 server/plugins/*.jar
 server/plugins/*.version
+# Bytecode from local syntax checks (applier has no test deps)
+server/scripts/__pycache__/
+*.pyc
 # Astro www site (build output + deps are reproducible via npm)
 www/node_modules/
 www/dist/

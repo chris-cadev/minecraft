@@ -290,6 +290,53 @@ packetevents_jar_url() {
   echo "https://github.com/retrooper/packetevents/releases/download/v$1/packetevents-spigot-$1.jar"
 }
 
+MODRINTH_API="https://api.modrinth.com/v2"
+
+# modrinth_resolve <slug> <pin> <mc-version> — echo "<version> <jar-url>".
+# Queries the Modrinth version list for a Paper build of <mc-version>.
+# <pin>: exact version_number, prefix match on a version boundary
+# (e.g. "1.4" matches "1.4.6" but not "1.41"), or "latest" (newest match).
+# JSON is parsed with python3 (already required locally by applier.py) —
+# grep cannot reliably split Modrinth's multi-object array responses.
+modrinth_resolve() {
+  local slug="$1" pin="$2" mc="$3" json out
+  if ! command -v python3 >/dev/null 2>&1; then
+    echo "error: python3 is required to resolve Modrinth plugin '$slug'." >&2
+    return 1
+  fi
+  if ! json="$(curl -fsSL --max-time 30 "$MODRINTH_API/project/$slug/version" 2>/dev/null)"; then
+    echo "error: unknown Modrinth project '$slug' (bad slug or network/API failure)." >&2
+    echo "error: check the slug at https://modrinth.com/plugins (e.g. luckperms)." >&2
+    return 1
+  fi
+  if ! out="$(printf '%s' "$json" | python3 -c '
+import json, sys
+pin, mc = sys.argv[1], sys.argv[2]
+for v in json.load(sys.stdin):
+    if mc not in v.get("game_versions", []):
+        continue
+    if "paper" not in v.get("loaders", []):
+        continue
+    vn = v.get("version_number", "")
+    if pin != "latest":
+        if vn != pin:
+            if not vn.startswith(pin) or vn[len(pin)].isdigit():
+                continue
+    files = [f for f in v.get("files", []) if f.get("primary")] or v.get("files", [])
+    if not files:
+        continue
+    print(vn, files[0]["url"])
+    break
+else:
+    sys.exit(1)
+' "$pin" "$mc")"; then
+    echo "error: no build of '$slug' matches pin '$pin' for Minecraft $mc (Paper)." >&2
+    echo "error: check $slug versions at https://modrinth.com/project/$slug/versions." >&2
+    return 1
+  fi
+  echo "$out"
+}
+
 java_flags() {
   echo "-Xms$MC_MEMORY_MIN -Xmx$MC_MEMORY_MAX"
 }

@@ -57,8 +57,8 @@ description = "Create creative instance dir on labserv001"
 run = "REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative bash server/scripts/provision.sh"
 
 [tasks."creative:deploy"]
-description = "Sync payload + plugins to creative instance (world-safe) and push its NetherNet Geyser config"
-run = "REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative bash server/scripts/deploy.sh && REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative MC_SERVER_PORT=25566 GEYSER_BEDROCK_PORT=19133 GEYSER_NXS_TOKEN=\"$GEYSER_NXS_TOKEN_CREATIVE\" bash server/scripts/geyser-config.sh"
+description = "Sync payload + plugins to creative instance (world-safe, GAMEPLAY_PLUGINS=false keeps gameplay jars out) and push its NetherNet Geyser config"
+run = "GAMEPLAY_PLUGINS=false REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative bash server/scripts/deploy.sh && REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative MC_SERVER_PORT=25566 GEYSER_BEDROCK_PORT=19133 GEYSER_NXS_TOKEN=\"$GEYSER_NXS_TOKEN_CREATIVE\" bash server/scripts/geyser-config.sh"
 
 [tasks."creative:geyser-config"]
 description = "Render + push creative Geyser-Spigot config.yml (own NetherNet token) 0600 to labserv001"
@@ -131,6 +131,10 @@ run = "REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft
 [tasks."creative:whitelist:off"]
 description = "Stop enforcing creative whitelist"
 run = "REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative bash server/scripts/whitelist.sh off"
+
+[tasks."sleep:apply"]
+description = "Set survival players_sleeping_percentage=20 (20% asleep skips night; idempotent, survival only)"
+run = "bash server/scripts/sleep.sh"
 
 [tasks."applier:start"]
 description = "Start host applier (127.0.0.1:18080) for /admin one-click apply"

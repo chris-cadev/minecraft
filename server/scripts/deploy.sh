@@ -5,7 +5,21 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck disable=SC1091
 . "$SCRIPT_DIR/common.sh"
-require_remote_vars
+
+# Usage: deploy.sh [--fetch-only]
+# fetch-only: resolve/download jars locally and stop before any remote step
+# (verifies pins without touching the server).
+FETCH_ONLY=false
+for _arg in "$@"; do
+  case "$_arg" in
+    --fetch-only) FETCH_ONLY=true ;;
+    *) echo "error: unknown argument '$_arg' (usage: deploy.sh [--fetch-only])" >&2; exit 1 ;;
+  esac
+done
+unset _arg
+if [ "$FETCH_ONLY" = false ]; then
+  require_remote_vars
+fi
 
 if ! command -v rsync >/dev/null 2>&1; then
   echo "error: rsync not found locally. Install rsync and retry." >&2
@@ -69,10 +83,62 @@ fetch_packetevents() { # <want-version> <dest-jar>
 }
 fetch_packetevents "$PACKETEVENTS_VERSION" "$REPO_ROOT/server/plugins/packetevents.jar"
 
+# Gameplay plugins (add-gameplay-plugins): survival-only. The creative:* mise
+# tasks set GAMEPLAY_PLUGINS=false inline, which skips the fetches below AND
+# excludes the jars from the sync (spec: plugin-curation / Survival-only
+# delivery). slug:ENV_VAR pairs — the env var pins the Modrinth version.
+GAMEPLAY_PLUGINS="${GAMEPLAY_PLUGINS:-true}"
+GAMEPLAY_PLUGIN_PAIRS="luckperms:LUCKPERMS_VERSION simpletp:SIMPLETP_VERSION blockprot-reloaded:BLOCKPROT_VERSION simpletrading:SIMPLETRADING_VERSION server_waypoint:WAYPOINTS_VERSION all-in-one-veinminer:VEINMINER_VERSION timberella:TIMBERELLA_VERSION"
+
+fetch_modrinth_plugin() { # <slug> <pin> <dest-jar>
+  local slug="$1" want="$2" dest="$3" resolved version url marker
+  resolved="$(modrinth_resolve "$slug" "$want" "$MC_VERSION")" || return 1
+  version="$(echo "$resolved" | cut -d' ' -f1)"
+  url="$(echo "$resolved" | cut -d' ' -f2)"
+  marker="$dest.version"
+  if [ -f "$marker" ] && [ "$(cat "$marker")" = "modrinth/$slug/$version" ] && [ -f "$dest" ]; then
+    echo "$slug already at $version"
+    return 0
+  fi
+  echo "downloading $slug $version ..."
+  curl -fsSL --max-time 300 -o "$dest.tmp" "$url"
+  mv "$dest.tmp" "$dest"
+  echo "modrinth/$slug/$version" > "$marker"
+}
+
+if [ "$GAMEPLAY_PLUGINS" = "false" ]; then
+  echo "GAMEPLAY_PLUGINS=false: skipping gameplay plugin fetch (creative instance)."
+else
+  echo "resolving gameplay plugins (MC_VERSION=$MC_VERSION) ..."
+  mkdir -p "$REPO_ROOT/server/plugins"
+  for _pair in $GAMEPLAY_PLUGIN_PAIRS; do
+    _slug="${_pair%%:*}"
+    _var="${_pair##*:}"
+    require_var "$_var"
+    fetch_modrinth_plugin "$_slug" "${!_var}" "$REPO_ROOT/server/plugins/$_slug.jar"
+  done
+  unset _pair _slug _var
+fi
+
+if [ "$FETCH_ONLY" = true ]; then
+  echo "fetch-only: jars resolved locally; skipping sync and remote steps."
+  exit 0
+fi
+
 echo "syncing payload to $LABSERV_USER@$LABSERV_HOST:$REMOTE_DIR ..."
 # Never wipe world data or live access control: exclude worlds, logs, tunnels,
 # and whitelist.json (managed hot via whitelist.sh, never by deploy).
-rsync -avz --exclude 'world*' --exclude 'logs/' --exclude '.tunnel/' --exclude 'work/' --exclude 'templates/' --exclude 'whitelist*.json' --exclude 'plugins/AuthMe/*.db*' --exclude 'plugins/AuthMe/*.sqlite*' \
+# GAMEPLAY_PLUGINS=false (creative) additionally keeps the gameplay jars out
+# of the sync so they can never land on that instance.
+GAMEPLAY_RSYNC_EXCLUDES=()
+if [ "$GAMEPLAY_PLUGINS" = "false" ]; then
+  for _pair in $GAMEPLAY_PLUGIN_PAIRS; do
+    _slug="${_pair%%:*}"
+    GAMEPLAY_RSYNC_EXCLUDES+=(--exclude "$_slug.jar" --exclude "$_slug.jar.version")
+  done
+  unset _pair _slug
+fi
+rsync -avz --exclude 'world*' --exclude 'logs/' --exclude '.tunnel/' --exclude 'work/' --exclude 'templates/' --exclude 'whitelist*.json' --exclude 'plugins/AuthMe/*.db*' --exclude 'plugins/AuthMe/*.sqlite*' "${GAMEPLAY_RSYNC_EXCLUDES[@]}" \
   -e "ssh -p $LABSERV_PORT -i $RSYNC_KEY -o BatchMode=yes" \
   "$REPO_ROOT/server/" "$LABSERV_USER@$LABSERV_HOST:$REMOTE_DIR/"
 ssh_remote "chmod +x '$REMOTE_DIR/scripts/'*.sh"

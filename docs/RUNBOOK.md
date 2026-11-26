@@ -58,6 +58,59 @@ Reglas:
 
 Todo llega como loopback vía playit; AuthMe no distingue IPs. Java podría recuperar IP real con PROXY v2 (dashboard playit + `proxies.proxy-protocol: true` en `paper-global.yml`), pero Bedrock NetherNet queda en `None` sin IP real de todos modos. Solo compensa si el re-tecleo de password se vuelve pesado (sesiones cómodas + tempban IP solo Java). Ver `openspec/changes/add-login-auth/design.md`.
 
+## Gameplay plugins (add-gameplay-plugins)
+
+Five gameplay plugins on **survival only**, pinned in `.env` and fetched by
+`deploy.sh` from Modrinth into `server/plugins/` (each with a `.jar.version`
+marker; jars are gitignored):
+
+| Pin (`.env`) | Plugin | Provides |
+|---|---|---|
+| `LUCKPERMS_VERSION` | LuckPerms | permissions (sole provider) |
+| `SIMPLETP_VERSION` | SimpleTP | unlimited homes + `/tpa` |
+| `BLOCKPROT_VERSION` | BlockProt Reloaded | chest/door GUI locks + friends |
+| `SIMPLETRADING_VERSION` | SimpleTrading | `/trade` GUI (both sides confirm) |
+| `WAYPOINTS_VERSION` | Server Waypoint | shared waypoints + in-game indicators |
+| `VEINMINER_VERSION` | All-in-One VeinMiner & TreeFeller | Shift+hold ore-vein mining + shovel clearing (tree mode off) |
+| `TIMBERELLA_VERSION` | Timberella | sneak+axe tree felling + auto-replant of the felled species |
+
+```sh
+bash server/scripts/deploy.sh --fetch-only   # resolve + download jars locally, no sync
+GAMEPLAY_PLUGINS=false bash server/scripts/deploy.sh --fetch-only   # skip gameplay fetch (creative)
+mise run deploy                              # full deploy: fetch + sync to survival
+```
+
+- Pins accept `latest`, but exact versions are frozen for reproducibility.
+- `GAMEPLAY_PLUGINS=false` is set inline by every `creative:*` task: the fetch
+  is skipped and the five jars are excluded from rsync, so creative never
+  receives them (spec `plugin-curation / Survival-only delivery`).
+- Waypoints: the primary pick (`waypoints`) has no 26.3 build, so the pinned
+  slug is `server_waypoint` (design D5 of the change).
+
+Sleep rule (20% asleep skips the night, survival only, no plugin):
+
+```sh
+mise run sleep:apply     # set + verify gamerule players_sleeping_percentage=20 (idempotent)
+```
+
+- MC 26.x renamed gamerules to snake_case — `playersSleepingPercentage` (the
+  pre-26.x name) no longer parses on the console.
+- The world stores the gamerule, so it survives restarts and redeploys; re-run
+  `sleep:apply` after restoring a world from an older backup.
+- Rollback to vanilla: `gamerule players_sleeping_percentage 100` on the
+  survival console (no creative variant of this task exists on purpose).
+
+Rollback (remove the gameplay set; rsync never deletes, so the remote must be
+cleaned explicitly):
+
+```sh
+# Local jars + markers (globs must match the seven installed jars):
+rm -f server/plugins/{luckperms,simpletp,blockprot-reloaded,simpletrading,server_waypoint,all-in-one-veinminer,timberella}.jar*
+# Remote survival jars (same names), then restart:
+ssh -p "$LABSERV_PORT" "$LABSERV_USER@$LABSERV_HOST" "cd '$REMOTE_DIR/plugins' && rm -f luckperms.jar* simpletp.jar* blockprot-reloaded.jar* simpletrading.jar* server_waypoint.jar* all-in-one-veinminer.jar* timberella.jar*"
+# Finally revert the pins + fetch block (git revert) and: mise run deploy && mise run restart
+```
+
 ## Common failures
 
 | Symptom | Cause → fix |
