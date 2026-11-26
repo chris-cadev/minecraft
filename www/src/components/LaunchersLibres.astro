@@ -1,0 +1,42 @@
+---
+import '../styles/guias.css';
+---
+<section class="seccion" id="launchers-gratis" aria-labelledby="titulo-launchers-gratis">
+  <div class="contenedor">
+    <p class="kicker">Opción sin dinero</p>
+    <h2 id="titulo-launchers-gratis">¿No puedes comprar el juego? Usa uno de estos launchers</h2>
+    <p class="descripcion">Minecraft original se paga en minecraft.net, pero si ahora no puedes comprarlo, hay launchers gratuitos que te dejan entrar a nuestro servidor igual. Elige uno, instálalo y sigue el tutorial de arriba: el resto del proceso (versión, nick exacto y whitelist) es el mismo.</p>
+    <ul class="lista-launchers">
+      <li>
+        <a href="https://mcol.neocities.org/" target="_blank" rel="noopener">MCOL</a>
+        <span>Página con información y descargas de launchers gratuitos.</span>
+      </li>
+      <li>
+        <a href="https://freesmlauncher.org/" target="_blank" rel="noopener">Free SM Launcher</a>
+        <span>Launcher gratuito para jugar sin comprar la licencia.</span>
+      </li>
+      <li>
+        <a href="https://millida.net/en/launcher" target="_blank" rel="noopener">Millida Launcher</a>
+        <span>Launcher alternativo con versión en inglés.</span>
+      </li>
+    </ul>
+    <p class="aviso-launchers">Estos lanzadores no son oficiales de Minecraft. Si algo te parece raro durante la instalación, pregúntalo en Discord antes de seguir.</p>
+  </div>
+</section>
+
+<style>
+  .lista-launchers{
+    list-style:none;margin:0 0 16px;padding:0;display:grid;gap:12px;
+  }
+  @media(min-width:860px){.lista-launchers{grid-template-columns:repeat(3,1fr);gap:16px}}
+  .lista-launchers li{
+    background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio);
+    padding:20px;display:grid;gap:6px;align-content:start;
+  }
+  .lista-launchers a{font-weight:800;font-size:17px;color:var(--verde)}
+  .lista-launchers a:hover{color:var(--verde-suave)}
+  .lista-launchers span{color:var(--texto-suave);font-size:15px}
+  .aviso-launchers{
+    margin:0;font-size:14px;color:var(--texto-tenue);max-width:72ch;
+  }
+</style>

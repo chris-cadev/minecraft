@@ -1,6 +1,9 @@
-/* Tokens extraídos verbatim de la referencia:
+/* Tokens extraídos de la referencia:
    www/Visually-Stunning-Fully-Responsive-Spanish-language-Minecraft/styles.css (:root).
-   No introducir valores nuevos: cualquier cambio visual nace de la referencia. */
+   --radio es una decisión propia del proyecto: 4px en toda la superficie
+   pública, en lugar del valor de la referencia (desvío documentado, en la
+   misma clase que el diálogo de vídeo del FAQ). Cualquier otro valor nuevo
+   sigue naciendo de la referencia. */
 
 @font-face {
   font-family: 'Silkscreen';
@@ -63,7 +66,7 @@
   --ambar-suave:#f7e3bd;
   --rojo-suave:#f2c6c0;
   --rojo:#c4503f;
-  --radio:6px;
+  --radio:4px;
   --font-display:"Silkscreen","Courier New",Courier,monospace;
   --font-body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif;
   --ancho:1120px;

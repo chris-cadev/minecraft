@@ -7,12 +7,19 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "test": "node --test test/db.test.mjs"
+    "capturas": "node scripts/capturas.mjs",
+    "test": "node --test test/db.test.mjs",
+    "test:ui": "node test/lightbox.test.mjs && UI_SKIP_BUILD=1 node test/video.test.mjs",
+    "test:ui:video": "node test/video.test.mjs",
+    "test:ui:lightbox": "node test/lightbox.test.mjs"
   },
   "dependencies": {
     "@astrojs/node": "^9.1.0",
     "astro": "^5.13.0",
     "dotenv": "^18.0.10"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.1"
   },
   "allowScripts": {
     "esbuild@0.27.7": true,

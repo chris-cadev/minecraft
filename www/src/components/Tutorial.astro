@@ -1,6 +1,7 @@
 ---
 import '../styles/guias.css';
 import RulesFaq from './RulesFaq.astro';
+import WhitelistFormCard from './WhitelistFormCard.astro';
 ---
 <section class="seccion" id="paso1" aria-labelledby="titulo-tutorial">
   <div class="contenedor">
@@ -20,8 +21,11 @@ import RulesFaq from './RulesFaq.astro';
         <p class="tldr">◉ Entrar a un mundo privado solo para amigos.</p>
         <p style="color:var(--texto-suave);margin:0 0 12px">Minecraft es un juego de bloques donde construimos y exploramos. Nuestro servidor es privado: un mundo solo nuestro, con whitelist para que solo entren amigos.</p>
         <figure class="captura">
-          <div class="captura-marco" aria-hidden="true"><span>Captura 0</span></div>
-          <figcaption>Aquí irá captura: vista del spawn con casas de amigos.</figcaption>
+          <video class="captura-video" controls preload="metadata" poster="/videos/demo-primer-dia.jpg">
+            <source src="/videos/demo-primer-dia.webm" type="video/webm">
+            Tu navegador no puede reproducir este vídeo. <a href="/videos/demo-primer-dia.webm">Descárgalo aquí</a>.
+          </video>
+          <figcaption>Los primeros pasos por la pradera, buscar un árbol y sacar tu primera madera.</figcaption>
         </figure>
       </article>
 
@@ -46,8 +50,14 @@ import RulesFaq from './RulesFaq.astro';
               <li>Pulsa <strong>Jugar</strong> una vez y cierra. El launcher ya instala Java por ti.</li>
             </ol>
             <figure class="captura">
-              <div class="captura-marco" aria-hidden="true"><span>Foto 1A · Descarga</span></div>
-              <figcaption>Aquí irá foto: página de descarga de minecraft.net con el botón marcado.</figcaption>
+              <img
+                src="/capturas/paso1-descarga-minecraft.png"
+                alt="Página de descarga de minecraft.net con el botón verde “Descargar para Windows” y el enlace “Ver abajo” para otras versiones."
+                width="1920"
+                height="1080"
+                loading="lazy"
+              />
+              <figcaption>La página oficial de descarga: pulsa <strong>Descargar para Windows</strong> (si usas Mac o Linux, mira “Ver abajo”).</figcaption>
             </figure>
             <figure class="captura">
               <div class="captura-marco" aria-hidden="true"><span>Foto 1B · Versión</span></div>
@@ -82,8 +92,14 @@ import RulesFaq from './RulesFaq.astro';
             <li>Instala, cierra el launcher del todo, vuelve a abrir y pulsa <strong>Jugar</strong>.</li>
           </ol>
           <figure class="captura">
-            <div class="captura-marco" aria-hidden="true"><span>Foto 1E · Java</span></div>
-            <figcaption>Aquí irá foto: instalador de Java 17 con la opción marcada y el error que lo pide.</figcaption>
+            <img
+              src="/capturas/paso1-java-temurin.png"
+              alt="Página “Descargar Temurin JDK” de adoptium.net con las versiones LTS (JDK 25, 21 y 17) y los paquetes por sistema operativo."
+              width="1920"
+              height="1080"
+              loading="lazy"
+            />
+            <figcaption>Descarga de Temurin en adoptium.net: elige tu sistema operativo. Solo hazlo si el juego te pide Java.</figcaption>
           </figure>
         </div>
         <p class="aviso">Importante: el nick distingue mayúsculas. <strong>Lucia_7</strong> no es lo mismo que <strong>lucia_7</strong>. Apúntalo tal cual.</p>
@@ -94,10 +110,10 @@ import RulesFaq from './RulesFaq.astro';
         <h3 id="p2">Pide tu whitelist</h3>
         <p class="tldr">◉ Nick exacto + cómo contactarte en Discord.</p>
         <p style="color:var(--texto-suave);margin:0 0 12px">Rellena el formulario de abajo con tu nick exacto y cómo te contactamos. Te apuntamos a mano y te avisamos en Discord.</p>
-        <figure class="captura">
-          <div class="captura-marco" aria-hidden="true"><span>Captura 2</span></div>
-          <figcaption>Aquí irá captura: ejemplo de formulario ya relleno.</figcaption>
-        </figure>
+          <figure class="captura">
+            <WhitelistFormCard prefijo="paso2-" />
+            <figcaption>Este es el mismo formulario de la sección de abajo, aquí mismo: rellénalo cuando quieras.</figcaption>
+          </figure>
         <p><a class="btn btn-primario btn-pequeno" href="#whitelist">Ir al formulario</a></p>
       </article>
 
@@ -144,27 +160,45 @@ import RulesFaq from './RulesFaq.astro';
       <article class="guia paso" aria-labelledby="p4">
         <p class="guia-numero"><span class="paso-icono" aria-hidden="true">🔑</span> Paso 4 · 2 minutos</p>
         <h3 id="p4">Registra tu password (solo la primera vez)</h3>
-        <p class="tldr">◉ Primera vez: <code>/register</code> dos veces → siguientes veces: <code>/login</code>. Tienes 60 segundos.</p>
-        <p style="color:var(--texto-suave);margin:0 0 12px">Al entrar verás que no puedes moverte ni escribir: es normal, es la protección anti-suplantación. Nadie puede tocar tu cuenta sin tu password.</p>
+        <p class="tldr">◉ Te saldrá una ventana para la password; si no sale, usa el chat con <code>/register</code> o <code>/login</code>. Tienes 60 segundos.</p>
+        <p style="color:var(--texto-suave);margin:0 0 12px">Al entrar verás que no puedes moverte ni escribir: es normal, es la protección anti-suplantación. Hay dos caminos y los dos valen. Prueba primero la ventana; si no te sale (pasa en algunos móviles), usa el chat. Nadie puede tocar tu cuenta sin tu password.</p>
         <div class="doble-camino">
           <div class="camino">
-            <h4>4A · Primera vez: regístrate</h4>
-            <p>Abre el chat (tecla <strong>T</strong>) y escribe dos veces la misma password:</p>
-            <p><code>/register tu-password tu-password</code></p>
+            <h4>4A · Con la ventana (lo normal)</h4>
+            <p>Te aparece un formulario pidiendo tu password:</p>
+            <ol>
+              <li><strong>Primera vez:</strong> escribe tu password dos veces y pulsa el botón.</li>
+              <li><strong>Siguientes veces:</strong> escribe tu password una vez y pulsa el botón.</li>
+            </ol>
             <p>Ya puedes jugar. No compartas esa password con nadie.</p>
             <figure class="captura">
-              <div class="captura-marco" aria-hidden="true"><span>Foto 4A · Register</span></div>
-              <figcaption>Aquí irá foto: chat con el comando /register y mensaje de registro correcto.</figcaption>
+              <img
+                src="/capturas/paso4-registro-ventana.png"
+                alt="Ventana “Register” del servidor: campos Password y Confirm Password con el botón Register debajo."
+                width="1920"
+                height="1080"
+                loading="lazy"
+              />
+              <figcaption>La ventana aparece sola al entrar: escribe tu password dos veces y pulsa <strong>Register</strong>.</figcaption>
             </figure>
           </div>
           <div class="camino">
-            <h4>4B · Siguientes veces: entra con /login</h4>
-            <p>Cada vez que entres, abre el chat (tecla <strong>T</strong>) y escribe:</p>
-            <p><code>/login tu-password</code></p>
+            <h4>4B · Con el chat (si no sale la ventana)</h4>
+            <p>Abre el chat (tecla <strong>T</strong> en Java, botón de chat en Bedrock/móvil) y escribe:</p>
+            <ol>
+              <li><strong>Primera vez:</strong> <code>/register tu-password tu-password</code> (dos veces la misma).</li>
+              <li><strong>Siguientes veces:</strong> <code>/login tu-password</code>.</li>
+            </ol>
             <p>Si tardas más de 60 segundos te expulsa: vuelve a entrar e inténtalo de nuevo, no pasa nada.</p>
             <figure class="captura">
-              <div class="captura-marco" aria-hidden="true"><span>Foto 4B · Login</span></div>
-              <figcaption>Aquí irá foto: chat con el comando /login y mensaje de bienvenida.</figcaption>
+              <img
+                src="/capturas/paso4-registro-chat.png"
+                alt="Chat del juego con el aviso “Please, register to the server with the command: /register” y el comando escrito abajo."
+                width="1920"
+                height="1080"
+                loading="lazy"
+              />
+              <figcaption>Si no sale la ventana, el chat te recuerda el comando: escribe <code>/register tu-password tu-password</code>.</figcaption>
             </figure>
           </div>
         </div>

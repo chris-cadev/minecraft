@@ -1,0 +1,143 @@
+---
+/**
+ * Reproductor de vídeo reutilizable: convierte cada `<video class="captura-video">`
+ * en un control único de clic para reproducir y pausar, sin barra de posición.
+ *
+ * Uso:
+ *   1. Incluir <VideoPlayer /> una vez por página (en layouts/Base.astro).
+ *   2. El markup de las llamadas no cambia: se escribe igual que siempre,
+ *      con `controls`, `preload="metadata"` y `poster`.
+ *
+ * Sin JS no cambia nada: el atributo `controls` solo lo retira el script, así
+ * que quien lo tenga desactivado sigue viendo los controles nativos.
+ *
+ * Los estilos van en `is:global` porque el botón lo crea el script fuera del
+ * árbol de esta componente: los selectores con alcance de Astro no le llegarían.
+ *
+ * Principios HCI aplicados:
+ *   - Afordancia y señalización: badge con `cursor:pointer` y realce al pasar
+ *     el ratón; mientras se reproduce no hay glifo (el movimiento es el estado)
+ *     y el hover revela un ⏸ tenue, para que la acción oculta se descubra.
+ *   - Fitts: todo el fotograma es el objetivo de clic en ambos estados; el
+ *     badge mide 56 px, muy por encima del mínimo táctil de 44 px.
+ *   - Feedback inmediato: el clic reproduce o pausa en el mismo gesto, sin
+ *     transición; el badge tiene estado `:active` para confirmar la pulsación.
+ *   - Visibilidad del estado: badge = pausado, movimiento = reproduciéndose,
+ *     el badge vuelve al terminar, listo para repetir.
+ *   - Consistencia: mismo contrato que Lightbox (un `<button>` real, tokens
+ *     del tema, entrada que respeta `prefers-reduced-motion`).
+ *   - Prevención de errores: sin barra de posición no hay seek accidental al
+ *     tocar en móvil, y pausar siempre se puede deshacer.
+ *   - Tolerancia a errores: si el navegador no puede decodificar el archivo o
+ *     `play()` se rechaza, esa instancia se queda como estaba.
+ *   - Teclado y lector de pantalla: el botón nunca sale del DOM, así que el
+ *     foco no salta y su nombre accesible cambia entre "Reproducir vídeo" y
+ *     "Pausar vídeo"; el anillo de foco global queda sobre el fotograma y
+ *     sirve además de indicador de reproducción.
+ */
+---
+
+<style is:global>
+  .video-caja{position:relative;display:block}
+  .video-caja video{display:block;width:100%}
+
+  /* Un único botón a todo el fotograma: en pausado muestra el badge, en
+     reproducción queda transparente y captura el clic para pausar. */
+  .video-control{
+    position:absolute;inset:0;
+    display:grid;place-items:center;
+    width:100%;height:100%;
+    margin:0;padding:0;
+    background:transparent;border:0;border-radius:var(--radio);
+    cursor:pointer;
+  }
+  .video-badge{
+    position:relative;display:grid;place-items:center;
+    width:56px;height:56px;
+    background:rgba(18,23,19,.88);
+    border:1px solid var(--borde-claro);
+    border-radius:var(--radio);
+    transition:opacity 160ms ease-out,border-color 160ms ease-out;
+  }
+  .video-control:hover .video-badge{border-color:var(--verde)}
+  .video-control:active .video-badge{transform:scale(.94)}
+
+  /* Glifos dibujados con CSS: la tipografía del sitio no cubre ▶ ni ⏸. */
+  .video-icono-play{
+    width:0;height:0;margin-left:3px;
+    border-top:10px solid transparent;
+    border-bottom:10px solid transparent;
+    border-left:16px solid var(--ambar-suave);
+  }
+  .video-icono-pausa{display:none;gap:6px}
+  .video-icono-pausa::before,
+  .video-icono-pausa::after{content:"";width:6px;height:20px;background:var(--ambar-suave)}
+
+  .video-caja[data-estado="reproduciendo"] .video-icono-play{display:none}
+  .video-caja[data-estado="reproduciendo"] .video-icono-pausa{display:flex}
+  .video-caja[data-estado="reproduciendo"] .video-badge{opacity:0}
+  .video-caja[data-estado="reproduciendo"] .video-control:hover .video-badge,
+  .video-caja[data-estado="reproduciendo"] .video-control:focus-visible .video-badge{opacity:1}
+
+  @media(prefers-reduced-motion:reduce){.video-badge{transition:none}}
+</style>
+
+<script>
+  // Mejora progresiva: solo toca los vídeos que la página ya había marcado.
+  const originales = document.querySelectorAll<HTMLVideoElement>('video.captura-video');
+
+  originales.forEach((video) => {
+    // Sin códec WebM (Safari antiguo) o con el archivo ya fallado: esa
+    // instancia se queda tal cual, con los controles nativos.
+    if (!video.canPlayType('video/webm') || video.error) return;
+
+    const caja = document.createElement('div');
+    caja.className = 'video-caja';
+    video.before(caja);
+    caja.append(video);
+
+    const boton = document.createElement('button');
+    boton.type = 'button';
+    boton.className = 'video-control';
+    boton.setAttribute('aria-label', 'Reproducir vídeo');
+    boton.innerHTML =
+      '<span class="video-badge" aria-hidden="true">' +
+        '<span class="video-icono video-icono-play"></span>' +
+        '<span class="video-icono video-icono-pausa"></span>' +
+      '</span>';
+    caja.append(boton);
+    video.removeAttribute('controls');
+
+    // Estado en un solo sitio: el dataset gobierna el CSS y el nombre
+    // accesible gobierna al lector de pantalla.
+    const pintar = () => {
+      const reproduciendo = !video.paused && !video.ended;
+      caja.dataset.estado = reproduciendo ? 'reproduciendo' : 'pausado';
+      boton.setAttribute('aria-label', reproduciendo ? 'Pausar vídeo' : 'Reproducir vídeo');
+    };
+
+    boton.addEventListener('click', () => {
+      if (video.paused || video.ended) {
+        // Si el navegador rechaza el arranque, volvemos a la presentación
+        // de pausado en lugar de dejar un fotograma que parece en marcha.
+        video.play().catch(() => pintar());
+      } else {
+        video.pause();
+      }
+    });
+    video.addEventListener('play', pintar);
+    video.addEventListener('pause', pintar);
+    video.addEventListener('ended', pintar);
+    pintar();
+
+    // Si el archivo llega a fallar (o el códec no estaba), se deshace todo:
+    // vuelve el markup original con `controls` y desaparece el botón.
+    const deshacer = () => {
+      video.setAttribute('controls', '');
+      boton.remove();
+      caja.replaceWith(video);
+    };
+    video.addEventListener('error', deshacer);
+    video.querySelectorAll('source').forEach((origen) => origen.addEventListener('error', deshacer));
+  });
+</script>

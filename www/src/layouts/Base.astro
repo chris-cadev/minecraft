@@ -1,5 +1,7 @@
 ---
 import '../styles/global.css';
+import Lightbox from '../components/Lightbox.astro';
+import VideoPlayer from '../components/VideoPlayer.astro';
 
 interface Props {
   title: string;
@@ -19,5 +21,7 @@ const { title, description, bodyClass } = Astro.props;
   </head>
   <body class={bodyClass}>
     <slot />
+    <Lightbox />
+    <VideoPlayer />
   </body>
 </html>

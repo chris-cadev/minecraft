@@ -1,14 +1,6 @@
 ---
-export interface Errores {
-  nombre?: string;
-  contacto?: string;
-}
-
-export interface Valores {
-  nombre?: string;
-  contacto?: string;
-  motivo?: string;
-}
+import WhitelistFormCard from './WhitelistFormCard.astro';
+import type { Errores, Valores } from './WhitelistFormCard.astro';
 
 interface Props {
   errores?: Errores;
@@ -23,29 +15,7 @@ const { errores = {}, valores = {} } = Astro.props;
     <h2 id="titulo-wl">Pide acceso con tu nick</h2>
     <p class="descripcion">Deja tu nick exacto y cómo te avisamos en Discord. Decidimos tu acceso según tu jugador y te pasamos tu IP por mensaje privado. Tardas 2 minutos.</p>
     <div class="formulario-marco">
-      <form class="tarjeta-form" action="/api/whitelist" method="post">
-        <div class="campo">
-          <input type="text" id="nombre" name="nombre" placeholder=" " required autocomplete="username" minlength="3" maxlength="16" value={valores.nombre ?? ''} aria-invalid={errores.nombre ? 'true' : undefined} aria-describedby={errores.nombre ? 'error-nombre' : undefined} />
-          <label for="nombre">Tu nick en el juego *</label>
-          {errores.nombre && <p class="error-campo" id="error-nombre" role="alert">{errores.nombre}</p>}
-          <p class="ayuda">Tal cual lo escribes al entrar, p. ej. <strong>Lucia_7</strong>. Revisa mayúsculas.</p>
-        </div>
-        <div class="campo">
-          <input type="text" id="contacto" name="contacto" placeholder=" " required autocomplete="off" value={valores.contacto ?? ''} aria-invalid={errores.contacto ? 'true' : undefined} aria-describedby={errores.contacto ? 'error-contacto' : undefined} />
-          <label for="contacto">¿Cómo te contacto? *</label>
-          {errores.contacto && <p class="error-campo" id="error-contacto" role="alert">{errores.contacto}</p>}
-          <p class="ayuda">Tu Discord, teléfono o correo. Lo que uses con nosotros en la vida real.</p>
-        </div>
-        <div class="campo">
-          <textarea id="motivo" name="motivo" placeholder=" ">{valores.motivo ?? ''}</textarea>
-          <label for="motivo">¿Cómo nos conocemos? (opcional)</label>
-          <p class="ayuda">P. ej.: soy primo de Ana, nunca jugué, solo puedo por tardes. Nos ayuda a decidir tu acceso.</p>
-        </div>
-        <div>
-          <button class="btn btn-primario" type="submit">Pedir acceso</button>
-          <p class="ayuda">Al enviar aceptas las <a href="#normas">4 normas de arriba</a>.</p>
-        </div>
-      </form>
+      <WhitelistFormCard errores={errores} valores={valores} />
       <div>
         <aside class="nota-lateral" aria-label="Qué pasa después">
           <h3>¿Qué pasa después?</h3>
@@ -68,25 +38,6 @@ const { errores = {}, valores = {} } = Astro.props;
 <style>
   .formulario-marco{display:grid;gap:24px}
   @media(min-width:960px){.formulario-marco{grid-template-columns:1.1fr .9fr}}
-  form.tarjeta-form{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio);padding:24px;display:grid;gap:16px}
-  .campo{position:relative;display:grid}
-  .campo input,.campo select,.campo textarea{
-    width:100%;background:#0e130e;border:1px solid var(--borde-claro);border-radius:var(--radio);
-    color:var(--texto);font-size:16px;padding:22px 14px 10px;min-height:56px;font-family:inherit;
-  }
-  .campo textarea{min-height:120px;resize:vertical}
-  .campo label{position:absolute;left:14px;top:16px;color:var(--texto-tenue);font-size:16px;pointer-events:none;transition:all 150ms ease-out;background:transparent;padding:0 4px}
-  .campo input:focus + label,.campo input:not(:placeholder-shown) + label,
-  .campo textarea:focus + label,.campo textarea:not(:placeholder-shown) + label,
-  .campo select:focus + label,.campo select:valid + label{top:6px;font-size:12px;color:var(--verde);font-weight:700;letter-spacing:.04em}
-  .campo input:focus,.campo select:focus,.campo textarea:focus{border-color:var(--verde);outline:3px solid rgba(111,191,58,.25)}
-  .ayuda{font-size:14px;color:var(--texto-tenue);margin:6px 0 0}
-  .ayuda a{color:var(--texto-suave)}
-  .error-campo{
-    margin:8px 0 0;font-size:14px;font-weight:700;color:var(--rojo-suave);
-    background:#2a1410;border:1px solid var(--rojo);border-radius:var(--radio);padding:8px 12px;
-  }
-  .campo input[aria-invalid="true"]{border-color:var(--rojo)}
   .fila-doble{display:grid;gap:16px}
   @media(min-width:640px){.fila-doble{grid-template-columns:1fr 1fr}}
   .confirmacion{border:1px solid var(--verde-profundo);background:#182512;border-radius:var(--radio);padding:24px;display:none}

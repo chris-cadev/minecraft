@@ -5,6 +5,8 @@ import Hero from '../components/Hero.astro';
 import ServerGrid from '../components/ServerGrid.astro';
 import Discord from '../components/Discord.astro';
 import Tutorial from '../components/Tutorial.astro';
+import LaunchersLibres from '../components/LaunchersLibres.astro';
+import PluginsTeaser from '../components/PluginsTeaser.astro';
 import WhitelistForm from '../components/WhitelistForm.astro';
 import Footer from '../components/Footer.astro';
 import { loadServidores, loadLiveStatuses } from '../lib/servidores';
@@ -28,6 +30,8 @@ const tituloServidores =
     <ServerGrid servidores={servidores} titulo={tituloServidores} />
     <Discord />
     <Tutorial />
+    <LaunchersLibres />
+    <PluginsTeaser />
     <WhitelistForm />
   </main>
   <Footer />

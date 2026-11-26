@@ -1,0 +1,116 @@
+#!/usr/bin/env node
+/**
+ * capturas.mjs — regenera las capturas web del tutorial (Paso 1).
+ *
+ * Uso (desde www/):  npm run capturas
+ * Requiere red para las dos páginas externas; las PNG resultantes están
+ * versionadas y son la fuente de verdad: el sitio nunca las descarga.
+ *
+ * Huecos rellenables con esta captura (fuentes web reales):
+ *   - Foto 1A · Descarga  → public/capturas/paso1-descarga-minecraft.png
+ *   - Foto 1E · Java      → public/capturas/paso1-java-temurin.png
+ *
+ * Captura 2 (Paso 2): NO es imagen — ahí va el formulario real y reutilizable
+ * `WhitelistFormCard.astro` montado en `Tutorial.astro` (prefijo "paso2-").
+ *
+ * Huecos que SE MANTIENEN como caja de placeholder (no se pueden capturar
+ * desde la web: viven en el launcher o dentro del juego) — no fabricar nada:
+ *   - Foto 1B · Versión, Foto 1C · Launcher, Foto 1D · Nick
+ *   - Foto 3A · Menú, 3B · Añadir, 3C · Dirección, 3D · Entrar
+ *
+ * El launcher/in-game necesita una captura real de quien tenga el juego;
+ * hasta entonces Tutorial.astro conserva el `.captura-marco` con su leyenda.
+ *
+ * Salida: viewport 1920×1080, deviceScaleFactor 1, locale es-ES (igual que
+ * las capturas del Paso 4). Código de salida ≠ 0 si alguna captura falla.
+ */
+import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const WWW = path.resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
+const SALIDA = path.join(WWW, 'public', 'capturas');
+const NAVEGADOR = process.env.CHROME_NODE || '/usr/bin/chromium';
+
+const VIEWPORT = { width: 1920, height: 1080 };
+const CONTEXTO = {
+  locale: 'es-ES',
+  reducedMotion: 'reduce',
+  viewport: VIEWPORT,
+  deviceScaleFactor: 1,
+  userAgent:
+    'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
+};
+
+const OBJETIVOS = [
+  { url: 'https://www.minecraft.net/es-es/download', archivo: 'paso1-descarga-minecraft.png' },
+  { url: 'https://adoptium.net/temurin/releases/', archivo: 'paso1-java-temurin.png' },
+];
+
+/** Navega con un reintento; una página externa puede fallar una vez. */
+async function navegar(page, url) {
+  let ultimo;
+  for (let intento = 1; intento <= 2; intento++) {
+    try {
+      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45_000 });
+      await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => {});
+      return;
+    } catch (err) {
+      ultimo = err;
+    }
+  }
+  throw ultimo;
+}
+
+/** Cierra avisos de cookies si los hay (no falla si no aparecen). */
+async function cerrarAvisos(page) {
+  const selectores = [
+    '.cc-btn.cc-allow',
+    'a:has-text("Allow")',
+    'button:has-text("Aceptar todo")',
+    'button:has-text("Aceptar todas")',
+    'button:has-text("Accept all")',
+    'button:has-text("Acepto")',
+    '[id*="onetrust-accept-btn-handler"]',
+  ].join(', ');
+  // El aviso tarda en montarse: esperar a que exista (o agotar el plazo).
+  const btn = page.locator(selectores).first();
+  try {
+    await btn.waitFor({ state: 'visible', timeout: 6000 });
+  } catch {
+    return; // sin aviso de cookies
+  }
+  await btn.click({ timeout: 3000 }).catch(() => {});
+  await page.waitForTimeout(1500); // deja terminar la transición de ocultación
+}
+
+async function capturar(page, { url, archivo }) {
+  await navegar(page, url);
+  await cerrarAvisos(page);
+  const destino = path.join(SALIDA, archivo);
+  await page.screenshot({ path: destino, fullPage: false });
+  console.log(`capturada → ${destino}`);
+}
+
+async function main() {
+  await mkdir(SALIDA, { recursive: true });
+  const navegador = await chromium.launch({
+    executablePath: NAVEGADOR,
+    headless: true,
+  });
+  try {
+    const contexto = await navegador.newContext(CONTEXTO);
+    const page = await contexto.newPage();
+    for (const objetivo of OBJETIVOS) {
+      await capturar(page, objetivo);
+    }
+  } finally {
+    await navegador.close().catch(() => {});
+  }
+}
+
+main().catch((err) => {
+  console.error('Fallo al capturar:', err?.message ?? err);
+  process.exitCode = 1;
+});

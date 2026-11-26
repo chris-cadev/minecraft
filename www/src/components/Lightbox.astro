@@ -1,0 +1,229 @@
+---
+/**
+ * Lightbox reutilizable: al pulsar una imagen se abre ampliada en un <dialog> modal.
+ *
+ * Uso:
+ *   1. Incluir <Lightbox /> una vez por página (en layouts/Base.astro).
+ *   2. Las imágenes de <figure class="captura"> se amplían solas; cualquier otra
+ *      se marca con el atributo `data-lightbox`.
+ *      Si la imagen tiene <figcaption>, ese texto pasa a ser el pie ampliado.
+ *
+ * Sin JS no cambia nada: la imagen se queda tal cual (mejora progresiva).
+ *
+ * Principios HCI aplicados:
+ *   - Afordancia y señalización: cursor `zoom-in`, realce al pasar el ratón y
+ *     distintivo "Ampliar" sobre la miniatura (solo se añaden con JS).
+ *   - Fitts: toda la imagen es el objetivo; controles de 44-48 px.
+ *   - Teclado: Enter/Espacio abren, ← → cambian de imagen, Esc cierra.
+ *   - Foco: entra al abrir y vuelve a la imagen de origen al cerrar.
+ *   - Prevención de errores: cerrar solo con ✕, Esc o pulsar fuera de la imagen;
+ *     pulsar la imagen ampliada no la cierra.
+ *   - Feedback: contador "2 / 5", pie de foto y aviso de cómo se cierra.
+ *   - Consistencia: mismos tokens y patrón de <dialog> que el vídeo de RulesFaq.
+ *   - Movimiento: la entrada respeta prefers-reduced-motion.
+ */
+---
+
+<style>
+  /* Diálogo a pantalla completa: la imagen gana todo el espacio disponible. */
+  .lightbox{
+    position:fixed;inset:0;margin:0;
+    width:100vw;height:100%;max-width:none;max-height:none;
+    border:0;padding:0;overflow:hidden;
+    background:rgba(6,9,6,.94);color:var(--texto);
+  }
+  .lightbox::backdrop{background:#000}
+  .lightbox[open]{
+    display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+    animation:lightbox-entrada 160ms ease-out;
+  }
+  @keyframes lightbox-entrada{from{opacity:0}to{opacity:1}}
+  @media(prefers-reduced-motion:reduce){.lightbox[open]{animation:none}}
+
+  .lightbox-barra{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
+  .lightbox-contador{font-family:var(--font-display);font-size:13px;letter-spacing:.08em;color:var(--texto-suave)}
+  .lightbox-cerrar{
+    display:grid;place-items:center;
+    min-width:44px;min-height:44px;padding:0 14px;
+    font:inherit;font-weight:700;font-size:16px;color:var(--texto);
+    background:var(--superficie);border:1px solid var(--borde-claro);border-radius:var(--radio);
+    cursor:pointer;
+  }
+  .lightbox-cerrar:hover{border-color:var(--verde);color:var(--verde-suave)}
+
+  /* flex + margin:auto: si la imagen no cabe, queda alineada al inicio y se puede
+     hacer scroll (los alineados centrados recortan el principio). */
+  .lightbox-cuerpo{position:relative;display:flex;overflow:auto;min-height:0;padding:0 12px}
+  .lightbox-figura{margin:auto;display:grid;gap:8px;justify-items:center;max-width:100%}
+  .lightbox-imagen{
+    display:block;max-width:100%;width:auto;height:auto;object-fit:contain;
+    max-height:calc(100vh - 200px);max-height:calc(100dvh - 200px);
+    border:1px solid var(--borde-claro);border-radius:var(--radio);background:#0e130e;
+  }
+  .lightbox-pie{font-size:14px;color:var(--texto-suave);text-align:center;max-width:72ch;margin:0}
+
+  .lightbox-flecha{
+    position:absolute;top:50%;transform:translateY(-50%);
+    display:grid;place-items:center;
+    width:48px;height:48px;border-radius:50%;
+    background:rgba(18,23,19,.92);border:1px solid var(--borde-claro);
+    color:var(--texto);font-size:28px;line-height:1;cursor:pointer;
+  }
+  .lightbox-flecha:hover{border-color:var(--verde);color:var(--verde-suave)}
+  .lightbox-flecha[hidden]{display:none}
+  .lightbox-flecha-izq{left:8px}
+  .lightbox-flecha-der{right:8px}
+
+  .lightbox-ayuda{margin:0;padding:10px 16px 14px;font-size:13px;color:var(--texto-tenue);text-align:center}
+
+  /* Señalización en las imágenes de origen: viven en otras componentes,
+     por eso van en :global(). Solo existen si el script las ha activado. */
+  :global(img.js-zoom){cursor:zoom-in;transition:filter 160ms ease-out}
+  @media(hover:hover){:global(img.js-zoom:hover){filter:brightness(1.14)}}
+  :global(.js-zoom-figura){position:relative}
+  :global(.js-zoom-signo){
+    position:absolute;top:10px;right:10px;pointer-events:none;
+    font-family:var(--font-display);font-size:11px;letter-spacing:.08em;
+    background:rgba(18,23,19,.92);color:var(--ambar-suave);
+    border:1px solid var(--tierra-borde);border-radius:var(--radio);padding:5px 8px;
+  }
+</style>
+
+<dialog class="lightbox" data-lightbox aria-label="Imagen ampliada">
+  <div class="lightbox-barra">
+    <span class="lightbox-contador" data-lightbox-contador aria-live="polite"></span>
+    <button class="lightbox-cerrar" type="button" data-lightbox-cerrar aria-label="Cerrar imagen (Escape)">✕</button>
+  </div>
+  <div class="lightbox-cuerpo" data-lightbox-cuerpo>
+    <button class="lightbox-flecha lightbox-flecha-izq" type="button" data-lightbox-anterior aria-label="Imagen anterior" hidden>‹</button>
+    <figure class="lightbox-figura" data-lightbox-figura>
+      <img class="lightbox-imagen" data-lightbox-imagen tabindex="-1" alt="" />
+      <figcaption class="lightbox-pie" data-lightbox-pie></figcaption>
+    </figure>
+    <button class="lightbox-flecha lightbox-flecha-der" type="button" data-lightbox-siguiente aria-label="Imagen siguiente" hidden>›</button>
+  </div>
+  <p class="lightbox-ayuda" data-lightbox-ayuda></p>
+</dialog>
+
+<script>
+  const dialogo = document.querySelector<HTMLDialogElement>('[data-lightbox]');
+  if (dialogo && typeof dialogo.showModal === 'function') {
+    const imagen = dialogo.querySelector<HTMLImageElement>('[data-lightbox-imagen]');
+    const pie = dialogo.querySelector<HTMLElement>('[data-lightbox-pie]');
+    const contador = dialogo.querySelector<HTMLElement>('[data-lightbox-contador]');
+    const ayuda = dialogo.querySelector<HTMLElement>('[data-lightbox-ayuda]');
+    const cuerpo = dialogo.querySelector<HTMLElement>('[data-lightbox-cuerpo]');
+    const figura = dialogo.querySelector<HTMLElement>('[data-lightbox-figura]');
+    const btnCerrar = dialogo.querySelector<HTMLButtonElement>('[data-lightbox-cerrar]');
+    const btnAnterior = dialogo.querySelector<HTMLButtonElement>('[data-lightbox-anterior]');
+    const btnSiguiente = dialogo.querySelector<HTMLButtonElement>('[data-lightbox-siguiente]');
+
+    // Imágenes ampliables: las de .captura y las marcadas a mano con data-lightbox.
+    const origenes = Array.from(
+      document.querySelectorAll<HTMLImageElement>('figure.captura > img, img[data-lightbox]')
+    );
+
+    if (imagen && pie && contador && ayuda && cuerpo && figura && btnCerrar && btnAnterior && btnSiguiente && origenes.length > 0) {
+      let indice = 0;
+      let focoPrevio: HTMLElement | null = null;
+      let overflowPrevio = '';
+
+      // Bloquea el scroll del fondo: al cerrar, el usuario sigue donde estaba.
+      const bloquearScroll = () => {
+        overflowPrevio = document.documentElement.style.overflow;
+        document.documentElement.style.overflow = 'hidden';
+      };
+      const desbloquearScroll = () => {
+        document.documentElement.style.overflow = overflowPrevio;
+      };
+
+      const pieDe = (img: HTMLImageElement) => {
+        const cap = img.closest('figure')?.querySelector('figcaption');
+        return (cap?.textContent ?? '').trim() || img.alt || '';
+      };
+
+      const pintar = () => {
+        const img = origenes[indice];
+        imagen.src = img.currentSrc || img.src;
+        imagen.alt = img.alt;
+        pie.textContent = pieDe(img);
+        const varias = origenes.length > 1;
+        contador.textContent = varias ? `${indice + 1} / ${origenes.length}` : '';
+        btnAnterior.hidden = !varias;
+        btnSiguiente.hidden = !varias;
+        // El aviso habla del idioma del dispositivo: sin teclado no hay Esc ni flechas.
+        const tactil = window.matchMedia('(hover: none)').matches;
+        if (!varias) {
+          ayuda.textContent = tactil ? 'Toca fuera de la imagen para cerrar' : 'Esc o toca fuera de la imagen para cerrar';
+        } else if (tactil) {
+          ayuda.textContent = 'Toca ‹ › para cambiar de imagen · toca fuera para cerrar';
+        } else {
+          ayuda.textContent = '← → para cambiar de imagen · Esc o toca fuera de la imagen para cerrar';
+        }
+      };
+
+      const abrir = (i: number) => {
+        indice = i;
+        focoPrevio = origenes[i];
+        pintar();
+        bloquearScroll();
+        dialogo.showModal();
+        imagen.focus();
+      };
+
+      const mover = (paso: number) => {
+        indice = (indice + paso + origenes.length) % origenes.length;
+        pintar();
+      };
+
+      origenes.forEach((img, i) => {
+        img.classList.add('js-zoom');
+        img.tabIndex = 0;
+        img.setAttribute('role', 'button');
+        img.setAttribute('aria-haspopup', 'dialog');
+        // Distintivo visual de que la imagen es ampliable.
+        const contenedor = img.closest('figure');
+        if (contenedor && !contenedor.classList.contains('js-zoom-figura')) {
+          contenedor.classList.add('js-zoom-figura');
+          const signo = document.createElement('span');
+          signo.className = 'js-zoom-signo';
+          signo.setAttribute('aria-hidden', 'true');
+          signo.textContent = 'Ampliar';
+          contenedor.appendChild(signo);
+        }
+        img.addEventListener('click', () => abrir(i));
+        img.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            abrir(i);
+          }
+        });
+      });
+
+      btnCerrar.addEventListener('click', () => dialogo.close());
+      btnAnterior.addEventListener('click', () => mover(-1));
+      btnSiguiente.addEventListener('click', () => mover(1));
+
+      // Cierre por clic: fuera de la imagen, pero nunca sobre la imagen ampliada.
+      dialogo.addEventListener('click', (ev) => {
+        const destino = ev.target;
+        if (destino === dialogo || destino === cuerpo || destino === figura) dialogo.close();
+      });
+
+      dialogo.addEventListener('keydown', (ev) => {
+        if (ev.key === 'ArrowLeft') {
+          ev.preventDefault();
+          mover(-1);
+        } else if (ev.key === 'ArrowRight') {
+          ev.preventDefault();
+          mover(1);
+        }
+      });
+
+      dialogo.addEventListener('close', () => {
+        desbloquearScroll();
+        focoPrevio?.focus();
+      });
+    }
+  }
+</script>

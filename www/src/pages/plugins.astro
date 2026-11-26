@@ -1,0 +1,156 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import '../styles/guias.css';
+---
+<Base
+  title="Plugins y extras del servidor — Guía privada Minecraft"
+  description="Guía privada en español: casas sin límite, cofres que se bloquean, intercambios seguros, waypoints, talado y minado en cadena con Shift, y la regla del 20% para dormir. Todo del servidor, sin instalar mods."
+>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <Header />
+  <main id="contenido">
+    <section class="portada" aria-labelledby="titulo-plugins">
+      <div class="contenedor">
+        <p class="kicker">Guía de plugins</p>
+        <h1 id="titulo-plugins">Lo que le añadimos <span class="bloque-verde">al servidor</span> para que sea más fácil.</h1>
+        <p class="descripcion">Además del juego base instalamos unos cuantos complementos (plugins) que quitan fricción: casas sin límite, cofres que solo abren tus amigos, intercambios sin estafas y puntos del mapa compartidos. Aquí te explico qué hace cada uno y qué comandos existen.</p>
+        <div class="acciones">
+          <a class="btn btn-primario" href="#extras">Ver los extras</a>
+          <a class="btn btn-fantasma" href="/">Volver a la guía</a>
+        </div>
+        <p class="nota">Nada de esto se instala en tu PC: es todo del servidor. Funciona igual en Java y en Bedrock, sin mods.</p>
+      </div>
+    </section>
+
+    <section class="seccion" id="extras" aria-labelledby="titulo-extras">
+      <div class="contenedor">
+        <p class="kicker">Extras del servidor</p>
+        <h2 id="titulo-extras">Qué encontrarás al entrar</h2>
+        <p class="descripcion">Seis cosas que usas desde el chat o con un par de clicks, más el talar y minar en cadena. Si alguna no te funciona, casi siempre es un tema de permisos: pregúntale a un admin.</p>
+
+        <div class="divisor">Casas y teletransportes</div>
+        <div class="rejilla-guias">
+          <article class="guia" aria-labelledby="g-casas">
+            <p class="guia-numero">SimpleTP</p>
+            <h3 id="g-casas">Homes sin límite</h3>
+            <ul>
+              <li><code>/sethome [nombre]</code> guarda el punto donde estás (si no pones nombre, usa «default»).</li>
+              <li><code>/home [nombre]</code> te lleva allí; <code>/homes</code> abre el menú con todos tus homes.</li>
+              <li><code>/delhome &lt;nombre&gt;</code> borra uno que ya no necesites.</li>
+              <li><strong>Sin límite:</strong> tantos homes como quieras.</li>
+            </ul>
+          </article>
+          <article class="guia" aria-labelledby="g-tpa">
+            <p class="guia-numero">SimpleTP</p>
+            <h3 id="g-tpa">Ir a ver a otro jugador</h3>
+            <ul>
+              <li><code>/tpa &lt;jugador&gt;</code> pide teletransportarte a esa persona; <code>/tpahere &lt;jugador&gt;</code> pide que venga a ti.</li>
+              <li>El otro acepta con <code>/tpaccept</code> —o con los botones del chat— o rechaza con <code>/tpdeny</code>.</li>
+              <li>Si no responde, la petición caduca sola. Nadie se teletransporta sin que el otro diga que sí.</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="divisor">Proteger tus cosas</div>
+        <div class="rejilla-guias">
+          <article class="guia" aria-labelledby="g-cofres">
+            <p class="guia-numero">BlockProt Reloaded</p>
+            <h3 id="g-cofres">Cofres y puertas que se bloquean</h3>
+            <ul>
+              <li><strong>Agáchate (Shift) + click derecho</strong> sobre un cofre, puerta, carro o forno → se abre el menú de bloqueo. Sin comandos.</li>
+              <li>Bloqueas, añades <strong>amigos por nombre</strong> y ellos pueden abrir; el resto no.</li>
+              <li>Lo bloqueado no se vacía con hopper y resiste explosiones y pistones.</li>
+              <li><code>/bp</code> — tus bloques protegidos; <code>/bp friends</code> — tus amigos de siempre.</li>
+            </ul>
+          </article>
+          <article class="guia" aria-labelledby="g-trade">
+            <p class="guia-numero">SimpleTrading</p>
+            <h3 id="g-trade">Intercambiar objetos sin estafas</h3>
+            <ul>
+              <li><code>/trade &lt;jugador&gt;</code> abre una ventana común: cada uno pone lo suyo.</li>
+              <li><strong>Los dos tienen que confirmar</strong> antes de que cambie nada.</li>
+              <li>Si alguien cancela o se desconecta, todo vuelve a su dueño. Hay que estar cerca (10 bloques).</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="divisor">Mapa y noches</div>        <div class="rejilla-guias">
+          <article class="guia" aria-labelledby="g-wp">
+            <p class="guia-numero">Server Waypoint</p>
+            <h3 id="g-wp">Puntos del mapa compartidos</h3>
+            <ul>
+              <li><code>/wp add ~ ~ ~ "&lt;lista&gt;" "&lt;nombre&gt;"</code> marca el sitio donde estás.</li>
+              <li>Los puntos nacen <strong>visibles para todos</strong>; para dejarlo privado: <code>/wp edit waypoint minecraft:overworld "&lt;lista&gt;" "&lt;nombre&gt;" set visibility local</code>.</li>
+              <li><code>/wp navigate minecraft:overworld "&lt;lista&gt;" "&lt;nombre&gt;" bossbar</code> — una barra arriba te dice hacia dónde caminar. Sin mod, también en Bedrock.</li>
+              <li><code>/wp remove minecraft:overworld "&lt;lista&gt;" "&lt;nombre&gt;"</code> lo borra. <code>/wp help</code> tiene toda la ayuda.</li>
+            </ul>
+          </article>
+          <article class="guia" aria-labelledby="g-dormir">
+            <p class="guia-numero">Regla de juego</p>
+            <h3 id="g-dormir">Dormir = amanecer</h3>
+            <ul>
+              <li>Con el <strong>20% de los conectados durmiendo</strong>, la noche salta sola hasta la mañana.</li>
+              <li>No hay comando: solo duerme en una cama y listo.</li>
+              <li>Sirve también para que pase la lluvia rápido.</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="divisor">Minar y talar</div>
+        <div class="rejilla-guias">
+          <article class="guia" aria-labelledby="g-cadena">
+            <p class="guia-numero">VeinMiner + Timberella</p>
+            <h3 id="g-cadena">Talar y minar en cadena</h3>
+            <ul>
+              <li><strong>Shift + mantener</strong> con <strong>hacha</strong> en un tronco → cae todo el árbol, hojas incluidas, <strong>y se replanta solito</strong> una sapling de ese mismo árbol al pie (Timberella).</li>
+              <li><strong>Shift + mantener</strong> con <strong>pico</strong> en un mineral → se rompe la veta entera conectada (máx. 64 bloques).</li>
+              <li>Como minar a mano: <strong>Fortune</strong> y <strong>Seducción del toque</strong> ruedan por bloque, la durabilidad baja por bloque y <strong>la experiencia sale igual</strong>.</li>
+              <li>Sin Shift solo rompes un bloque. Solo se talan árboles naturales: tus construcciones quedan intactas.</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="divisor">Permisos</div>
+        <div class="rejilla-guias">
+          <article class="guia" aria-labelledby="g-permisos">
+            <p class="guia-numero">LuckPerms</p>
+            <h3 id="g-permisos">Rangos y permisos</h3>
+            <ul>
+              <li>Los permisos se gestionan <strong>en el servidor</strong>: tú no instalas ni configuras nada.</li>
+              <li>Los comandos de arriba están disponibles para todos los jugadores por defecto.</li>
+              <li>Si algún comando no te funciona, es un tema de rango: pregúntale a un admin y lo ajusta al momento.</li>
+            </ul>
+          </article>
+          <article class="guia" aria-labelledby="g-dudas">
+            <p class="guia-numero">Dudas</p>
+            <h3 id="g-dudas">¿Y si algo no va?</h3>
+            <ul>
+              <li>Prueba el comando tal cual está escrito aquí (con la barra inclinada <code>/</code>).</li>
+              <li>Revisa que estés en el mundo de survival (no en el creativo): estos extras son del survival.</li>
+              <li>Nada de esto se rompe por actualizar el juego: es del servidor, no de tu PC.</li>
+              <li>¿Sigue sin funcionar? Pregunta en <a href="/#discord">nuestro Discord</a> con tu nombre de jugador.</li>
+            </ul>
+          </article>
+        </div>
+
+        <p class="aviso">Recuerda: para entrar hace falta estar en la whitelist. Si aún no lo estás, pídelo desde <a href="/#whitelist">el formulario de la guía</a>.</p>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .portada{padding:56px 0 40px;border-bottom:1px solid var(--borde)}
+  .portada h1{
+    font-family:var(--font-display);
+    font-size:clamp(26px,4.4vw,42px);
+    line-height:1.15;letter-spacing:-.01em;
+    margin:0 0 16px;color:#fff;
+  }
+  .portada h1 .bloque-verde{color:var(--verde)}
+  .acciones{display:flex;flex-wrap:wrap;gap:16px;margin:0 0 16px}
+  .nota{font-size:14px;color:var(--texto-tenue);margin:0}
+</style>
