@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Reproducible delivery of the website as a container image built with docker compose, pushed to the restry:5000 registry via mise, and run on labserv001 with persistent storage.
+Reproducible delivery of the website and its sibling services as container images (public site, admin panel, RCON applier) built with docker compose, pushed to the registry:5000 registry via mise, and run on labserv001 with persistent storage.
 
 ## ADDED Requirements
 
@@ -11,17 +11,17 @@ The system SHALL provide a `Dockerfile` and docker compose definition inside `ww
 
 #### Scenario: Local compose build
 - **WHEN** an operator runs the compose build in `www/`
-- **THEN** the system produces a runnable website image tagged for `restry:5000`
+- **THEN** the system produces a runnable website image tagged for `registry:5000`
 
-### Requirement: Mise push to restry:5000
-The system SHALL provide mise tasks that build the website image and push it to `restry:5000` using configurable registry variables with documented defaults.
+### Requirement: Mise push to registry:5000
+The system SHALL provide mise tasks that build the website image and push it to `registry:5000` using configurable registry variables with documented defaults.
 
 #### Scenario: Push image to registry
 - **WHEN** an operator runs the mise publish task with registry reachable
-- **THEN** the system pushes the tagged website image (and admin image if separate) to `restry:5000`
+- **THEN** the system pushes the tagged website image (and admin image if separate) to `registry:5000`
 
 #### Scenario: Registry unreachable
-- **WHEN** an operator runs the mise publish task and `restry:5000` is unreachable
+- **WHEN** an operator runs the mise publish task and `registry:5000` is unreachable
 - **THEN** the system fails with an error naming the registry address and nonzero exit
 
 ### Requirement: Run on labserv001 with persistent SQLite

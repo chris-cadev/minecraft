@@ -37,6 +37,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
   const esAdmin = pathname === '/admin' || pathname.startsWith('/admin/') || pathname.startsWith('/api/admin/');
   if (!esAdmin) return next();
+  // Servicio público (compose `www` con PUBLIC_ONLY=1): el panel no existe
+  // aquí — 404 sin reto de auth para no revelar nada.
+  if (process.env.PUBLIC_ONLY === '1') {
+    return new Response('No encontrado.', { status: 404 });
+  }
   if (!credencialesValidas(context.request)) {
     return new Response('Panel interno. Se requiere autenticación.', {
       status: 401,

@@ -37,11 +37,92 @@ npm install
 npm run dev      # http://localhost:4321
 ```
 
+### Pruebas
+
+```sh
+npm test          # unitarias (node:test): lógica de BD y applier
+npm run test:ui   # UI en Chromium real: Lightbox + reproductor de vídeo
+```
+
+`npm run test:ui` encadena dos suites que compilan el sitio, levantan
+`astro preview` y lo cierra al terminar (cada una puede correr suelta con
+`npm run test:ui:lightbox` y `npm run test:ui:video`):
+
+- `test/lightbox.test.mjs` — foco, teclado, scroll bloqueado, cierre por
+  clic fuera y copy adaptado al dispositivo.
+- `test/video.test.mjs` — mejora progresiva del reproductor: `controls`
+  retirado con JS y conservado sin JS, un botón a todo el fotograma por
+  vídeo, clic real que alterna reproducción y nombre accesible, vuelta al
+  badge al terminar, ninguna duración en el control ni en los pies, y el
+  token de radio aplicado a vídeo, tarjeta y botón.
+
+Ambas usan el arnés compartido `test/harness.mjs` (Chromium + CDP, sin
+dependencias de npm). Necesitan `chromium` en el PATH
+(`CHROME_NODE=/ruta/al/navegador` para otro); `UI_SKIP_BUILD=1` salta la
+compilación cuando se encadenan.
+
+### Capturas del tutorial (Foto 1A y Foto 1E)
+
+Las dos PNG web del tutorial se regeneran con un solo comando:
+
+```sh
+npm run capturas   # desde www/ — necesita red
+```
+
+- Usa el Chromium del sistema (`CHROME_NODE=/ruta/a/chromium` para otro) y
+  no necesita servidor local: solo abre las dos páginas externas.
+- Salida fija: viewport 1920×1080, locale `es-ES`, en `public/capturas/`. Las
+  PNG versionadas son la fuente de verdad: el sitio nunca las descarga, así
+  que un rediseño de minecraft.net o de adoptium no rompe nada (solo pide un
+  re-muestreo).
+- **Captura 2 (Paso 2) no es una imagen**: ahí se monta el formulario real
+  con `src/components/WhitelistFormCard.astro` (`prefijo="paso2-"`), el mismo
+  que usa la sección `#whitelist`, así que se puede rellenar y enviar desde
+  el propio tutorial.
+- Los huecos del launcher y del juego (**Foto 1B, 1C, 1D y 3A–3D**) no se
+  generan aquí: solo existen dentro del cliente de Minecraft y se mantienen
+  como caja de placeholder hasta que alguien pase una captura real.
+
 Variables en `.env` (ver `.env.example` en la raíz del repo):
 
 - `SERVERS_JSON` — lista de servidores `[{name, host, port, version, description}]`.
 - `ADMIN_USER` / `ADMIN_PASSWORD_HASH` — auth del panel `admin/`.
 - `DB_PATH` — ruta SQLite (defecto `/data/whitelist.db`).
+- `PUBLIC_ONLY=1` — solo en el servicio `www`: `/admin*` responde 404
+  (el panel vive en el servicio `admin`, puerto interno).
+- `APPLIER_URL` / `APPLIER_TOKEN` — solo en `admin`: puente RCON
+  (`http://applier:18080` en compose) para el botón Aprobar.
+- `UMAMI_HOST_URL` / `UMAMI_WEBSITE_ID` — analítica Umami (solo páginas
+  públicas vía `Base.astro`; `/admin/` nunca lleva tracking). Forma canónica
+  sin barra final (p. ej. `https://da.chrislabs.net`); el código añade
+  `/script.js` y normaliza una posible barra final. Website ID = UUID del
+  sitio en el panel de Umami. Sin ambas vars → sin tag (dev local sin
+  tracking por defecto). En labserv001 van en el env del compose.
+
+## Despliegue (3 servicios)
+
+Servicios e imágenes (`WWW_REGISTRY` por defecto `registry:5000`,
+`WWW_TAG` por defecto `latest`, ver `.env.example` en la raíz):
+
+| Servicio | Imagen | Puertos labserv001 | Notas |
+|---|---|---|---|
+| `www` | `registry:5000/mc-www` | `8080:4321` (público) | `PUBLIC_ONLY=1`, `UMAMI_*` |
+| `admin` | `registry:5000/mc-admin` | `127.0.0.1:8081:4321` (interno) | Basic Auth, `APPLIER_URL=http://applier:18080` |
+| `applier` | `registry:5000/mc-applier` | sin publicar | `RCON_HOST=host.docker.internal`, `rcon.env` montado `:ro` |
+
+```sh
+mise run www:build   # docker compose build (3 imágenes, sin secretos horneados)
+mise run www:push     # docker push x3 (requiere docker login registry:5000)
+mise run www:config   # renderiza el stack (ambos compose) sin arrancar nada
+```
+
+En labserv001 (`www/`): `docker compose -f docker-compose.yml
+-f docker-compose.labserv001.yml up -d` con `SERVERS_JSON`,
+`ADMIN_USER`, `ADMIN_PASSWORD_HASH` y `APPLIER_TOKEN` en el entorno. El
+volumen `whitelist-data` (`/data`) sobrevive a restarts y redeploys.
+El registry es plain-HTTP: el daemon de docker (build + labserv001)
+necesita `insecure-registries: ["registry:5000"]` y `docker login
+registry:5000` antes del primer push/pull.
 
 ## Whitelist y SQLite
 

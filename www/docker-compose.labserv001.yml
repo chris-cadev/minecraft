@@ -1,0 +1,20 @@
+# labserv001: pines de imagen + exposición pública + secretos del host.
+# Uso: docker compose -f docker-compose.yml -f docker-compose.labserv001.yml up -d
+# Requiere en el entorno: SERVERS_JSON, ADMIN_USER, ADMIN_PASSWORD_HASH,
+# APPLIER_TOKEN (y opcional UMAMI_HOST_URL, UMAMI_WEBSITE_ID, WWW_TAG).
+services:
+  www:
+    image: registry:5000/mc-www:${WWW_TAG:-latest}
+    ports:
+      - "8080:4321"
+
+  admin:
+    image: registry:5000/mc-admin:${WWW_TAG:-latest}
+    ports:
+      - "127.0.0.1:8081:4321"
+
+  applier:
+    image: registry:5000/mc-applier:${WWW_TAG:-latest}
+    volumes:
+      # Passwords RCON del host (0600). Nunca hornear en la imagen.
+      - /home/chris/services/minecraft/.applier/rcon.env:/app/rcon.env:ro

@@ -8,6 +8,7 @@ via argv (never a shell). Answers applied / instance-down / invalid.
 Runs `whitelist add` for Java, `fwhitelist add` for Bedrock (Floodgate).
 
 Env: APPLIER_TOKEN (required), APPLIER_PORT (default 18080),
+       APPLIER_HOST (default 127.0.0.1; compose sets 0.0.0.0),
        INSTANCES_MAP (default: instances.map next to this script).
 """
 import hashlib
@@ -48,6 +49,7 @@ def load_config():
         print("error: APPLIER_TOKEN is not set", file=sys.stderr)
         sys.exit(1)
     port = int(os.environ.get("APPLIER_PORT", "18080"))
+    host = os.environ.get("APPLIER_HOST", "127.0.0.1")
     here = os.path.dirname(os.path.abspath(__file__))
     default_rcon_env = "/home/chris/services/minecraft/.applier/rcon.env"
     local_rcon_env = os.path.join(here, "rcon.env")
@@ -58,10 +60,10 @@ def load_config():
     rcon_map = os.environ.get("RCON_MAP", os.path.join(here, "rcon.map"))
     instances = load_instances(rcon_map)  # allowlist + RCON ports
     passwords = load_instances(rcon_env)  # instance -> hex password
-    return token, port, instances, passwords
+    return token, host, port, instances, passwords
 
 
-APPLIER_TOKEN, APPLIER_PORT, INSTANCES, RCON_PASSWORDS = load_config()
+APPLIER_TOKEN, APPLIER_HOST, APPLIER_PORT, INSTANCES, RCON_PASSWORDS = load_config()
 RCON_HOST = os.environ.get("RCON_HOST", "127.0.0.1")
 
 
@@ -240,9 +242,9 @@ def main():
     # Threading: un request roto (cliente que desconecta, tubería rota)
     # tumba solo su hilo, nunca el servidor.
     socketserver.ThreadingTCPServer.allow_reuse_address = True
-    server = socketserver.ThreadingTCPServer(("127.0.0.1", APPLIER_PORT), Handler)
+    server = socketserver.ThreadingTCPServer((APPLIER_HOST, APPLIER_PORT), Handler)
     server.daemon_threads = True
-    print(f"applier: listening on 127.0.0.1:{APPLIER_PORT}", file=sys.stderr)
+    print(f"applier: listening on {APPLIER_HOST}:{APPLIER_PORT}", file=sys.stderr)
     server.serve_forever()
 
 

@@ -1,0 +1,54 @@
+# Desarrollo local y forma canónica: 3 servicios, volumen compartido.
+# Sin secretos aquí: todo secreto entra por entorno (ver .env / labserv001).
+# Puertos publicados solo en loopback; la exposición pública va en
+# docker-compose.labserv001.yml.
+services:
+  www:
+    build: .
+    image: ${WWW_REGISTRY:-registry:5000}/mc-www:${WWW_TAG:-latest}
+    ports:
+      - "127.0.0.1:4321:4321"
+    environment:
+      DB_PATH: /data/whitelist.db
+      SERVERS_JSON: ${SERVERS_JSON:-[]}
+      PUBLIC_ONLY: "1"
+      UMAMI_HOST_URL: ${UMAMI_HOST_URL:-}
+      UMAMI_WEBSITE_ID: ${UMAMI_WEBSITE_ID:-}
+    volumes:
+      - whitelist-data:/data
+    restart: unless-stopped
+
+  admin:
+    build: .
+    image: ${WWW_REGISTRY:-registry:5000}/mc-admin:${WWW_TAG:-latest}
+    expose:
+      - "4321"
+    environment:
+      DB_PATH: /data/whitelist.db
+      SERVERS_JSON: ${SERVERS_JSON:-[]}
+      ADMIN_USER: ${ADMIN_USER:-}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
+      APPLIER_URL: http://applier:18080
+      APPLIER_TOKEN: ${APPLIER_TOKEN:-}
+    volumes:
+      - whitelist-data:/data
+    restart: unless-stopped
+    depends_on:
+      - applier
+
+  applier:
+    build:
+      context: ../server/scripts
+    image: ${WWW_REGISTRY:-registry:5000}/mc-applier:${WWW_TAG:-latest}
+    expose:
+      - "18080"
+    environment:
+      APPLIER_PORT: "18080"
+      APPLIER_TOKEN: ${APPLIER_TOKEN:-}
+      RCON_HOST: host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+volumes:
+  whitelist-data:

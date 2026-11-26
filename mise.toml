@@ -167,3 +167,16 @@ run = "bash server/scripts/rcon-config.sh"
 [tasks."creative:rcon-config"]
 description = "Enable Paper RCON for the applier (creative) + store password host-side"
 run = "REMOTE_DIR=/home/chris/services/minecraft-creative RCON_INSTANCE=creative RCON_PASSWORD=$RCON_PASSWORD_CREATIVE bash server/scripts/rcon-config.sh"
+
+# --- www site: 3 images (mc-www, mc-admin, mc-applier) -> registry:5000 ---
+[tasks."www:build"]
+description = "Build www/admin/applier images (WWW_REGISTRY default registry:5000, WWW_TAG default latest)"
+run = "docker compose --project-directory www -f www/docker-compose.yml build"
+
+[tasks."www:push"]
+description = "Push mc-www/mc-admin/mc-applier to WWW_REGISTRY (fails naming registry:5000 when unreachable)"
+run = 'REG="${WWW_REGISTRY:-registry:5000}"; TAG="${WWW_TAG:-latest}"; for i in mc-www mc-admin mc-applier; do docker push "$REG/$i:$TAG"; done'
+
+[tasks."www:config"]
+description = "Render the www compose stack (both files) to verify env wiring without starting anything"
+run = 'docker compose --project-directory www -f www/docker-compose.yml -f www/docker-compose.labserv001.yml config'

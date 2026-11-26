@@ -11,7 +11,7 @@ Players have no central place in Spanish explaining how to download Minecraft (J
 - Public whitelist request form (Minecraft username, names, email, phone, region/origin, etc.) that persists to SQLite.
 - Separate admin/moderator panel (separate from public `www`) that reads the SQLite requests so staff can review IP/region/origin/names/email/phone and confirm (approve/reject) whitelist additions. No automatic write to the Minecraft server whitelist — manual step by the admin.
 - Containerize the website: `Dockerfile` + `docker-compose` to build the image in `www/`.
-- Add `mise` tasks to build and push the image to `restry:5000`, and document/run it on `labserv001` via compose with a persistent SQLite volume.
+- Add `mise` tasks to build and push the image to `registry:5000`, and document/run it on `labserv001` via compose with a persistent SQLite volume.
 
 ## Capabilities
 
@@ -19,7 +19,7 @@ Players have no central place in Spanish explaining how to download Minecraft (J
 
 - `www-site`: Public Astro site in Spanish (download guide, connect guide, server list env-driven, basic info pages).
 - `www-whitelist`: Whitelist request flow — public form validation + SQLite persistence, plus separate admin review panel (list/review/approve/reject requests with requester metadata).
-- `www-ops`: Container and delivery pipeline — docker compose build, mise push to `restry:5000`, run on `labserv001` with persistent storage.
+- `www-ops`: Container and delivery pipeline — docker compose build, mise push to `registry:5000`, run on `labserv001` with persistent storage.
 
 ### Modified Capabilities
 
