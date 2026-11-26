@@ -11,6 +11,11 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck disable=SC1091
 . "$SCRIPT_DIR/common.sh"
+# Spanish in-game text (localize-server-ingame-text): defines
+# ensure_localization + the ES_* wording. Sourced so it is available to
+# do_start below and to anything else that runs on the host.
+# shellcheck disable=SC1091
+. "$SCRIPT_DIR/localize.sh"
 
 usage() {
   cat <<EOF
@@ -190,11 +195,18 @@ do_start() {
   gate_eula || return 1
   if [ "$DRY_RUN" = "1" ]; then
     echo "(dry-run: would enforce server-port=$MC_SERVER_PORT in server.properties)"
+    echo "(dry-run: would enforce white-list=true in server.properties)"
     [ -n "${LEVEL_TYPE:-}" ] && echo "(dry-run: would enforce level-type=$LEVEL_TYPE)"
     [ -n "${GAME_MODE:-}" ] && echo "(dry-run: would enforce gamemode=$GAME_MODE force-gamemode=${FORCE_GAMEMODE:-<unchanged>})"
     echo "(dry-run: would enforce Geyser Bedrock port $GEYSER_PORT)"
+    echo "(dry-run: would ensure Spanish in-game text in $SERVER_DIR)"
   else
     ensure_instance_identity
+    # Spanish in-game text (localize-server-ingame-text). Non-fatal by
+    # design: ensure_localization returns 1 if a patch failed, and a
+    # cosmetic text bug must never keep the server from starting.
+    ensure_localization "$SERVER_DIR" || \
+      echo "warning: localization incomplete; starting anyway." >&2
   fi
   if ! command -v tmux >/dev/null 2>&1; then
     echo "error: tmux not found on remote. Install tmux (e.g. sudo apt install tmux) and retry." >&2
@@ -226,7 +238,8 @@ do_stop() {
     echo "tmux session '$TMUX_SESSION' not running."
     return 0
   fi
-  tmux send-keys -t "$TMUX_SESSION" "say Server stopping in 5s..." C-m || true
+  # Spanish stop announcement (wording lives in localize.sh, ES_STOP_ANNOUNCE).
+  tmux send-keys -t "$TMUX_SESSION" "say ${ES_STOP_ANNOUNCE}" C-m || true
   sleep 5
   tmux send-keys -t "$TMUX_SESSION" "stop" C-m || true
   for _ in $(seq 1 24); do

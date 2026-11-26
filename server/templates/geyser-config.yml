@@ -23,3 +23,8 @@ bedrock:
 
 java:
   auth-type: @GEYSER_AUTH_TYPE@
+
+# Spanish is the server's default locale; a client that requests another
+# language and has no translation falls back to this instead of the host's
+# system language. Owned by this template — localize.sh never touches this file.
+default-locale: es_ES

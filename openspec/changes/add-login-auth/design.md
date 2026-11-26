@@ -24,6 +24,7 @@ Ver `proposal.md - Why`. Estado actual: PaperMC en `online-mode` default, Geyser
 - **Misma config en survival + creative, DBs separadas por instancia:** evita fuga de credenciales entre modos y respeta el aislamiento ya existente. `deploy.sh` extiende `fetch_plugin` a AuthMe y excluye `plugins/AuthMe/*.db` del wipe, igual que `world/`.
 - **Timeout 60s + `maxRegPerIp: 0` + captcha ON:** sin IP real detrás de playit (todo llega como loopback), cualquier límite por IP bloquearía a familias enteras; `maxRegPerIp: 0` y `tempban` OFF hasta fase 2. Captcha es por jugador, seguro sin IP real.
 - **`allowedNicknameCharacters` con `.`:** Floodgate prefija Bedrock con `.`; patrón `[a-zA-Z0-9_.]*` desde fase 1.
+- **Diálogo pre-join OFF, post-join ON:** el diálogo pre-join (fase config de Paper) deja a Bedrock/Geyser atascado en "Locating server" (reportado con AuthMe 6). Geyser sí traduce diálogos post-join a formularios Bedrock; y el chat (`/login` `/register`) funciona en ambas ediciones como fallback.
 - **PacketEvents 2.14.0-spigot pineado en `deploy.sh`:** AuthMe lo exige para `ProtectInventoryBeforeLogIn`/`DenyTabComplete`; sin él la spec de inventario no se cumple. Sin config, restart tras deploy.
 
 ## Risks / Trade-offs
