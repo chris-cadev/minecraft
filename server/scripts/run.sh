@@ -142,11 +142,15 @@ ensure_property() {
 # ensure_instance_identity — per-instance ports/world-type. server-port is
 # always enforced (two servers on one host must not share 25565); level-type
 # only when LEVEL_TYPE is set (applies to FRESH worlds; existing worlds ignore
-# it). Geyser's Bedrock port is pre-seeded before first boot and patched on
+# it). white-list is always enforced: a restart must never silently open a
+# private server (runtime `whitelist on` alone may not survive every path, and
+# a `whitelist remove` is meaningless while enforcement is off). Geyser's
+# Bedrock port is pre-seeded before first boot and patched on
 # later boots (scoped to the bedrock: block so remote: stays intact).
 ensure_instance_identity() {
   mkdir -p "$SERVER_DIR"
   ensure_property "$SERVER_DIR/server.properties" "server-port" "$MC_SERVER_PORT"
+  ensure_property "$SERVER_DIR/server.properties" "white-list" "true"
   if [ -n "${LEVEL_TYPE:-}" ]; then
     ensure_property "$SERVER_DIR/server.properties" "level-type" "$LEVEL_TYPE"
   fi

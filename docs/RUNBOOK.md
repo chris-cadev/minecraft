@@ -20,9 +20,10 @@ systemd units are a possible future path; tmux is the current choice.
 ## Whitelist without restart
 
 ```sh
-mise run whitelist:add <player>       # exact Java username, or Xbox Gamertag for Bedrock
-mise run whitelist:remove <player>
-mise run whitelist:list               # what Paper enforces right now
+mise run whitelist:add <player>       # exact Java username, or Xbox Gamertag for Bedrock (Bedrock uses fwhitelist)
+mise run whitelist:add --bedrock <player>  # same, but forced: use when a Bedrock Gamertag looks like a Java name (e.g. "Steve123")
+mise run whitelist:remove <player>    # remove from whitelist + kick when online (both Java and Bedrock)
+mise run whitelist:list               # what Paper enforces right now (vanilla + Bedrock entries)
 mise run whitelist:reload             # re-read whitelist.json from disk (hot)
 mise run whitelist:on                 # enforce it (kicks non-whitelisted on next login)
 mise run creative:whitelist:add <player>   # same surface for creative
@@ -31,6 +32,7 @@ mise run creative:whitelist:add <player>   # same surface for creative
 Rules:
 
 - Player names must match exactly (case-sensitive Java usernames; exact Gamertag incl. spaces for Bedrock via Floodgate). Typos whitelist the wrong name — `list` echoes the result, check it.
+- `remove` also kicks the online session and strips op (operators bypass the whitelist and could re-add themselves). If a removed player can still rejoin, enforcement is off: run `mise run whitelist:on` (fresh `start`/`restart` pins `white-list=true` in `server.properties`, so a reboot never silently opens the server).
 - "Edité el archivo y no se aplica" → Paper only re-reads its remote `whitelist.json` on `reload`: run `mise run whitelist:reload` (or `creative:whitelist:reload`). No restart needed, ever. There is no repo-local whitelist file to edit.
 - Bulk adds: there is no sync step — loop `mise run whitelist:add <name>` per player (or `creative:whitelist:add`). Slow but single source of truth.
 - CLI is game-only, it never touches www `requests`: `add`/`remove` apply in Paper only and `/admin` will not reflect them. CLI revoke → close the row manually in `/admin` (reject, or reopen) if the panel must show the revoke. Approvals that must be recorded go through `/admin` (applier), not the CLI.

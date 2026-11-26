@@ -33,7 +33,7 @@ free public tunnel for players behind NAT/CGNAT.
 | `mise run start` / `stop` / `restart` | Lifecycle in tmux session `$TMUX_SESSION` (survives SSH disconnect) |
 | `mise run status` / `logs` | Tmux + Java liveness / recent console (`tmux attach -t <session>` for console) |
 | `mise run tunnel:install` / `tunnel:start` / `tunnel:status` | Free tunnel agent lifecycle (playit.gg default, Portwarp fallback) |
-| `mise run whitelist:add <player>` / `remove` / `list` / `reload` / `on` / `off` | Hot whitelist on survival, direct to server (no restart, no local files, no DB writes); `creative:whitelist:*` twins for creative |
+| `mise run whitelist:add <player>` / `remove` / `list` / `reload` / `on` / `off` | Hot whitelist on survival, direct to server (no restart, no local files, no DB writes); `remove` also kicks when online, Bedrock via `fwhitelist`; `creative:whitelist:*` twins for creative |
 
 Secrets (`TUNNEL_SECRET`, `.env`) are never committed: `.env` is gitignored,
 scripts mask the secret (`set +x`, stdin-piped, remote `0600` file).

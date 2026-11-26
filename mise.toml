@@ -89,7 +89,7 @@ description = "Whitelist a player on survival (hot, no restart): whitelist:add <
 run = "bash server/scripts/whitelist.sh add"
 
 [tasks."whitelist:remove"]
-description = "Remove a player from survival whitelist (hot): whitelist:remove <player>"
+description = "Remove a player from survival whitelist + kick when online (hot): whitelist:remove <player>"
 run = "bash server/scripts/whitelist.sh remove"
 
 [tasks."whitelist:list"]
@@ -113,7 +113,7 @@ description = "Whitelist a player on creative (hot, no restart)"
 run = "REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative bash server/scripts/whitelist.sh add"
 
 [tasks."creative:whitelist:remove"]
-description = "Remove a player from creative whitelist (hot)"
+description = "Remove a player from creative whitelist + kick when online (hot)"
 run = "REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative bash server/scripts/whitelist.sh remove"
 
 [tasks."creative:whitelist:list"]
