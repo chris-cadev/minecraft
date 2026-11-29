@@ -39,7 +39,7 @@ interface Props {
 }
 
 const { servidores, titulo } = Astro.props;
-const tituloServidores = titulo ?? 'Tenemos 3 mundos entre amigos';
+const tituloServidores = titulo ?? 'Mundos entre amigos';
 
 function tituloGrupo(nombre: string): string {
   return nombre.replace(/\s+(java|bedrock)$/i, '').trim() || nombre;
@@ -61,14 +61,14 @@ for (const s of servidores) {
   <div class="contenedor">
     <p class="kicker">Nuestros mundos</p>
     <h2 id="titulo-servidores">{tituloServidores}</h2>
-    <p class="descripcion">Solo supervivencia y un creativo pequeño. Nada de minijuegos. Todos piden whitelist: deja tu nick exacto en el formulario y te apuntamos.</p>
-    <p class="version-aviso"><strong>◆ Versión actual: última estable (ahora 1.21).</strong> Casi siempre jugamos en la última versión. Si sale una nueva, tardamos 1–2 semanas en actualizar: no actualices hasta que avisemos en Discord.</p>
+    <p class="descripcion">Supervivencia y un creativo chico, sin minijuegos. Todos los mundos piden acceso con whitelist: pide acceso con tu nick exacto y te avisamos por privado en Discord. Si la tarjeta trae botón Copiar, copia la dirección tal cual; si dice “IP por mensaje privado”, te la pasamos por Discord.</p>
+    <p class="version-aviso"><strong>◆ Última estable que anunciamos en Discord (ahora 1.21).</strong> Casi siempre jugamos en la última. Si sale una nueva, tardamos 1–2 semanas en actualizar: no actualices hasta el aviso en Discord.</p>
     {grupos.length > 0 ? (
       <div class="tabs">
         {grupos.map((g, i) => (
           <input class="tab-radio" type="radio" name="servidor-tab" id={`tab-servidor-${i}`} checked={i === 0} />
         ))}
-        <div class="tab-lista" role="tablist" aria-label="Servidores">
+        <div class="tab-lista" role="tablist" aria-label="Mundos">
           {grupos.map((g, i) => (
             <label class="tab" role="tab" for={`tab-servidor-${i}`}>{g.titulo}</label>
           ))}
@@ -85,7 +85,7 @@ for (const s of servidores) {
                   {e.live && e.live.online ? (
                     <span class="etiqueta verde">● En línea{e.live.players !== undefined && e.live.max !== undefined ? ` · ${e.live.players}/${e.live.max}` : ''}</span>
                   ) : e.live ? (
-                    <span class="etiqueta">○ Sin respuesta</span>
+                    <span class="etiqueta">○ Sin respuesta · pregunta en Discord</span>
                   ) : null}
                 </li>
               ))}
@@ -98,8 +98,8 @@ for (const s of servidores) {
       <div class="vacio-ilustracion" aria-hidden="true">
         <span style="background:#6fbf3a"></span><span style="background:#5a4128"></span><span style="background:#e8a33d"></span>
       </div>
-      <h3>Todavía no hay servidores visibles</h3>
-      <p>Si ves esto, pregunta en el Discord y te pasamos la dirección por allí.</p>
+      <h3>Aún no hay mundos visibles</h3>
+      <p>Si ves esto, pregunta en Discord con tu nick y la banda te pasa la dirección por privado.</p>
     </div>
     )}
   </div>

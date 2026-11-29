@@ -10,18 +10,18 @@ const { donarVisible = false } = Astro.props;
     <div>
       <p class="insignia"><i aria-hidden="true"></i> Página privada · No la compartas fuera del grupo</p>
       <h1 id="titulo-guia">Cómo jugar Minecraft <span class="bloque-verde">con nosotros,</span> <span class="bloque-ambar">paso a paso.</span></h1>
-      <p class="subtitulo">Hola. Esta página es solo para amigos. Aquí explico desde cero cómo entrar a nuestro servidor con whitelist. No necesitas saber de videojuegos: sigue los pasos en orden y en 30 minutos estás dentro.</p>
+      <p class="subtitulo">Hola, esta guía es solo para amigos. Aquí te explicamos desde cero cómo entrar a nuestros mundos con whitelist. No necesitas saber de videojuegos: sigue los pasos a tu ritmo y te acompañamos, en unos 30 minutos estás dentro.</p>
       <div class="acciones">
-        <a class="btn btn-primario" href="#paso1">Empezar por el paso 1</a>
-        <a class="btn btn-calido" href="#whitelist">Pedir whitelist</a>
+        <a class="btn btn-primario" href="#paso1">Empezar el tutorial</a>
+        <a class="btn btn-calido" href="#whitelist">Pedir acceso</a>
         {donarVisible && <a class="btn" href="#donar">Apoyar el server</a>}
       </div>
       <ol class="meta-hero" style="list-style:decimal;padding-left:22px;display:grid;gap:8px">
         <li><strong>1. Instala</strong>&nbsp;el juego con el launcher.</li>
-        <li><strong>2. Pide acceso</strong>&nbsp;con tu nombre exacto de jugador.</li>
-        <li><strong>3. Entra</strong>&nbsp;con la dirección que te pasemos.</li>
+        <li><strong>2. Pide acceso</strong>&nbsp;con tu nick exacto.</li>
+        <li><strong>3. Entra</strong>&nbsp;con la dirección de tu mundo.</li>
       </ol>
-      <p class="ayuda">¿Dudas? Pregunta en <a href="#discord">nuestro Discord</a> y te ayudamos.</p>
+      <p class="ayuda">¿Te atoras? Manda foto en <a href="#discord">Discord</a> y te hacemos paro.</p>
     </div>
     <div class="arte" aria-label="Resumen de lo que necesitas">
       <div class="arte-marco">
@@ -30,14 +30,14 @@ const { donarVisible = false } = Astro.props;
           <span class="etiqueta verde">5 cosas</span>
         </div>
         <ul style="list-style:none;margin:0;padding:16px;display:grid;gap:12px;color:var(--texto-suave);font-size:15px">
-          <li>✓ Un PC con Windows, Mac o Linux. En móvil también se puede.</li>
-          <li>✓ Conexión a internet normal.</li>
+          <li>✓ PC o móvil con Windows, Mac o Linux.</li>
+          <li>✓ Conexión normal de casa.</li>
           <li>✓ 30 minutos tranquilos para instalar.</li>
-          <li>✓ Tu nombre de jugador exacto para la whitelist.</li>
-          <li>✓ La <strong style="color:var(--texto)">última versión Java</strong> que anuncia Discord (ahora 1.21).</li>
+          <li>✓ Tu nick exacto para pedir acceso.</li>
+          <li>✓ La <strong style="color:var(--texto)">última estable que anunciamos en Discord</strong> (ahora 1.21).</li>
         </ul>
         <div class="arte-pie">
-          <span>Servidor con whitelist: solo entra quien apuntemos.</span>
+          <span>Mundos con whitelist: solo entra a quien apuntemos.</span>
         </div>
       </div>
     </div>

@@ -40,14 +40,14 @@ const id = (campo: string) => `${prefijo}${campo}`;
   </div>
   <div class="campo">
     <input type="text" id={id('contacto')} name="contacto" placeholder=" " required autocomplete="off" value={valores.contacto ?? ''} aria-invalid={errores.contacto ? 'true' : undefined} aria-describedby={errores.contacto ? id('error-contacto') : undefined} />
-    <label for={id('contacto')}>¿Cómo te contacto? *</label>
+    <label for={id('contacto')}>¿Cómo te aviso? *</label>
     {errores.contacto && <p class="error-campo" id={id('error-contacto')} role="alert">{errores.contacto}</p>}
-    <p class="ayuda">Tu Discord, teléfono o correo. Lo que uses con nosotros en la vida real.</p>
+    <p class="ayuda">Tu Discord, teléfono o correo. Donde te avisamos de verdad.</p>
   </div>
   <div class="campo">
     <textarea id={id('motivo')} name="motivo" placeholder=" ">{valores.motivo ?? ''}</textarea>
     <label for={id('motivo')}>¿Cómo nos conocemos? (opcional)</label>
-    <p class="ayuda">P. ej.: soy primo de Ana, nunca jugué, solo puedo por tardes. Nos ayuda a decidir tu acceso.</p>
+    <p class="ayuda">P. ej.: soy primo de Ana, nunca jugué, solo puedo por tardes. Nos ayuda a ubicarte.</p>
   </div>
   <div>
     <button class="btn btn-primario" type="submit">Pedir acceso</button>

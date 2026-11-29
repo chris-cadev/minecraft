@@ -11,24 +11,24 @@ const { errores = {}, valores = {} } = Astro.props;
 ---
 <section class="seccion" id="whitelist" aria-labelledby="titulo-wl">
   <div class="contenedor">
-    <p class="kicker">Whitelist</p>
+    <p class="kicker">Pedir acceso</p>
     <h2 id="titulo-wl">Pide acceso con tu nick</h2>
-    <p class="descripcion">Deja tu nick exacto y cómo te avisamos en Discord. Decidimos tu acceso según tu jugador y te pasamos tu IP por mensaje privado. Tardas 2 minutos.</p>
+    <p class="descripcion">Deja tu nick exacto y cómo te avisamos en Discord. Revisamos tu solicitud y te pasamos la dirección por privado. Tardas 2 minutos.</p>
     <div class="formulario-marco">
       <WhitelistFormCard errores={errores} valores={valores} />
       <div>
         <aside class="nota-lateral" aria-label="Qué pasa después">
           <h3>¿Qué pasa después?</h3>
           <ul>
-            <li>Decidimos tu acceso según tu jugador y lo apuntamos a mano.</li>
-            <li>Te pasamos tu mundo e IP por mensaje privado en Discord.</li>
-            <li>Alguien del grupo te acompaña en el spawn al inicio.</li>
+            <li>Revisamos tu solicitud a mano y la apuntamos.</li>
+            <li>Te pasamos la dirección por privado en Discord.</li>
+            <li>Arre, alguien de la banda te acompaña en el spawn al inicio.</li>
           </ul>
         </aside>
         <div class="confirmacion" id="confirmacion" role="status" tabindex="-1" style="margin-top:16px">
           <h3>¡Apuntado!</h3>
-          <p>Gracias. Revisa que tu nick esté bien escrito y espera tu mundo e IP por mensaje privado en Discord.</p>
-          <p><a class="btn btn-calido btn-pequeno" href="#paso1">Repasar el paso 3</a></p>
+          <p>Gracias. Revisa que tu nick esté bien escrito y espera la dirección por privado en Discord.</p>
+          <p><a class="btn btn-calido btn-pequeno" href="#paso1">Mira el paso 3 mientras tanto</a></p>
         </div>
       </div>
     </div>
