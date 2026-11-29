@@ -1,0 +1,131 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import '../styles/guias.css';
+---
+<Base
+  title="Política de privacidad — Guía privada Minecraft"
+  description="Política de privacidad en español: qué datos recogemos en la whitelist, para qué los usamos, dónde se guardan y cómo pedir su corrección o borrado."
+>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <Header />
+  <main id="contenido">
+    <section class="portada" aria-labelledby="titulo-privacidad">
+      <div class="contenedor">
+        <p class="kicker">Privacidad</p>
+        <h1 id="titulo-privacidad">Tu <span class="bloque-verde">privacidad,</span> en claro.</h1>
+        <p class="descripcion">Esta es una guía privada entre amigos, no un servicio comercial. Recogemos lo mínimo para gestionar el acceso y los mundos, y nada más.</p>
+        <div class="acciones">
+          <a class="btn btn-primario" href="/support">Ir a la ayuda</a>
+          <a class="btn btn-fantasma" href="/">Volver a la guía</a>
+        </div>
+        <p class="nota">Textos internos del grupo, revisables por el dueño. No son asesoría jurídica.</p>
+      </div>
+    </section>
+
+    <section class="seccion" aria-labelledby="titulo-datos">
+      <div class="contenedor">
+        <p class="kicker">Qué recogemos</p>
+        <h2 id="titulo-datos">Datos que recogemos</h2>
+        <div class="rejilla-guias">
+          <article class="guia" aria-labelledby="p-wl">
+            <p class="guia-numero">Acceso</p>
+            <h3 id="p-wl">Formulario de acceso</h3>
+            <ul>
+              <li>Tu nick de Minecraft, un contacto (Discord, teléfono o correo) y el motivo que escribas.</li>
+              <li>La dirección IP desde la que envías la solicitud y la fecha de la petición.</li>
+              <li>Solo lo vemos los 1–2 moderadores del panel admin.</li>
+            </ul>
+          </article>
+          <article class="guia" aria-labelledby="p-auto">
+            <p class="guia-numero">Automáticos</p>
+            <h3 id="p-auto">Analítica y directos</h3>
+            <ul>
+              <li>Analítica anónima de visitas (Umami, sin cookies de terceros), <strong>solo si está configurada</strong> en el sitio.</li>
+              <li>Si participas en el chat del directo, tus mensajes públicos quedan guardados para la moderación.</li>
+              <li>No recogemos datos bancarios: los pagos pasan enteros en Stripe (ver abajo).</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="divisor">Finalidad y base</div>
+        <div class="rejilla-guias">
+          <article class="guia" aria-labelledby="p-fin">
+            <p class="guia-numero">Para qué</p>
+            <h3 id="p-fin">Finalidad</h3>
+            <ul>
+              <li>Decidir y gestionar tu acceso (aprobar, rechazar, aplicar rangos).</li>
+              <li>Avisarte por el estado de tu solicitud y por avisos de los mundos.</li>
+              <li>Moderar el chat y mantener la seguridad del grupo.</li>
+            </ul>
+          </article>
+          <article class="guia" aria-labelledby="p-donde">
+            <p class="guia-numero">Dónde viven</p>
+            <h3 id="p-donde">Almacenamiento</h3>
+            <ul>
+              <li>Solicitudes de acceso: base SQLite en el propio servidor (<code>/data</code>, volumen privado).</li>
+              <li>Conversaciones sobre IPs y accesos: mensajes privados de <a href="/#discord">Discord</a>, nunca en la página.</li>
+              <li>Donaciones: solo en Stripe; aquí no se guarda ningún dato de tarjetas.</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="divisor">Conservación y derechos</div>
+        <div class="rejilla-guias">
+          <article class="guia" aria-labelledby="p-tiempo">
+            <p class="guia-numero">Cuánto</p>
+            <h3 id="p-tiempo">Conservación</h3>
+            <ul>
+              <li>Guardamos las solicitudes mientras seas parte del grupo o mientras haga falta para administrar el acceso.</li>
+              <li>Sin plazos inventados: cuando dejas el grupo y lo pides, se borra.</li>
+            </ul>
+          </article>
+          <article class="guia" aria-labelledby="p-derechos">
+            <p class="guia-numero">Tus derechos</p>
+            <h3 id="p-derechos">Corrección y borrado</h3>
+            <ul>
+              <li>Puedes pedir ver, corregir o borrar tus datos en cualquier momento.</li>
+              <li>Escríbenos por <a href="/#discord">Discord</a> con tu nick y lo tramitamos.</li>
+              <li>Borrar tu solicitud pendiente equivale a retirarla: no podrás entrar sin volver a pedirla.</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="divisor">Pagos y analítica</div>
+        <div class="rejilla-guias">
+          <article class="guia" aria-labelledby="p-stripe">
+            <p class="guia-numero">Stripe</p>
+            <h3 id="p-stripe">Donaciones externas</h3>
+            <ul>
+              <li>El botón de donar abre el pago seguro de Stripe en pestaña nueva: la CLABE nunca se publica.</li>
+              <li>Esta página no ve ni guarda tu tarjeta ni tu cuenta: eso lo gestiona Stripe con su propia política.</li>
+            </ul>
+          </article>
+          <article class="guia" aria-labelledby="p-umami">
+            <p class="guia-numero">Umami</p>
+            <h3 id="p-umami">Analítica condicional</h3>
+            <ul>
+              <li>El seguimiento solo existe si el sitio tiene configuradas las variables de Umami; en local no hay tracking.</li>
+              <li>Cuando está activo, mide visitas de páginas públicas sin identificarte.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .portada{padding:56px 0 40px;border-bottom:1px solid var(--borde)}
+  .portada h1{
+    font-family:var(--font-display);
+    font-size:clamp(26px,4.4vw,42px);
+    line-height:1.15;letter-spacing:-.01em;
+    margin:0 0 16px;color:#fff;
+  }
+  .portada h1 .bloque-verde{color:var(--verde)}
+  .acciones{display:flex;flex-wrap:wrap;gap:16px;margin:0 0 16px}
+  .nota{font-size:14px;color:var(--texto-tenue);margin:0}
+</style>

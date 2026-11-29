@@ -1,0 +1,114 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import '../styles/guias.css';
+---
+<Base
+  title="Términos del servicio — Guía privada Minecraft"
+  description="Términos en español del servidor privado entre amigos: whitelist, conducta, moderación, disponibilidad y donaciones."
+>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <Header />
+  <main id="contenido">
+    <section class="portada" aria-labelledby="titulo-terminos">
+      <div class="contenedor">
+        <p class="kicker">Términos</p>
+        <h1 id="titulo-terminos">Las reglas <span class="bloque-verde">de la casa.</span></h1>
+        <p class="descripcion">Mundos privados entre amigos con whitelist. Al pedir acceso y jugar aquí aceptas estas reglas: son pocas y de sentido común.</p>
+        <div class="acciones">
+          <a class="btn btn-primario" href="/#whitelist">Pedir acceso</a>
+          <a class="btn btn-fantasma" href="/">Volver a la guía</a>
+        </div>
+        <p class="nota">Textos internos del grupo, revisables por el dueño. No son asesoría jurídica.</p>
+      </div>
+    </section>
+
+    <section class="seccion" aria-labelledby="titulo-elegibilidad">
+      <div class="contenedor">
+        <p class="kicker">Quién puede jugar</p>
+        <h2 id="titulo-elegibilidad">Elegibilidad y acceso</h2>
+        <div class="rejilla-guias">
+          <article class="guia" aria-labelledby="t-grupo">
+            <p class="guia-numero">Grupo privado</p>
+            <h3 id="t-grupo">Solo amigos, con whitelist</h3>
+            <ul>
+              <li>Estos mundos son una guía privada de amigos: <strong>no compartas fuera del grupo</strong> direcciones, IPs ni invitaciones.</li>
+              <li>Entrar exige el acceso: pídelo en <a href="/#whitelist">el formulario</a> con tu nick exacto y un contacto real.</li>
+              <li>La aprobación es manual y puede denegarse sin dar motivos.</li>
+            </ul>
+          </article>
+          <article class="guia" aria-labelledby="t-cuenta">
+            <p class="guia-numero">Tu cuenta</p>
+            <h3 id="t-cuenta">Tu nick, tu responsabilidad</h3>
+            <ul>
+              <li>Juega con la cuenta aprobada: si cambias de nick, avisa para actualizar el acceso.</li>
+              <li>No prestes tu acceso ni entres con cuentas de otras personas.</li>
+              <li>Necesitas tu propia copia legal de Minecraft (Java o Bedrock).</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="divisor">Conducta y moderación</div>
+        <div class="rejilla-guias">
+          <article class="guia" aria-labelledby="t-conducta">
+            <p class="guia-numero">Conducta</p>
+            <h3 id="t-conducta">Juega limpio</h3>
+            <ul>
+              <li>Sin trampas, hacks, exploits ni robo: los cofres bloqueados y los registros existen por algo.</li>
+              <li>Sin acoso, insultos ni contenido ofensivo en el juego, el chat o <a href="/#discord">Discord</a>.</li>
+              <li>Respeta las construcciones ajenas: los árboles se replantan solos, tus casas no se rompen.</li>
+            </ul>
+          </article>
+          <article class="guia" aria-labelledby="t-moderacion">
+            <p class="guia-numero">Moderación</p>
+            <h3 id="t-moderacion">Rangos y sanciones</h3>
+            <ul>
+              <li>Los permisos se gestionan en los mundos con rangos: si un comando no te funciona, un admin lo ajusta.</li>
+              <li>Ante conflictos, los moderadores pueden advertir, suspender o expulsar (con o sin quitar el acceso).</li>
+              <li>Las decisiones de moderación se comunican por privado; evita los juicios paralelos en el chat.</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="divisor">Servicio y donaciones</div>
+        <div class="rejilla-guias">
+          <article class="guia" aria-labelledby="t-disponibilidad">
+            <p class="guia-numero">Disponibilidad</p>
+            <h3 id="t-disponibilidad">Sin garantías de servicio</h3>
+            <ul>
+              <li>Mundos de amigos sin SLA: pueden caerse, reiniciarse o cambiar de versión sin aviso.</li>
+              <li>Los mundos pueden resetearse si hace falta; no prometemos conservar inventarios ni construcciones para siempre.</li>
+              <li>No afiliado a Mojang ni a Microsoft: Minecraft es marca de sus dueños.</li>
+            </ul>
+          </article>
+          <article class="guia" aria-labelledby="t-donaciones">
+            <p class="guia-numero">Donaciones</p>
+            <h3 id="t-donaciones">Apoyo voluntario</h3>
+            <ul>
+              <li>Las donaciones vía Stripe son voluntarias y no compran ventajas, rangos ni acceso.</li>
+              <li>No reembolsables, salvo error de cobro (cantidad duplicada o cargo no reconocido).</li>
+              <li>Para SPEI u OXXO directos, pide los datos por mensaje privado en Discord.</li>
+            </ul>
+          </article>
+        </div>
+
+        <p class="aviso">¿Duda sobre estas reglas? Pregunta en <a href="/#discord">Discord</a> antes de hacer algo que pueda costarte el acceso.</p>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .portada{padding:56px 0 40px;border-bottom:1px solid var(--borde)}
+  .portada h1{
+    font-family:var(--font-display);
+    font-size:clamp(26px,4.4vw,42px);
+    line-height:1.15;letter-spacing:-.01em;
+    margin:0 0 16px;color:#fff;
+  }
+  .portada h1 .bloque-verde{color:var(--verde)}
+  .acciones{display:flex;flex-wrap:wrap;gap:16px;margin:0 0 16px}
+  .nota{font-size:14px;color:var(--texto-tenue);margin:0}
+</style>
