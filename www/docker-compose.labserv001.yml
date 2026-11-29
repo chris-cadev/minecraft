@@ -1,12 +1,27 @@
-# labserv001: pines de imagen + exposición pública + secretos del host.
+name: net_chrislabs_mc
+# labserv001: pines de imagen + túnel Cloudflare + secretos del host.
 # Uso: docker compose -f docker-compose.yml -f docker-compose.labserv001.yml up -d
 # Requiere en el entorno: SERVERS_JSON, ADMIN_USER, ADMIN_PASSWORD_HASH,
-# APPLIER_TOKEN (y opcional UMAMI_HOST_URL, UMAMI_WEBSITE_ID, WWW_TAG).
+# APPLIER_TOKEN (y opcional UMAMI_HOST_URL, UMAMI_WEBSITE_ID, WWW_TAG,
+# DISCORD_INVITE_URL para el atajo /discord, STRIPE_DONATE_URL,
+# DONACIONES_META y DONACIONES_MES para el botón de donar).
+# El ingress público es solo por el túnel (www_cloudflare); www no publica
+# puertos host aquí (ports reseteado del base). Credenciales del túnel en
+# www/.cloudflare/ (bind compartido, gitignored, solo host).
 services:
   www:
     image: registry:5000/mc-www:${WWW_TAG:-latest}
-    ports:
-      - "8080:4321"
+    ports: !reset []
+    expose:
+      - "4321"
+    networks:
+      - mcweb
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:4321/').then(r=>{process.exit(r.ok?0:1)}).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   admin:
     image: registry:5000/mc-admin:${WWW_TAG:-latest}
@@ -18,3 +33,24 @@ services:
     volumes:
       # Passwords RCON del host (0600). Nunca hornear en la imagen.
       - /home/chris/services/minecraft/.applier/rcon.env:/app/rcon.env:ro
+
+  # Efímero: solo para provisionar el túnel (login/create/route dns).
+  # Uso: docker compose -f docker-compose.yml -f docker-compose.labserv001.yml run --rm cloudflare tunnel <args>
+  cloudflare:
+    image: cloudflare/cloudflared:2026.10.7
+    volumes:
+      - ./.cloudflare:/home/nonroot/.cloudflared
+
+  # Persistente: conecta el túnel y enruta <HOSTNAME> -> http://www:4321.
+  # WWW_TUNNEL por defecto mc_www (debe coincidir con `tunnel create`).
+  www_cloudflare:
+    image: cloudflare/cloudflared:2026.10.7
+    command: tunnel run ${WWW_TUNNEL:-mc_www}
+    volumes:
+      - ./.cloudflare:/home/nonroot/.cloudflared
+    restart: unless-stopped
+    networks:
+      - mcweb
+
+networks:
+  mcweb:

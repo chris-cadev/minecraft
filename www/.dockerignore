@@ -4,3 +4,5 @@ dist
 .git
 test
 scripts
+# Cloudflare tunnel credentials (host-only bind, never bake into images)
+.cloudflare

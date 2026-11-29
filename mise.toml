@@ -180,3 +180,7 @@ run = 'REG="${WWW_REGISTRY:-registry:5000}"; TAG="${WWW_TAG:-latest}"; for i in 
 [tasks."www:config"]
 description = "Render the www compose stack (both files) to verify env wiring without starting anything"
 run = 'docker compose --project-directory www -f www/docker-compose.yml -f www/docker-compose.labserv001.yml config'
+
+[tasks."www:deploy"]
+description = "Deploy www + Cloudflare tunnel (pull + up www www_cloudflare, no build; run on labserv001 with www/.cloudflare/ prepared)"
+run = 'test -d www/.cloudflare || { echo "error: falta www/.cloudflare/ (credenciales del túnel, ver www/README.md provisioning)"; exit 1; }; docker compose --project-directory www -f www/docker-compose.yml -f www/docker-compose.labserv001.yml pull www www_cloudflare && docker compose --project-directory www -f www/docker-compose.yml -f www/docker-compose.labserv001.yml up -d --force-recreate www www_cloudflare'

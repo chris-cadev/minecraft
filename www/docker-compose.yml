@@ -1,3 +1,4 @@
+name: net_chrislabs_mc
 # Desarrollo local y forma canónica: 3 servicios, volumen compartido.
 # Sin secretos aquí: todo secreto entra por entorno (ver .env / labserv001).
 # Puertos publicados solo en loopback; la exposición pública va en

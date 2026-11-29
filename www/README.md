@@ -146,25 +146,59 @@ Variables en `.env` (ver `.env.example` en la raíz del repo):
 Servicios e imágenes (`WWW_REGISTRY` por defecto `registry:5000`,
 `WWW_TAG` por defecto `latest`, ver `.env.example` en la raíz):
 
-| Servicio | Imagen | Puertos labserv001 | Notas |
+| Servicio | Imagen | labserv001 | Notas |
 |---|---|---|---|
-| `www` | `registry:5000/mc-www` | `8080:4321` (público) | `PUBLIC_ONLY=1`, `UMAMI_*` |
+| `www` | `registry:5000/mc-www` | sin puertos host (`expose: 4321` en red `mcweb`) | `PUBLIC_ONLY=1`, `UMAMI_*`; ingress solo por el túnel |
 | `admin` | `registry:5000/mc-admin` | `127.0.0.1:8081:4321` (interno) | Basic Auth, `APPLIER_URL=http://applier:18080` |
 | `applier` | `registry:5000/mc-applier` | sin publicar | `RCON_HOST=host.docker.internal`, `rcon.env` montado `:ro` |
+| `cloudflare` | `cloudflare/cloudflared:2026.10.7` | efímero (`run --rm`) | provisioning: `login` / `create` / `route dns`; bind `./.cloudflare:/home/nonroot/.cloudflared` |
+| `www_cloudflare` | `cloudflare/cloudflared:2026.10.7` | persistente (`tunnel run ${WWW_TUNNEL:-mc_www}`, red `mcweb`) | ingress `<HOSTNAME> -> http://www:4321`; mismo bind que `cloudflare` |
 
 ```sh
 mise run www:build   # docker compose build (3 imágenes, sin secretos horneados)
 mise run www:push     # docker push x3 (requiere docker login registry:5000)
 mise run www:config   # renderiza el stack (ambos compose) sin arrancar nada
+mise run www:deploy   # pull + up -d www www_cloudflare (en labserv001, con www/.cloudflare/ preparado)
 ```
 
-En labserv001 (`www/`): `docker compose -f docker-compose.yml
--f docker-compose.labserv001.yml up -d` con `SERVERS_JSON`,
-`ADMIN_USER`, `ADMIN_PASSWORD_HASH` y `APPLIER_TOKEN` en el entorno. El
-volumen `whitelist-data` (`/data`) sobrevive a restarts y redeploys.
+En labserv001: `mise run www:deploy` (equivale a `docker compose
+--project-directory www -f www/docker-compose.yml
+-f www/docker-compose.labserv001.yml up -d www www_cloudflare`) con
+`SERVERS_JSON`, `ADMIN_USER`, `ADMIN_PASSWORD_HASH` y `APPLIER_TOKEN` en
+el entorno. El volumen `whitelist-data` (`/data`) sobrevive a restarts y
+redeploys.
 El registry es plain-HTTP: el daemon de docker (build + labserv001)
 necesita `insecure-registries: ["registry:5000"]` y `docker login
 registry:5000` antes del primer push/pull.
+
+### Túnel Cloudflare (una vez, en labserv001)
+
+El servicio `cloudflare` es efímero (sin `command` ni `restart`); el
+persistente es `www_cloudflare`. Ambos comparten el mismo bind
+`./.cloudflare:/home/nonroot/.cloudflared` (dir `0700`, ficheros `0600`,
+gitignored, nunca en la imagen). `WWW_TUNNEL` por defecto `mc_www`
+(debe coincidir con el nombre del `tunnel create`); `<HOSTNAME>` es el
+dominio público final (pendiente Q1 del change `add-www-cloudflare-labserv001`).
+
+```sh
+docker compose --project-directory www -f www/docker-compose.yml -f www/docker-compose.labserv001.yml run --rm cloudflare tunnel login
+docker compose --project-directory www -f www/docker-compose.yml -f www/docker-compose.labserv001.yml run --rm cloudflare tunnel create mc_www
+docker compose --project-directory www -f www/docker-compose.yml -f www/docker-compose.labserv001.yml run --rm cloudflare tunnel route dns mc_www '<HOSTNAME>'
+```
+
+Asegurar `www/.cloudflare/config.yml` en labserv001:
+
+```yaml
+tunnel: <TUNEL>
+credentials-file: /home/nonroot/.cloudflared/<TUNNEL_ID>.json
+ingress:
+  - hostname: <HOSTNAME>
+    service: http://www:4321
+  - service: http_status:404
+```
+
+Luego `mise run www:deploy`; el edge de Cloudflare sirve `https://<HOSTNAME>`
+vía el túnel y ningún puerto host queda publicado para `www`.
 
 ## Whitelist y SQLite
 

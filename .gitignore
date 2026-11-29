@@ -11,3 +11,5 @@ server/scripts/__pycache__/
 www/node_modules/
 www/dist/
 www/.astro/
+# Cloudflare tunnel credentials (host-only, never commit nor bake)
+www/.cloudflare/
