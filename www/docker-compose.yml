@@ -11,9 +11,15 @@ services:
     environment:
       DB_PATH: /data/whitelist.db
       SERVERS_JSON: ${SERVERS_JSON:-[]}
+      TWITCH_CHANNEL: ${TWITCH_CHANNEL:-}
+      OVERLAY_TOKEN: ${OVERLAY_TOKEN:-}
       PUBLIC_ONLY: "1"
       UMAMI_HOST_URL: ${UMAMI_HOST_URL:-}
       UMAMI_WEBSITE_ID: ${UMAMI_WEBSITE_ID:-}
+      DISCORD_INVITE_URL: ${DISCORD_INVITE_URL:-}
+      STRIPE_DONATE_URL: ${STRIPE_DONATE_URL:-}
+      DONACIONES_META: ${DONACIONES_META:-}
+      DONACIONES_MES: ${DONACIONES_MES:-}
     volumes:
       - whitelist-data:/data
     restart: unless-stopped
@@ -26,6 +32,7 @@ services:
     environment:
       DB_PATH: /data/whitelist.db
       SERVERS_JSON: ${SERVERS_JSON:-[]}
+      TWITCH_CHANNEL: ${TWITCH_CHANNEL:-}
       ADMIN_USER: ${ADMIN_USER:-}
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
       APPLIER_URL: http://applier:18080
