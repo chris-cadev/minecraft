@@ -28,32 +28,36 @@ if (canal) {
   <a class="saltar" href="#contenido">Saltar al contenido</a>
   <Header />
   <main id="contenido">
-    <section class="portada" aria-labelledby="titulo-directo">
-      <div class="contenedor">
-        <p class="kicker">Directo en Twitch</p>
-        <h1 id="titulo-directo">Nos vemos <span class="bloque-verde">en directo.</span></h1>
-        <p class="descripcion">Estrenos y partidas en vivo, con chat. Si ahora mismo no hay nadie transmitiendo, el reproductor lo dice solo.</p>
-        <div class="acciones">
+    <section class="directo-barra-seccion" aria-labelledby="titulo-directo">
+      <div class="contenedor directo-barra">
+        <div class="directo-barra-texto">
+          <p class="kicker">Directo en Twitch</p>
+          <h1 id="titulo-directo">Nos vemos <span class="bloque-verde">en directo.</span></h1>
+          <p class="descripcion descripcion-compacta">Estrenos y partidas en vivo, con chat en español. Si no hay nadie en vivo, el reproductor te lo dice y puedes seguir el canal.</p>
+        </div>
+        <div class="acciones directo-barra-acciones">
           {canal && <a class="btn btn-primario" href={twitchUrl(canal)} target="_blank" rel="noopener">Abrir en Twitch</a>}
           <a class="btn btn-fantasma" href="/">Volver a la guía</a>
         </div>
       </div>
     </section>
 
-    <section class="seccion" aria-label="Reproductor del directo">
-      <div class="contenedor">
-        {canal ? (
+    <section class="seccion seccion-directo" aria-label="Reproductor del directo">
+      {canal ? (
+        <div class="directo-escenario">
           <StreamEmbed canal={canal} parent={parent} />
-        ) : (
+        </div>
+      ) : (
+        <div class="contenedor">
           <div class="offline-tarjeta">
             <p class="offline-nombre">Ahora mismo no hay directo</p>
-            <p class="offline-detalle">Cuando estemos en vivo aparece aquí mismo, sin que tengas que hacer nada. Mientras tanto tienes la guía completa para entrar al servidor.</p>
+            <p class="offline-detalle">Cuando prendamos, aparece aquí solo. Mientras tanto, quédate con la banda y avanza con la guía para entrar a los mundos. <a href="/#discord">Pregunta en Discord</a> si te atoras.</p>
             <p class="offline-acciones">
               <a class="btn btn-primario" href="/">Volver a la guía</a>
             </p>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </section>
     {canal && <DestacadosChat mensajes={destacados} />}
   </main>
@@ -61,6 +65,16 @@ if (canal) {
 </Base>
 
 <style>
+  .directo-barra-seccion{padding:24px 0 8px;border-bottom:1px solid var(--borde)}
+  .directo-barra{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px}
+  .directo-barra-texto{min-width:0}
+  .directo-barra-texto .kicker{margin:0 0 4px}
+  .directo-barra-texto h1{font-family:var(--font-display);font-size:clamp(20px,3vw,28px);line-height:1.25;margin:0;color:#fff}
+  .directo-barra-texto h1 .bloque-verde{color:var(--verde)}
+  .descripcion-compacta{margin:8px 0 0;font-size:15px}
+  .directo-barra-acciones{display:flex;flex-wrap:wrap;gap:12px;margin:0}
+  .seccion-directo{padding-top:24px}
+  .directo-escenario{max-width:1600px;margin:0 auto;padding:0 24px}
   .offline-tarjeta{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio);padding:24px;display:grid;gap:8px;max-width:640px}
   .offline-nombre{margin:0;font-weight:800;font-size:17px}
   .offline-detalle{margin:0;color:var(--texto-suave);font-size:15px}
