@@ -1,0 +1,41 @@
+---
+/**
+ * Entrada al directo en el landing: tarjeta con botón a /directo.
+ * Solo se renderiza cuando hay canal configurado (el padre decide).
+ */
+interface Props {
+  canal: string;
+}
+
+const { canal } = Astro.props;
+const directoUrl = `https://www.twitch.tv/${canal}`;
+---
+<section class="seccion" id="directo" aria-labelledby="titulo-directo">
+  <div class="contenedor">
+    <div class="directo-marco">
+      <div>
+        <p class="kicker">Directo en Twitch</p>
+        <h2 id="titulo-directo">Nos vemos en directo</h2>
+        <p class="descripcion" style="margin-bottom:16px">Cuando estamos en vivo jugamos aquí mismo, con chat. Si ahora mismo no hay nadie transmitiendo, el reproductor lo dice y puedes seguir el canal para que te avise.</p>
+      </div>
+      <div class="directo-tarjeta">
+        <p class="directo-nombre">Estrenos y partidas en vivo</p>
+        <p class="directo-detalle">En español · Con chat · Sin cuenta para mirar</p>
+        <p class="directo-acciones">
+          <a class="btn btn-primario" href="/directo">Ver el directo</a>
+          <a class="btn btn-fantasma" href={directoUrl} target="_blank" rel="noopener">Seguir en Twitch</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .directo-marco{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio);padding:24px;display:grid;gap:24px}
+  @media(min-width:960px){.directo-marco{grid-template-columns:1.1fr .9fr;align-items:center}}
+  .directo-marco .descripcion{margin-bottom:16px}
+  .directo-tarjeta{background:#141b14;border:1px solid var(--borde-claro);border-radius:var(--radio);padding:24px;display:grid;gap:8px}
+  .directo-nombre{margin:0;font-weight:800;font-size:17px}
+  .directo-detalle{margin:0;color:var(--texto-suave);font-size:14px}
+  .directo-acciones{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:12px}
+</style>

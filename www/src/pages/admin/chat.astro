@@ -1,0 +1,173 @@
+---
+import AdminBase from '../../layouts/AdminBase.astro';
+import { listChatMessages, listCuratedFeed, type ChatMessage } from '../../lib/db';
+import { ensureChatIngest } from '../../lib/twitch-chat.ts';
+
+// La ingesta vive en este proceso: al abrir el panel se asegura la conexión.
+ensureChatIngest();
+
+const pendientes = listChatMessages('pending', 200);
+const curados = listCuratedFeed(200).reverse();
+const ocultos = listChatMessages('hidden', 200);
+
+function fechaCorta(iso: string): string {
+  return iso.slice(0, 16).replace('T', ' ');
+}
+
+function pildora(status: string): string {
+  if (status === 'approved') return '<span class="pildora aprobada">Aprobado</span>';
+  if (status === 'featured') return '<span class="pildora destacada">Destacado</span>';
+  if (status === 'hidden') return '<span class="pildora oculta">Oculto</span>';
+  return '<span class="pildora pendiente">Pendiente</span>';
+}
+---
+<AdminBase
+  title="Admin — Moderar chat del directo · Guía privada"
+  description="Panel interno para curar el chat del directo: aprobar, destacar u ocultar mensajes."
+>
+  <a class="saltar" href="#tabla-chat">Saltar a la tabla</a>
+  <header class="cabecera">
+    <div class="contenedor cabecera-interior">
+      <a class="marca" href="/" aria-label="Volver al sitio">
+        <span class="marca-bloque" aria-hidden="true"><span></span><span></span></span>
+        <span><strong>Guía privada · Admin</strong><small>Chat del directo · Solo lo curado se muestra</small></span>
+      </a>
+      <nav class="nav" aria-label="Navegación admin">
+        <a href="/admin/">Whitelist</a>
+        <a href="/admin/chat">Chat</a>
+        <a href="/">← Ver sitio</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="admin-bar">
+    <p class="admin-kicker">Back-office · Uso interno · No compartir</p>
+    <h1>Chat del directo</h1>
+    <p class="admin-intro">
+      Lo que apruebes o destaques aparece en la página del directo y en el overlay de OBS. Lo oculto no se muestra en ningún lado. {pendientes.length} pendientes hoy.
+    </p>
+
+    <h2 id="tabla-chat">Pendientes</h2>
+    <div class="tabla-marco">
+      <div class="tabla-scroll">
+        <table>
+          <caption>{pendientes.length} pendientes de curación</caption>
+          <thead>
+            <tr>
+              <th scope="col">Hora</th>
+              <th scope="col">Usuario</th>
+              <th scope="col">Mensaje</th>
+              <th scope="col">Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pendientes.length === 0 && (
+              <tr><td colspan="4"><span class="tenue">Sin mensajes pendientes. Cuando el chat hable aparecerán aquí.</span></td></tr>
+            )}
+            {pendientes.map((m: ChatMessage) => (
+              <tr>
+                <td><span class="tenue">{fechaCorta(m.created_at)}</span></td>
+                <td><strong>{m.sender}</strong></td>
+                <td>{m.text}</td>
+                <td>
+                  <form method="post" action="/api/admin/chat">
+                    <input type="hidden" name="id" value={String(m.id)} />
+                    <div class="acciones-tabla">
+                      <button class="aprobar" type="submit" name="accion" value="approved">Aprobar</button>
+                      <button type="submit" name="accion" value="featured">Destacar</button>
+                      <button type="submit" name="accion" value="hidden">Ocultar</button>
+                    </div>
+                  </form>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {curados.length > 0 && (
+      <>
+        <h2>En página y overlay</h2>
+        <div class="tabla-marco">
+          <div class="tabla-scroll">
+            <table>
+              <caption>{curados.length} visibles (aprobados + destacados)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Hora</th>
+                  <th scope="col">Usuario</th>
+                  <th scope="col">Mensaje</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">Acción</th>
+                </tr>
+              </thead>
+              <tbody>
+                {curados.map((m: ChatMessage) => (
+                  <tr>
+                    <td><span class="tenue">{fechaCorta(m.created_at)}</span></td>
+                    <td><strong>{m.sender}</strong></td>
+                    <td>{m.text}</td>
+                    <td><Fragment set:html={pildora(m.status)} /></td>
+                    <td>
+                      <form method="post" action="/api/admin/chat">
+                        <input type="hidden" name="id" value={String(m.id)} />
+                        <div class="acciones-tabla">
+                          {m.status === 'approved' ? (
+                            <button type="submit" name="accion" value="featured">Destacar</button>
+                          ) : (
+                            <button type="submit" name="accion" value="approved">Quitar destaque</button>
+                          )}
+                          <button type="submit" name="accion" value="hidden">Ocultar</button>
+                        </div>
+                      </form>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </>
+    )}
+
+    {ocultos.length > 0 && (
+      <>
+        <h2>Ocultos</h2>
+        <div class="tabla-marco">
+          <div class="tabla-scroll">
+            <table>
+              <caption>{ocultos.length} ocultos (no se muestran)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Hora</th>
+                  <th scope="col">Usuario</th>
+                  <th scope="col">Mensaje</th>
+                  <th scope="col">Acción</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ocultos.map((m: ChatMessage) => (
+                  <tr>
+                    <td><span class="tenue">{fechaCorta(m.created_at)}</span></td>
+                    <td><strong>{m.sender}</strong></td>
+                    <td>{m.text}</td>
+                    <td>
+                      <form method="post" action="/api/admin/chat">
+                        <input type="hidden" name="id" value={String(m.id)} />
+                        <div class="acciones-tabla">
+                          <button type="submit" name="accion" value="pending">Recuperar</button>
+                        </div>
+                      </form>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </>
+    )}
+    <p class="pie-admin">Flujo real: el chat se guarda solo; tú eliges qué sale a la página y al overlay. Ante insultos o spam, Ocultar sin dudar: no deja rastro público.</p>
+  </main>
+</AdminBase>

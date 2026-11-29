@@ -59,6 +59,8 @@ td .tenue{color:#6b6a64}
 .pildora.pendiente{background:#fdf3d7;border-color:#d9b23c;color:#6b4d0a}
 .pildora.aprobada{background:#e1f0d4;border-color:#5a8f2e;color:#2a5013}
 .pildora.rechazada{background:#f9ddd8;border-color:#b94a38;color:#7a2418}
+.pildora.destacada{background:#dce8fb;border-color:#3c6fd9;color:#1c3f8f}
+.pildora.oculta{background:#eceae2;border-color:#a8a49a;color:#5a5952}
 .acciones-tabla{display:flex;gap:8px}
 .acciones-tabla button{font-family:inherit;font-size:13px;font-weight:700;padding:8px 12px;border-radius:6px;border:1px solid #c9c6b8;color:#1d1d1b;background:#fff;min-height:36px;cursor:pointer}
 .acciones-tabla button.aprobar{background:#1d1d1b;color:#fff;border-color:#1d1d1b}

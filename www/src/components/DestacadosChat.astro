@@ -1,0 +1,39 @@
+---
+/**
+ * Destacados del chat curados por moderación para la página del directo.
+ * Solo recibe mensajes ya curados (approved/featured); nunca pending/hidden.
+ * Sin mensajes muestra el estado vacío en español.
+ */
+import type { ChatMessage } from '../lib/db';
+
+interface Props {
+  mensajes: ChatMessage[];
+}
+
+const { mensajes } = Astro.props;
+---
+<section class="seccion" aria-labelledby="titulo-destacados">
+  <div class="contenedor">
+    <p class="kicker">Lo mejor del chat</p>
+    <h2 id="titulo-destacados">Destacados por moderación</h2>
+    {mensajes.length === 0 ? (
+      <p class="descripcion">Todavía no hay mensajes destacados. Cuando moderación marque alguno aparecerá aquí.</p>
+    ) : (
+      <ul class="destacados-lista">
+        {mensajes.map((m) => (
+          <li class="destacado">
+            <p class="destacado-autor">{m.sender}</p>
+            <p class="destacado-texto">{m.text}</p>
+          </li>
+        ))}
+      </ul>
+    )}
+  </div>
+</section>
+
+<style>
+  .destacados-lista{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:12px}
+  .destacado{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio);padding:16px 20px}
+  .destacado-autor{margin:0 0 4px;font-weight:800;font-size:15px;color:var(--verde-suave)}
+  .destacado-texto{margin:0;color:var(--texto);font-size:16px}
+</style>

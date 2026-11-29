@@ -98,8 +98,50 @@ Variables en `.env` (ver `.env.example` en la raíz del repo):
   `/script.js` y normaliza una posible barra final. Website ID = UUID del
   sitio en el panel de Umami. Sin ambas vars → sin tag (dev local sin
   tracking por defecto). En labserv001 van en el env del compose.
+- `DISCORD_INVITE_URL` — invitación de Discord a la que redirige el atajo
+  `/discord` (la portada enlaza a `/discord`). Vacía → `/discord`
+  responde 503 en español.
+- `TWITCH_CHANNEL` — canal de Twitch del directo (runtime, como
+  `SERVERS_JSON`; el compose lo pasa al contenedor `www`). Vacío o
+  inválido → sin sección de directo en el landing y `/directo` muestra
+  el estado offline en español (página 200, sin iframes). Con canal →
+  sección con botón en el landing y `/directo` con reproductor + chat.
+  Sin fechas quemadas: la página nunca promete día ni hora, solo
+  en vivo / fuera de línea.
 
-## Despliegue (3 servicios)
+## Chat del directo y curación
+
+- Ingesta: con `TWITCH_CHANNEL` configurado, cada proceso (`www` y
+  `admin`) abre una conexión IRC anónima de solo lectura y guarda cada
+  mensaje en la tabla `chat_messages` (`sender, text, status, created_at`,
+  índice por fecha) como `pending`. Sin canal no se abre ninguna conexión;
+  si Twitch corta, reintenta con backoff. No se envía nada al chat.
+- Estados: `pending` (recién llegado, invisible) → `approved` (sale en la
+  página y el overlay) / `featured` (igual + destaque) / `hidden` (no se
+  muestra en ningún lado). Cualquier estado puede pasar a otro desde el
+  panel; la misma decisión dos veces no cambia nada.
+- Panel: `/admin/chat` (mismo Basic Auth que la whitelist; en el servicio
+  público `www` responde 404 por `PUBLIC_ONLY=1`). Tablas de pendientes,
+  visibles y ocultos con botones Aprobar / Destacar / Ocultar / Recuperar.
+- Feed público: `/directo` muestra la sección «Destacados por moderación»
+  solo con `approved|featured` en orden cronológico (escapados); sin
+  curados muestra el estado vacío en español. `pending|hidden` nunca
+  salen del servidor.
+
+## Overlay del chat para OBS
+
+- URL de browser source: `https://<HOST>/overlay/chat?token=<OVERLAY_TOKEN>`
+  (tal cual, con el token en la query; verificado en navegador limpio).
+  Sin `OVERLAY_TOKEN`, con token ausente o con token erróneo todo
+  responde 404 sin pistas. Solo muestra `approved|featured`, fondo
+  transparente, se actualiza solo cada ~4 s sin recargar y recorta a los
+  últimos 30 en pantalla (no quema texto en el stream).
+- Rotación: genera uno nuevo (`openssl rand -hex 32`), actualízalo en el
+  env del compose (`www` y redeploy) y en la fuente del navegador de OBS.
+  El contenido expuesto ya es público (los destacados de la página), el
+  token solo evita scraping trivial — aun así no lo pegues en el chat.
+
+## Despliegue (3 servicios + túnel Cloudflare)
 
 Servicios e imágenes (`WWW_REGISTRY` por defecto `registry:5000`,
 `WWW_TAG` por defecto `latest`, ver `.env.example` en la raíz):

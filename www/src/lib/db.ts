@@ -6,6 +6,16 @@ import path from 'node:path';
 
 export type Estado = 'pending' | 'approved' | 'rejected';
 
+export type ChatEstado = 'pending' | 'approved' | 'featured' | 'hidden';
+
+export interface ChatMessage {
+  id: number;
+  sender: string;
+  text: string;
+  status: ChatEstado;
+  created_at: string;
+}
+
 export interface Solicitud {
   id: number;
   nick: string;
@@ -73,6 +83,14 @@ export function getDb(ruta?: string): DatabaseSync {
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
     CREATE INDEX IF NOT EXISTS idx_requests_status ON requests(status, id);
+    CREATE TABLE IF NOT EXISTS chat_messages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      sender TEXT NOT NULL,
+      text TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_chat_status ON chat_messages(status, id);
   `);
   // Migración ligera: columnas de apply (el panel aprueba y aplica).
   const cols = new Set(
@@ -191,4 +209,54 @@ export function reopenRequest(id: number, ruta?: string): Solicitud | undefined 
        RETURNING *`,
     )
     .get(id) as Solicitud | undefined;
+}
+
+/** Guarda un mensaje del chat del directo como pendiente de curación. */
+export function saveChatMessage(sender: string, text: string, ruta?: string): ChatMessage | undefined {
+  const de = sender.trim().slice(0, 64);
+  const msg = text.trim().slice(0, 500);
+  if (!de || !msg) return undefined;
+  const d = getDb(ruta);
+  return d
+    .prepare(
+      `INSERT INTO chat_messages (sender, text, status)
+       VALUES (?, ?, 'pending')
+       RETURNING *`,
+    )
+    .get(de, msg) as ChatMessage;
+}
+
+/** Últimos mensajes del chat con un estado, del más reciente al más antiguo. */
+export function listChatMessages(status: ChatEstado, limit = 100, ruta?: string): ChatMessage[] {
+  const d = getDb(ruta);
+  return d
+    .prepare('SELECT * FROM chat_messages WHERE status = ? ORDER BY id DESC LIMIT ?')
+    .all(status, Math.max(1, Math.min(500, limit))) as ChatMessage[];
+}
+
+/** Feed público: aprobados + destacados en orden cronológico (nunca pending/hidden). */
+export function listCuratedFeed(limit = 50, ruta?: string): ChatMessage[] {
+  const d = getDb(ruta);
+  return d
+    .prepare(
+      `SELECT * FROM chat_messages
+       WHERE status IN ('approved', 'featured')
+       ORDER BY id ASC LIMIT ?`,
+    )
+    .all(Math.max(1, Math.min(200, limit))) as ChatMessage[];
+}
+
+/** Curación de un mensaje: cualquier estado puede pasar a otro (salvo el mismo). */
+export function curateChatMessage(
+  id: number,
+  status: ChatEstado,
+  ruta?: string,
+): ChatMessage | undefined {
+  const d = getDb(ruta);
+  return d
+    .prepare(
+      `UPDATE chat_messages SET status = ? WHERE id = ? AND status != ?
+       RETURNING *`,
+    )
+    .get(status, id, status) as ChatMessage | undefined;
 }

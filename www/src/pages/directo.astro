@@ -1,0 +1,68 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import StreamEmbed from '../components/StreamEmbed.astro';
+import DestacadosChat from '../components/DestacadosChat.astro';
+import { loadCanal, twitchUrl } from '../lib/stream';
+import { listCuratedFeed, type ChatMessage } from '../lib/db';
+import { ensureChatIngest } from '../lib/twitch-chat.ts';
+import { TWITCH_CHANNEL } from 'astro:env/server';
+import '../styles/guias.css';
+
+// Canal por request. Vacío → página 200 con estado offline (empty state),
+// sin iframes ni menciones a Twitch salvo el enlace para seguir el canal.
+const canal = loadCanal(TWITCH_CHANNEL);
+const parent = Astro.url.hostname;
+// La ingesta vive en este proceso: la página del directo la asegura.
+let destacados: ChatMessage[] = [];
+if (canal) {
+  ensureChatIngest();
+  destacados = listCuratedFeed(50);
+}
+---
+<Base
+  title="Directo en Twitch — Guía privada Minecraft"
+  description="Nuestro directo en Twitch en español: reproductor y chat. Si no hay nadie en vivo, sigue el canal para que te avise."
+>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <Header />
+  <main id="contenido">
+    <section class="portada" aria-labelledby="titulo-directo">
+      <div class="contenedor">
+        <p class="kicker">Directo en Twitch</p>
+        <h1 id="titulo-directo">Nos vemos <span class="bloque-verde">en directo.</span></h1>
+        <p class="descripcion">Estrenos y partidas en vivo, con chat. Si ahora mismo no hay nadie transmitiendo, el reproductor lo dice solo.</p>
+        <div class="acciones">
+          {canal && <a class="btn btn-primario" href={twitchUrl(canal)} target="_blank" rel="noopener">Abrir en Twitch</a>}
+          <a class="btn btn-fantasma" href="/">Volver a la guía</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion" aria-label="Reproductor del directo">
+      <div class="contenedor">
+        {canal ? (
+          <StreamEmbed canal={canal} parent={parent} />
+        ) : (
+          <div class="offline-tarjeta">
+            <p class="offline-nombre">Ahora mismo no hay directo</p>
+            <p class="offline-detalle">Cuando estemos en vivo aparece aquí mismo, sin que tengas que hacer nada. Mientras tanto tienes la guía completa para entrar al servidor.</p>
+            <p class="offline-acciones">
+              <a class="btn btn-primario" href="/">Volver a la guía</a>
+            </p>
+          </div>
+        )}
+      </div>
+    </section>
+    {canal && <DestacadosChat mensajes={destacados} />}
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .offline-tarjeta{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio);padding:24px;display:grid;gap:8px;max-width:640px}
+  .offline-nombre{margin:0;font-weight:800;font-size:17px}
+  .offline-detalle{margin:0;color:var(--texto-suave);font-size:15px}
+  .offline-acciones{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:12px}
+</style>

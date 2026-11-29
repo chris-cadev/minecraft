@@ -1,0 +1,83 @@
+---
+/**
+ * Overlay del chat curado para OBS (browser source).
+ * Sin chrome del sitio, fondo transparente, sin tracking: solo mensajes.
+ * Token en query (?token=...); sin token válido → 404 sin pistas.
+ * Se actualiza por polling del JSON, sin recarga.
+ */
+import { listCuratedFeed, type ChatMessage } from '../../lib/db';
+import { ensureChatIngest } from '../../lib/twitch-chat.ts';
+import { overlayTokenOk } from '../../lib/overlay';
+
+const token = Astro.url.searchParams.get('token');
+if (!overlayTokenOk(token)) {
+  return new Response('No encontrado.', { status: 404 });
+}
+ensureChatIngest();
+const iniciales = listCuratedFeed(50);
+const ultimoId = iniciales.length > 0 ? iniciales[iniciales.length - 1].id : 0;
+const feedUrl = `/api/overlay/feed?token=${encodeURIComponent(token ?? '')}`;
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chat en vivo — overlay</title>
+  </head>
+  <body>
+    <ul class="overlay-lista" data-overlay data-feed-url={feedUrl} data-ultimo={String(ultimoId)} aria-label="Chat destacado">
+      {iniciales.map((m: ChatMessage) => (
+        <li class={`overlay-msg${m.status === 'featured' ? ' destacado' : ''}`} data-id={String(m.id)}>
+          <span class="overlay-autor">{m.sender}</span>
+          <span class="overlay-texto">{m.text}</span>
+        </li>
+      ))}
+    </ul>
+    <style>
+      html{background:transparent}
+      body{margin:0;background:transparent;color:#fff;font-family:var(--font-body);font-size:18px;line-height:1.4}
+      .overlay-lista{margin:0;padding:12px;list-style:none;display:grid;gap:8px}
+      .overlay-msg{background:rgba(10,14,10,.78);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:8px 12px;overflow-wrap:anywhere}
+      .overlay-msg.destacado{border-color:var(--ambar)}
+      .overlay-autor{font-weight:800;color:var(--verde-suave);margin-right:8px}
+    </style>
+    <script>
+      // Polling simple (robusto en el browser source de OBS): cada 4 s pide
+      // solo lo nuevo (after=último id) y lo añade con textContent (sin HTML).
+      const lista = document.querySelector('[data-overlay]');
+      const urlBase = lista?.getAttribute('data-feed-url') ?? '';
+      let ultimo = Number(lista?.getAttribute('data-ultimo') ?? '0');
+      const pintar = (id, autor, texto, destacado) => {
+        const li = document.createElement('li');
+        li.className = 'overlay-msg' + (destacado ? ' destacado' : '');
+        li.dataset.id = String(id);
+        const a = document.createElement('span');
+        a.className = 'overlay-autor';
+        a.textContent = autor;
+        const t = document.createElement('span');
+        t.className = 'overlay-texto';
+        t.textContent = texto;
+        li.append(a, document.createTextNode(' '), t);
+        lista?.append(li);
+        while (lista && lista.children.length > 30) lista.firstElementChild?.remove();
+      };
+      const actualizar = async () => {
+        try {
+          const r = await fetch(`${urlBase}&after=${ultimo}`, { cache: 'no-store' });
+          if (!r.ok) return;
+          const json = await r.json();
+          for (const m of json.messages ?? []) {
+            if (typeof m.id !== 'number' || m.id <= ultimo) continue;
+            ultimo = m.id;
+            pintar(m.id, String(m.sender ?? ''), String(m.text ?? ''), m.featured === true);
+          }
+          lista?.setAttribute('data-ultimo', String(ultimo));
+        } catch {
+          /* sin red o JSON roto: el overlay conserva lo que tiene */
+        }
+      };
+      setInterval(actualizar, 4000);
+    </script>
+  </body>
+</html>

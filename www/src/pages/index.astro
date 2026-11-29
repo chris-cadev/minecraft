@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Header from '../components/Header.astro';
 import Hero from '../components/Hero.astro';
+import Directo from '../components/Directo.astro';
 import ServerGrid from '../components/ServerGrid.astro';
 import Discord from '../components/Discord.astro';
 import Tutorial from '../components/Tutorial.astro';
@@ -10,11 +11,15 @@ import PluginsTeaser from '../components/PluginsTeaser.astro';
 import WhitelistForm from '../components/WhitelistForm.astro';
 import Footer from '../components/Footer.astro';
 import { loadServidores, loadLiveStatuses } from '../lib/servidores';
-import { SERVERS_JSON } from 'astro:env/server';
+import { loadCanal } from '../lib/stream';
+import { SERVERS_JSON, TWITCH_CHANNEL } from 'astro:env/server';
+
 
 // Servidores desde env por request (tarea 2.3). Sin SERVERS_JSON → estado vacío.
 const servidores = loadServidores(SERVERS_JSON);
 await loadLiveStatuses(servidores);
+// Canal de Twitch por request. Vacío → sin sección de directo (empty state).
+const canal = loadCanal(TWITCH_CHANNEL);
 const tituloServidores =
   servidores.length === 0
     ? 'Aún no hay mundos visibles'
@@ -28,6 +33,7 @@ const tituloServidores =
   <Header />
   <main id="contenido">
     <Hero />
+    {canal && <Directo canal={canal} />}
     <ServerGrid servidores={servidores} titulo={tituloServidores} />
     <Discord />
     <Tutorial />

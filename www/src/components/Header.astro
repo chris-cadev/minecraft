@@ -1,4 +1,8 @@
 ---
+import { loadCanal } from '../lib/stream';
+
+// Atajo al directo: solo aparece con canal configurado (igual que la sección).
+const canalDirecto = loadCanal(process.env.TWITCH_CHANNEL);
 ---
 <header class="cabecera">
   <div class="contenedor cabecera-interior">
@@ -11,6 +15,7 @@
       <a class="enlace-secundario" href="/#servidores">Servidores</a>
       <a class="enlace-secundario" href="/#discord">Discord</a>
       <a class="enlace-secundario" href="/plugins">Plugins</a>
+      {canalDirecto && <a class="enlace-secundario" href="/directo">Directo</a>}
       <a class="enlace-secundario" href="/#whitelist">Whitelist</a>
     </nav>
   </div>
