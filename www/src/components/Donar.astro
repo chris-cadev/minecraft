@@ -1,0 +1,32 @@
+---
+interface Props {
+  donateUrl: string;
+  meta: number;
+  mes: string;
+}
+
+const { donateUrl, meta, mes } = Astro.props;
+---
+{donateUrl && (
+  <section class="seccion" id="donar" aria-labelledby="titulo-donar">
+    <div class="contenedor">
+      <div class="donar-marco">
+        <div>
+          <p class="kicker">Apoya el server</p>
+          <h2 id="titulo-donar">Mantén el server prendido</h2>
+          <p class="descripcion" style="margin-bottom:16px">La luz del server cuesta ~$103/mes. Si quieres aportar, este mes vamos en meta {meta} · {mes}. Sin cuenta y sin exponer datos bancarios: el pago se hace en Stripe.</p>
+          <p><a class="btn btn-calido" href={donateUrl} target="_blank" rel="noopener">Donar con Stripe</a></p>
+          <p class="ayuda">Voluntario, sin ventajas en juego. No afiliado a Mojang / Microsoft. ¿Prefieres SPEI u OXXO? Pide los datos en nuestro Discord.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+)}
+
+<style>
+  .donar-marco{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio);padding:24px;display:grid;gap:16px}
+  .donar-marco .descripcion{margin-bottom:16px}
+  .ayuda{font-size:14px;color:var(--texto-tenue);margin:6px 0 0}
+  .ayuda a{color:var(--texto-suave)}
+  :focus-visible{outline:3px solid var(--ambar);outline-offset:3px;border-radius:4px}
+</style>
