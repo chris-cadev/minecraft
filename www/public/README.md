@@ -1,4 +1,27 @@
-# Archivos públicos servidos tal cual (favicons, capturas del tutorial).
+# Archivos públicos servidos tal cual (favicons, logo, capturas del tutorial).
+
+## logo y favicons
+
+Identidad del sitio (`www-branding`): bloque de hierba pixel-art.
+
+- `logo.png` — copia íntegra de la fuente (`Minecraft_2009_icon-gameboy.png`, 480×432 RGBA, ~14 KB). Es la fuente de verdad dentro del repo; se usa en la cabecera (`/logo.png`, 32 px).
+- `favicon-32x32.png`, `favicon-16x16.png` — recorte del marco negro lateral (contenido opaco 390×432+45+0), centrado en lienzo cuadrado transparente 432×432 y reescalado con vecino más próximo.
+- `apple-touch-icon.png` — mismo recorte a 180×180, aplanado sobre `#121713` (sin alfa).
+- `favicon.ico` — multi-tamaño 16/32/48 para navegadores antiguos.
+
+Regenerar (desde `www/public/`, `logo.png` ya existe en el repo):
+
+```bash
+magick logo.png -crop 390x432+45+0 +repage -background none -gravity center -extent 432x432 +repage -filter point -resize 32x32 favicon-32x32.png
+magick logo.png -crop 390x432+45+0 +repage -background none -gravity center -extent 432x432 +repage -filter point -resize 16x16 favicon-16x16.png
+magick logo.png -crop 390x432+45+0 +repage -background none -gravity center -extent 432x432 +repage -filter point -resize 180x180 -background "#121713" -alpha remove -alpha off apple-touch-icon.png
+magick logo.png -crop 390x432+45+0 +repage -background none -gravity center -extent 432x432 +repage -filter point -resize 48x48 favicon-48.png
+magick favicon-16x16.png favicon-32x32.png favicon-48.png favicon.ico
+rm favicon-48.png
+```
+
+La importación original fue `cp /mnt/Persist/Downloads/Minecraft_2009_icon-gameboy.png www/public/logo.png`
+(una sola vez; no forma parte de la regeneración).
 
 ## videos/
 

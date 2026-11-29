@@ -7,7 +7,7 @@ const canalDirecto = loadCanal(process.env.TWITCH_CHANNEL);
 <header class="cabecera">
   <div class="contenedor cabecera-interior">
     <a class="marca" href="/" aria-label="Guía privada inicio">
-      <span class="marca-bloque" aria-hidden="true"><span></span><span></span></span>
+      <img class="marca-logo" src="/logo.png" width="32" height="32" alt="" aria-hidden="true" />
       <span><strong>Nuestra guía Minecraft</strong><small>Solo para amigos · Con whitelist</small></span>
     </a>
     <nav class="nav" aria-label="Navegación principal">
@@ -29,9 +29,7 @@ const canalDirecto = loadCanal(process.env.TWITCH_CHANNEL);
   }
   .cabecera-interior{display:flex;align-items:center;gap:16px;min-height:64px}
   .marca{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--texto);margin-right:auto}
-  .marca-bloque{width:32px;height:32px;border-radius:var(--radio);border:1px solid var(--borde-claro);display:grid;grid-template-rows:1fr 1fr;overflow:hidden;flex:none}
-  .marca-bloque span:nth-child(1){background:var(--verde)}
-  .marca-bloque span:nth-child(2){background:#5a4128;background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.22) 0 4px,transparent 4px 8px)}
+  .marca-logo{width:32px;height:32px;border-radius:var(--radio);border:1px solid var(--borde-claro);flex:none;background:#121713;image-rendering:pixelated}
   .marca strong{font-family:var(--font-display);font-size:15px;letter-spacing:.02em;font-weight:700}
   .marca small{display:block;font-family:var(--font-body);font-size:12px;color:var(--texto-suave);letter-spacing:.04em}
   .nav{display:flex;gap:4px;align-items:center}

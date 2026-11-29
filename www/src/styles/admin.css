@@ -33,9 +33,7 @@ a:hover{color:#3f7a24}
 }
 .cabecera-interior{display:flex;align-items:center;gap:16px;min-height:64px}
 .marca{display:flex;align-items:center;gap:12px;text-decoration:none;color:#1d1d1b;margin-right:auto}
-.marca-bloque{width:32px;height:32px;border-radius:var(--radio);border:1px solid #c9c6b8;display:grid;grid-template-rows:1fr 1fr;overflow:hidden;flex:none}
-.marca-bloque span:nth-child(1){background:var(--verde)}
-.marca-bloque span:nth-child(2){background:#5a4128;background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.22) 0 4px,transparent 4px 8px)}
+.marca-logo{width:32px;height:32px;border-radius:var(--radio);border:1px solid #c9c6b8;flex:none;background:#121713;image-rendering:pixelated}
 .marca strong{font-family:var(--font-display);font-size:15px;letter-spacing:.02em;font-weight:700}
 .marca small{display:block;font-family:var(--font-body);font-size:12px;color:#6b6a64;letter-spacing:.04em}
 .nav{display:flex;gap:4px;align-items:center}
