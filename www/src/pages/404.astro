@@ -1,0 +1,60 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+
+Astro.response.status = 404;
+---
+<Base
+  title="Página no encontrada (404) — Guía privada Minecraft"
+  description="Esa página no existe o cambió de sitio. Vuelve a la guía privada: inicio, cómo empezar, Discord, plugins o soporte."
+  robots="noindex, nofollow"
+>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <Header />
+  <main id="contenido">
+    <section class="portada" aria-labelledby="titulo-404">
+      <div class="contenedor">
+        <p class="kicker">Error 404</p>
+        <h1 id="titulo-404">Página no <span class="bloque-verde">encontrada.</span></h1>
+        <p class="descripcion">Esa dirección no existe o cambió de sitio. No te preocupes: la guía sigue aquí. Vuelve al inicio o salta directo a lo que buscabas.</p>
+        <div class="acciones">
+          <a class="btn btn-primario" href="/">Volver al inicio</a>
+          <a class="btn btn-fantasma" href="/#empezar">Cómo empezar</a>
+        </div>
+        <p class="nota">¿Venías de un enlace viejo? Avísanos por Discord con la dirección que falló.</p>
+      </div>
+    </section>
+
+    <section class="seccion" aria-labelledby="titulo-salidas">
+      <div class="contenedor">
+        <p class="kicker">Adónde ir</p>
+        <h2 id="titulo-salidas">Salidas útiles</h2>
+        <p class="descripcion">Todo sigue en su sitio, a un clic.</p>
+        <ul class="salidas">
+          <li><a href="/#discord">Discord: dónde hablamos y pedimos ayuda</a></li>
+          <li><a href="/plugins">Plugins: qué extras tienen los mundos</a></li>
+          <li><a href="/support">Soporte: no puedo entrar, acceso, comandos</a></li>
+          <li><a href="/#whitelist">Pedir acceso: entra con tu nick</a></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .portada{padding:56px 0 40px;border-bottom:1px solid var(--borde)}
+  .portada h1{
+    font-family:var(--font-display);
+    font-size:clamp(26px,4.4vw,42px);
+    line-height:1.15;letter-spacing:-.01em;
+    margin:0 0 16px;color:#fff;
+  }
+  .portada h1 .bloque-verde{color:var(--verde)}
+  .acciones{display:flex;flex-wrap:wrap;gap:16px;margin:0 0 16px}
+  .nota{font-size:14px;color:var(--texto-tenue);margin:0}
+  .salidas{display:grid;gap:12px;margin:24px 0 0;padding:0;list-style:none}
+  .salidas a{color:var(--texto);text-decoration:none;border-bottom:1px solid var(--borde-claro)}
+  .salidas a:hover{color:var(--verde);border-bottom-color:var(--verde)}
+</style>
