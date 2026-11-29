@@ -108,6 +108,57 @@ Variables en `.env` (ver `.env.example` en la raíz del repo):
   sección con botón en el landing y `/directo` con reproductor + chat.
   Sin fechas quemadas: la página nunca promete día ni hora, solo
   en vivo / fuera de línea.
+- `STRIPE_DONATE_URL` / `DONACIONES_META` / `DONACIONES_MES` —
+  botón de donar vía Stripe (ver «Donaciones vía Stripe» abajo).
+  Sin `STRIPE_DONATE_URL` → sin botón y la página sigue 200.
+
+## Donaciones vía Stripe
+
+Guía completa de configuración de la cuenta y el link, paso a paso:
+`../docs/STRIPE_SETUP.md` (crear cuenta, activar OXXO/SPEI, crear el
+Payment Link en Test y Live, payouts a tu CLABE).
+
+El botón de donar no cobra en el sitio: redirige al checkout de Stripe
+(Payment Link, `target="_blank" rel="noopener"`, funciona sin JS). Cero
+datos bancarios en la web; la CLABE del server nunca se publica (solo se
+pasa por Discord por mensaje privado a quien pida SPEI/OXXO directo).
+
+### De dónde sale cada variable
+
+1. Crea cuenta en [Stripe](https://dashboard.stripe.com) (o entra a la
+   que ya tengas) y completa activación: datos del negocio + **cuenta
+   bancaria de payouts** (tu CLABE, para recibir en MXN).
+2. En el Dashboard ve a **Payment Links** (Pagos → Enlaces de pago) →
+   **Create payment link** → agrega un producto (p. ej. `Apoyo server`)
+   con 1–3 precios fijos (p. ej. $50 / $100 / $200) → **Create link**.
+3. Copia la URL generada (`https://buy.stripe.com/...`) → esa es
+   `STRIPE_DONATE_URL`. Solo esta URL pública va al sitio; las llaves
+   secretas (`sk_live_...`, `whsec_...`) **nunca** se usan aquí.
+4. `DONACIONES_META` — meta mensual en MXN (default `150` = 3 apoyos
+   de $50; ~$135 netos tras comisión, cubren ~$103 de luz).
+   `DONACIONES_MES` — `YYYY-MM` (vacío = mes en curso). Solo etiquetan
+   lo que se muestra junto al botón; no calculan recaudado.
+5. Opcional: en **Settings → Payment methods** activa tarjeta, OXXO y
+   transferencia/SPEI para México. OXXO genera ficha de 5 días y se
+   confirma al siguiente día hábil; esos pagos se verifican en el
+   Dashboard (no suman solos a nada: en este cambio la barra no existe
+   todavía, la fuente de verdad es el Dashboard).
+
+### Cómo agregarlas
+
+- **Local:** en `www/.env` (copia de `.env.example`):
+  `STRIPE_DONATE_URL=https://buy.stripe.com/...`,
+  `DONACIONES_META=150`, `DONACIONES_MES=` (vacío = mes en curso).
+- **labserv001:** mismas 3 en el entorno que lee el compose
+  (`STRIPE_DONATE_URL`, `DONACIONES_META`, `DONACIONES_MES` van con
+  `${VAR:-}` al servicio `www`) y redeploy solo de `www`
+  (`mise run www:deploy` o `docker compose up -d www`).
+- **Verificar:** con URL → el Hero muestra `Apoyar el server` y hay
+  sección `#donar` con el botón; sin URL (o con URL no-Stripe) → sin
+  botón ni sección y la página sigue 200.
+- **Rollback:** vaciar `STRIPE_DONATE_URL` + redeploy.
+- **Rotar link:** genera uno nuevo en el Dashboard, actualiza la var,
+  redeploy; el link viejo se desactiva en el Dashboard.
 
 ## Chat del directo y curación
 

@@ -91,7 +91,33 @@ export function getDb(ruta?: string): DatabaseSync {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
     CREATE INDEX IF NOT EXISTS idx_chat_status ON chat_messages(status, id);
+    CREATE TABLE IF NOT EXISTS donations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      token TEXT NOT NULL UNIQUE,
+      nick TEXT NOT NULL,
+      mes TEXT NOT NULL,
+      mensaje TEXT NOT NULL DEFAULT '',
+      visible INTEGER NOT NULL DEFAULT 1,
+      monto_visible INTEGER NOT NULL DEFAULT 1,
+      estado TEXT NOT NULL DEFAULT 'pending',
+      monto_pagado REAL,
+      moneda TEXT,
+      stripe_session_id TEXT UNIQUE,
+      paid_at TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_donations_mes_estado ON donations(mes, estado, id);
   `);
+  // Migración ligera: columna de monto visible por separado (opt-in del
+  // monto sin salir de la lista: `nick + donó`). Tablas viejas la suman.
+  const colsDon = new Set(
+    (db.prepare('PRAGMA table_info(donations)').all() as { name: string }[]).map(
+      (c) => c.name,
+    ),
+  );
+  if (!colsDon.has('monto_visible')) {
+    db.exec('ALTER TABLE donations ADD COLUMN monto_visible INTEGER NOT NULL DEFAULT 1');
+  }
   // Migración ligera: columnas de apply (el panel aprueba y aplica).
   const cols = new Set(
     (db.prepare('PRAGMA table_info(requests)').all() as { name: string }[]).map(
@@ -108,6 +134,148 @@ export function getDb(ruta?: string): DatabaseSync {
     db.exec('ALTER TABLE requests ADD COLUMN applied_at TEXT');
   }
   return db;
+}
+
+export type DonacionEstado = 'pending' | 'paid' | 'failed';
+
+export interface Donacion {
+  id: number;
+  token: string;
+  nick: string;
+  mes: string;
+  mensaje: string;
+  visible: number;
+  monto_visible: number;
+  estado: DonacionEstado;
+  monto_pagado: number | null;
+  moneda: string | null;
+  stripe_session_id: string | null;
+  paid_at: string | null;
+  created_at: string;
+}
+
+export interface NuevaDonacion {
+  token: string;
+  nick: string;
+  mes: string;
+  mensaje?: string;
+  visible?: boolean;
+  montoVisible?: boolean;
+}
+
+/** Crea un intento pendiente (lo que el form de donar guarda antes del redirect). */
+export function createDonationIntent(input: NuevaDonacion, ruta?: string): Donacion {
+  const d = getDb(ruta);
+  return d
+    .prepare(
+      `INSERT INTO donations (token, nick, mes, mensaje, visible, monto_visible, estado)
+       VALUES (?, ?, ?, ?, ?, ?, 'pending')
+       RETURNING *`,
+    )
+    .get(
+      input.token,
+      input.nick,
+      input.mes,
+      input.mensaje ?? '',
+      input.visible === false ? 0 : 1,
+      input.montoVisible === false ? 0 : 1,
+    ) as Donacion;
+}
+
+/** Busca un intento por su token opaco (lo que viaja a Stripe como client_reference_id). */
+export function getDonationByToken(token: string, ruta?: string): Donacion | undefined {
+  const d = getDb(ruta);
+  return d.prepare('SELECT * FROM donations WHERE token = ?').get(token) as
+    | Donacion
+    | undefined;
+}
+
+/**
+ * Marca paid de forma idempotente: el primer evento con una session id
+ * gana; reintentos del webhook o doble clic devuelven la fila sin duplicar.
+ * Solo transiciona desde `pending` (OXXO/SPEI llegan tarde y no suman antes).
+ */
+export function markDonationPaid(
+  input: { token?: string; sessionId: string; amount: number; currency?: string | null },
+  ruta?: string,
+): Donacion | undefined {
+  const d = getDb(ruta);
+  const existente = d
+    .prepare('SELECT * FROM donations WHERE stripe_session_id = ?')
+    .get(input.sessionId) as Donacion | undefined;
+  if (existente) return existente;
+  return d
+    .prepare(
+      `UPDATE donations
+        SET estado = 'paid', monto_pagado = ?, moneda = ?,
+            stripe_session_id = ?, paid_at = datetime('now')
+        WHERE (token = ? OR stripe_session_id = ?) AND estado = 'pending'
+        RETURNING *`,
+    )
+    .get(input.amount, input.currency ?? null, input.sessionId, input.token ?? '', input.sessionId) as
+    | Donacion
+    | undefined;
+}
+
+/** Suma pública: todo lo `paid` del mes, visible u oculto (lo oculto sale de la lista, no de la suma). */
+export function sumDonationsMes(mes: string, ruta?: string): number {
+  const d = getDb(ruta);
+  const r = d
+    .prepare(`SELECT COALESCE(SUM(monto_pagado), 0) AS total FROM donations WHERE mes = ? AND estado = 'paid'`)
+    .get(mes) as { total: number };
+  return r.total;
+}
+
+/** Lista pública: `paid` + visibles, recientes primero, máx 10. `pending` nunca sale. */
+export function listDonationsMes(mes: string, limit = 10, ruta?: string): Donacion[] {
+  const d = getDb(ruta);
+  return d
+    .prepare(
+      `SELECT * FROM donations
+        WHERE mes = ? AND estado = 'paid' AND visible = 1
+        ORDER BY id DESC LIMIT ?`,
+    )
+    .all(mes, Math.max(1, Math.min(50, limit))) as Donacion[];
+}
+
+/** Admin: lista todo el mes (pending incluidos) para corroborar contra el Dashboard. */
+export function listDonationIntents(mes: string, ruta?: string): Donacion[] {
+  const d = getDb(ruta);
+  return d
+    .prepare('SELECT * FROM donations WHERE mes = ? ORDER BY id DESC')
+    .all(mes) as Donacion[];
+}
+
+/** Admin: ocultar/mostrar (visible 0/1). Lo oculto sale de la lista pública, el monto sigue sumando. */
+export function setDonationVisible(id: number, visible: boolean, ruta?: string): void {
+  const d = getDb(ruta);
+  d.prepare('UPDATE donations SET visible = ? WHERE id = ?').run(visible ? 1 : 0, id);
+}
+
+/** Admin: registra un pago visto en el Dashboard sin webhook (OXXO directo
+ * al link viejo, transferencia corroborada). `referencia` = session id de
+ * Stripe o nota (se guarda como stripe_session_id; único, idempotente). */
+export function marcarDonacionManual(
+  id: number,
+  monto: number,
+  referencia: string | null,
+  ruta?: string,
+): Donacion | undefined {
+  const d = getDb(ruta);
+  const sessionId = referencia?.trim() ? referencia.trim() : `manual-${id}`;
+  const existente = d
+    .prepare('SELECT * FROM donations WHERE stripe_session_id = ?')
+    .get(sessionId) as Donacion | undefined;
+  if (existente) return existente;
+  return d
+    .prepare(
+      `UPDATE donations
+        SET estado = 'paid', monto_pagado = ?, stripe_session_id = ?,
+            paid_at = datetime('now')
+        WHERE id = ? AND estado = 'pending'
+        RETURNING *`,
+    )
+    .get(monto, sessionId, id) as Donacion | undefined;
 }
 
 /** Solo para tests: cierra y olvida la conexión compartida. */

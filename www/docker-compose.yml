@@ -21,6 +21,8 @@ services:
       STRIPE_DONATE_URL: ${STRIPE_DONATE_URL:-}
       DONACIONES_META: ${DONACIONES_META:-}
       DONACIONES_MES: ${DONACIONES_MES:-}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
     volumes:
       - whitelist-data:/data
     restart: unless-stopped

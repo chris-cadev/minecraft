@@ -13,11 +13,19 @@ import Donar from '../components/Donar.astro';
 import Footer from '../components/Footer.astro';
 import { loadServidores, loadLiveStatuses } from '../lib/servidores';
 import { loadCanal } from '../lib/stream';
-import { loadDonaciones } from '../lib/donaciones';
+import { loadDonaciones, resumenMesDonaciones } from '../lib/donaciones';
 import { SERVERS_JSON, TWITCH_CHANNEL, STRIPE_DONATE_URL, DONACIONES_META, DONACIONES_MES } from 'astro:env/server';
 
 // Donación vía Stripe Payment Link. Sin URL válida → sin sección, página 200.
+// La barra lee SQLite por request (igual que la whitelist): solo paid+visible.
 const donar = loadDonaciones({ url: STRIPE_DONATE_URL, meta: DONACIONES_META, mes: DONACIONES_MES });
+const barra = resumenMesDonaciones(donar.mes, donar.meta);
+const donadoresBarra = barra.donadores.map((d) => ({
+  nick: d.nick,
+  monto: d.monto_visible ? d.monto_pagado : null,
+  mensaje: d.mensaje,
+  fecha: (d.paid_at ?? d.created_at).slice(0, 10),
+}));
 
 // Servidores desde env por request (tarea 2.3). Sin SERVERS_JSON → estado vacío.
 const servidores = loadServidores(SERVERS_JSON);
@@ -31,7 +39,7 @@ const tituloServidores =
 ---
 <Base
   title="Cómo jugar con nosotros — Guía privada Minecraft"
-  description="Guía privada para amigos: cómo entrar paso a paso a nuestro servidor Minecraft con whitelist."
+  description="Guía privada para amigos: cómo entrar paso a paso a nuestros mundos Minecraft con whitelist."
 >
   <a class="saltar" href="#contenido">Saltar al contenido</a>
   <Header />
@@ -39,7 +47,7 @@ const tituloServidores =
     <Hero donarVisible={donar.visible} />
     {canal && <Directo canal={canal} />}
     <ServerGrid servidores={servidores} titulo={tituloServidores} />
-    {donar.visible && <Donar donateUrl={donar.donateUrl} meta={donar.meta} mes={donar.mes} />}
+    {donar.visible && <Donar meta={donar.meta} mes={donar.mes} recaudado={barra.recaudado} donadores={donadoresBarra} />}
     <Discord />
     <Tutorial />
     <LaunchersLibres />

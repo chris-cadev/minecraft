@@ -1,9 +1,16 @@
 ---
 import AdminBase from '../../layouts/AdminBase.astro';
 import ManualCmd from '../../components/ManualCmd.astro';
-import { listRequests, type Solicitud } from '../../lib/db';
+import { listRequests, type Solicitud, listDonationIntents, sumDonationsMes, type Donacion } from '../../lib/db';
 import { loadServidores } from '../../lib/servidores';
-import { SERVERS_JSON } from 'astro:env/server';
+import { loadDonaciones } from '../../lib/donaciones';
+import { SERVERS_JSON, DONACIONES_META, DONACIONES_MES } from 'astro:env/server';
+
+// Mes de donaciones: mismo que la barra pública.
+const donMes = loadDonaciones({ mes: DONACIONES_MES }).mes;
+const donMeta = loadDonaciones({ meta: DONACIONES_META }).meta;
+const donaciones: Donacion[] = listDonationIntents(donMes);
+const donSuma = sumDonationsMes(donMes);
 
 // Mundos ofrecidos en la revisión: los configurados, o los 3 de la
 // referencia si no hay SERVERS_JSON. El value lleva "backend:edition"
@@ -46,7 +53,7 @@ function fechaCorta(iso: string): string {
   <header class="cabecera">
     <div class="contenedor cabecera-interior">
       <a class="marca" href="/" aria-label="Volver al sitio">
-        <span class="marca-bloque" aria-hidden="true"><span></span><span></span></span>
+        <img class="marca-logo" src="/logo.png" width="32" height="32" alt="" aria-hidden="true" />
         <span><strong>Guía privada · Admin</strong><small>Whitelist por jugador · IP solo por privado</small></span>
       </a>
       <nav class="nav" aria-label="Navegación admin">
@@ -196,5 +203,74 @@ function fechaCorta(iso: string): string {
       </>
     )}
     <p class="pie-admin">Flujo real: verificar identidad → elegir mundo en esta tabla → apuntar nick en whitelist → enviar mundo e IP por mensaje privado en Discord → nunca publicar IPs en la página.</p>
+
+    <h2>Donaciones del mes ({donMes})</h2>
+    <p class="admin-ayuda">Corrobora en el Dashboard de Stripe buscando el token como <code>client_reference_id</code>. Recaudado: <strong>${donSuma} de ${donMeta}</strong>. Ocultar saca de la barra pública pero el monto sigue sumando.</p>
+    <div class="tabla-marco">
+      <div class="tabla-scroll">
+        <table>
+          <caption>{donaciones.length} intentos · {donMes}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Donador</th>
+              <th scope="col">Token (client_reference_id)</th>
+              <th scope="col">Sesión Stripe</th>
+              <th scope="col">Monto</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            {donaciones.map((d: Donacion) => (
+              <tr>
+                <td><strong>{d.nick}</strong><br /><span class="tenue">{d.mensaje || '—'} · {fechaCorta(d.created_at)}</span></td>
+                <td><code>{d.token}</code></td>
+                <td>{d.stripe_session_id ? <code>{d.stripe_session_id}</code> : <span class="tenue">—</span>}</td>
+                <td>{d.monto_pagado !== null ? `$${d.monto_pagado}` : <span class="tenue">—</span>}{d.monto_visible ? '' : ' (oculto)'}</td>
+                <td>
+                  {d.estado === 'paid' ? (
+                    <span class="pildora aprobada">Pagado</span>
+                  ) : (
+                    <span class="pildora pendiente">Pendiente</span>
+                  )}
+                  {d.visible ? '' : <><br /><span class="tenue">oculto</span></>}
+                </td>
+                <td>
+                  {d.estado === 'pending' && (
+                    <form method="post" action="/api/admin/donacion" style="margin-bottom:8px">
+                      <input type="hidden" name="id" value={String(d.id)} />
+                      <input type="hidden" name="accion" value="marcar" />
+                      <input class="nota-decision" type="text" name="referencia" placeholder="session_id o token" autocomplete="off" />
+                      <input class="nota-decision" type="number" name="monto" placeholder="monto MXN" min="1" style="margin-top:4px" />
+                      <div class="acciones-tabla" style="margin-top:4px">
+                        <button class="aprobar" type="submit">Marcar paid</button>
+                      </div>
+                    </form>
+                  )}
+                  <form method="post" action="/api/admin/donacion">
+                    <input type="hidden" name="id" value={String(d.id)} />
+                    <input type="hidden" name="accion" value={d.visible ? 'ocultar' : 'mostrar'} />
+                    <div class="acciones-tabla">
+                      <button type="submit">{d.visible ? 'Ocultar' : 'Mostrar'}</button>
+                    </div>
+                  </form>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <h3>Registrar pago manual</h3>
+    <p class="admin-ayuda">Para pagos vistos en el Dashboard sin intento previo (link directo viejo, transferencia corroborada). El token se genera solo; si el pago trae <code>client_reference_id</code> úsalo como referencia.</p>
+    <form method="post" action="/api/admin/donacion" style="display:grid;gap:8px;max-width:420px">
+      <input type="hidden" name="accion" value="registrar" />
+      <input class="nota-decision" style="margin-top:0" type="text" name="nick" placeholder="Nick" maxlength="32" required autocomplete="off" />
+      <input class="nota-decision" style="margin-top:0" type="number" name="monto" placeholder="Monto MXN" min="1" required />
+      <input class="nota-decision" style="margin-top:0" type="text" name="referencia" placeholder="session_id o client_reference_id (opcional)" autocomplete="off" />
+      <div class="acciones-tabla">
+        <button class="aprobar" type="submit">Registrar paid</button>
+      </div>
+    </form>
   </main>
 </AdminBase>
