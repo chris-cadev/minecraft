@@ -2,6 +2,7 @@
 // El admin aprueba → esto aplica in-game vía POST /apply.
 // Sin secretos en el código: URL + token vienen de env (solo plane admin).
 import type { ApplyState } from './db';
+import { APPLIER_TOKEN, APPLIER_URL } from 'astro:env/server';
 
 // backend (www) → instance (contrato con whitelist-hot-reload).
 // La instancia → sesión tmux vive en server/scripts/instances.map (host).
@@ -46,8 +47,8 @@ export function buildTargets(mundos: string[], nick: string): ParsedMundos {
 
 export function applierConfig(): { url: string; token: string } {
   return {
-    url: process.env.APPLIER_URL || 'http://127.0.0.1:18080',
-    token: process.env.APPLIER_TOKEN || '',
+    url: APPLIER_URL || 'http://127.0.0.1:18080',
+    token: APPLIER_TOKEN || '',
   };
 }
 

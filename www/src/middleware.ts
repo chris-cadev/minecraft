@@ -1,4 +1,5 @@
 import { defineMiddleware } from 'astro:middleware';
+import { ADMIN_PASSWORD_HASH, ADMIN_USER, PUBLIC_ONLY } from 'astro:env/server';
 import crypto from 'node:crypto';
 
 function sha256hex(s: string): string {
@@ -6,8 +7,8 @@ function sha256hex(s: string): string {
 }
 
 function credencialesValidas(req: Request): boolean {
-  const user = process.env.ADMIN_USER;
-  const hash = (process.env.ADMIN_PASSWORD_HASH || '').toLowerCase();
+  const user = ADMIN_USER;
+  const hash = (ADMIN_PASSWORD_HASH || '').toLowerCase();
   if (!user || !hash) return false;
   const auth = req.headers.get('authorization');
   if (!auth || !auth.startsWith('Basic ')) return false;
@@ -39,7 +40,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (!esAdmin) return next();
   // Servicio público (compose `www` con PUBLIC_ONLY=1): el panel no existe
   // aquí — 404 sin reto de auth para no revelar nada.
-  if (process.env.PUBLIC_ONLY === '1') {
+  if (PUBLIC_ONLY === '1') {
     return new Response('No encontrado.', { status: 404 });
   }
   if (!credencialesValidas(context.request)) {

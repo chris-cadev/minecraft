@@ -1,4 +1,4 @@
-import { defineConfig } from 'astro/config';
+import { defineConfig, envField } from 'astro/config';
 import node from '@astrojs/node';
 import dotenv from 'dotenv';
 
@@ -17,6 +17,82 @@ export default defineConfig({
   // dominio fijo + reverse proxy (entonces: checkOrigin true + allowedDomains).
   security: {
     checkOrigin: false,
+  },
+  // Env tipado (astro:env). Las secretas se leen de process.env en runtime
+  // (docker), por eso van opcionales y el código degrada si faltan.
+  env: {
+    schema: {
+      DISCORD_INVITE_URL: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
+      SERVERS_JSON: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
+      TWITCH_CHANNEL: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
+      UMAMI_HOST_URL: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
+      UMAMI_WEBSITE_ID: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
+      APPLIER_URL: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
+      APPLIER_TOKEN: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
+      OVERLAY_TOKEN: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
+      ADMIN_USER: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
+      ADMIN_PASSWORD_HASH: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
+      PUBLIC_ONLY: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
+      STRIPE_DONATE_URL: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
+      DONACIONES_META: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
+      DONACIONES_MES: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
+    },
   },
   // No usamos <Image>: servicio noop para no depender del binario sharp.
   image: {

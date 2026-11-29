@@ -3,11 +3,12 @@ import AdminBase from '../../layouts/AdminBase.astro';
 import ManualCmd from '../../components/ManualCmd.astro';
 import { listRequests, type Solicitud } from '../../lib/db';
 import { loadServidores } from '../../lib/servidores';
+import { SERVERS_JSON } from 'astro:env/server';
 
 // Mundos ofrecidos en la revisión: los configurados, o los 3 de la
 // referencia si no hay SERVERS_JSON. El value lleva "backend:edition"
 // para que el approve sepa a qué instancia y variante aplicar.
-const configurados = loadServidores(process.env.SERVERS_JSON);
+const configurados = loadServidores(SERVERS_JSON);
 const mundos =
   configurados.length > 0
     ? configurados.map((s) => ({

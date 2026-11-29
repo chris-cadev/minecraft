@@ -38,6 +38,9 @@ export interface NuevaSolicitud {
   ip?: string | null;
 }
 
+// NOTA: process.env a propósito (no astro:env). Los tests de node puro
+// (test/*.test.mjs) importan este módulo directo y el módulo virtual
+// astro:env/server no resuelve fuera del runtime Astro.
 export function dbPath(): string {
   return process.env.DB_PATH || '/data/whitelist.db';
 }
