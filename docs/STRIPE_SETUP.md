@@ -79,9 +79,37 @@ en el server, ver «Donaciones vía Stripe» en `www/README.md`.
 - **Comisiones** (MX + IVA): tarjeta ~3.6% + $3, OXXO ~4% + $3,
   SPEI ~$7 fijos. Por eso la meta es $150 bruto (3 apoyos de $50):
   ~$135 netos para cubrir ~$103 de luz.
-- **Registrar donadores**: con este cambio es manual — ves el pago en
-  el Dashboard y anotas nick/monto/mes para la futura barra (cambio 2).
-  La CLABE del server **nunca** se publica en la web.
+- **Registrar donadores**: automático por webhook — el donador llena el
+  form (nick + mensaje), el sitio crea el intento y Stripe devuelve el
+  `client_reference_id` (token `don_...`). Corroboras buscando ese token
+  en el Dashboard. Sin webhook (o pago al link directo viejo), el admin
+  lo marca a mano en `/admin/` → Donaciones. La CLABE del server
+  **nunca** se publica en la web.
+
+## 6b. Webhook de conciliación (automático)
+
+1. En el Dashboard ve a **Workbench → Webhooks → Create event
+   destination** → tu cuenta → **Webhook endpoint**.
+2. URL: `https://<tu-dominio>/api/stripe/webhook` (el túnel Cloudflare
+   es el único ingress; en local prueba con Stripe CLI:
+   `stripe listen --forward-to localhost:4321/api/stripe/webhook`).
+3. Escucha solo estos eventos:
+   - `checkout.session.completed` (tarjeta: marca `paid` si
+     `payment_status=paid`)
+   - `checkout.session.async_payment_succeeded` (confirma OXXO/SPEI
+     días después; sin este evento lo diferido **no** suma)
+4. Copia el **signing secret** (`whsec_...`) a `STRIPE_WEBHOOK_SECRET`
+   (local: `www/.env`; labserv001: env del compose) + redeploy.
+   Sin ese secreto el endpoint responde 503 y los intentos quedan
+   `pending` para marcar a mano (fail-safe, la página sigue 200).
+5. **Test-first con `4242…`**: en modo Test crea un Payment Link de
+   prueba, dona $50 con la tarjeta `4242 4242 4242 4242`, y verifica en
+   `/admin/` → Donaciones que la fila pasa a `paid` y que la barra del
+   mes lo suma. Repite el evento (re-deliver en el Dashboard) y confirma
+   que no duplica. Solo entonces repite los pasos 1–4 en **Live**.
+6. **Rollback**: vacía `STRIPE_WEBHOOK_SECRET` (+ `STRIPE_SECRET_KEY`
+   si se usa) y redeploy → el webhook deja de escribir y el admin
+   vuelve a marcar a mano. Las filas `paid` se conservan.
 
 ## 7. Problemas comunes
 
