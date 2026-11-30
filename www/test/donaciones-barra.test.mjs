@@ -68,6 +68,17 @@ assert.equal(sumDonationsMes('2026-11', file), 150, 'oculta sigue sumando');
 // Otro mes no mezcla.
 assert.equal(sumDonationsMes('2026-12', file), 0, 'mes distinto no suma');
 
+// Registro manual del admin (pago visto en Dashboard sin intento previo).
+import { marcarDonacionManual } from '../src/lib/db.ts';
+const manual = createDonationIntent({ token: 'don_manual1', nick: 'Padrino', mes: '2026-12', visible: true }, file);
+const reg = marcarDonacionManual(manual.id, 75, 'cs_manual_1', file);
+assert.equal(reg?.estado, 'paid', 'registro manual marca paid');
+assert.equal(reg?.monto_pagado, 75);
+assert.equal(sumDonationsMes('2026-12', file), 75, 'manual suma');
+// Idempotente por referencia y no re-marca un paid.
+assert.equal(marcarDonacionManual(manual.id, 75, 'cs_manual_1', file)?.id, reg?.id, 'misma referencia no duplica');
+assert.equal(marcarDonacionManual(manual.id, 75, 'cs_otro', file), undefined, 'paid no transiciona de nuevo');
+
 closeDb();
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log('donaciones-barra.test.mjs: OK (tabla, intents, idempotencia, suma/lista, ocultos)');

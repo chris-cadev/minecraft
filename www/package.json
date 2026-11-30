@@ -8,7 +8,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "capturas": "node scripts/capturas.mjs",
-    "test": "node --test test/db.test.mjs test/chat.test.mjs test/chat-ingest.test.mjs test/donaciones.test.mjs test/donaciones-barra.test.mjs test/donaciones-flujo.test.mjs",
+    "test": "node --test test/db.test.mjs test/chat.test.mjs test/chat-ingest.test.mjs test/donaciones.test.mjs test/donaciones-barra.test.mjs test/donaciones-flujo.test.mjs test/stripe-webhook.test.mjs",
     "test:ui": "node test/lightbox.test.mjs && UI_SKIP_BUILD=1 node test/video.test.mjs",
     "test:ui:video": "node test/video.test.mjs",
     "test:ui:lightbox": "node test/lightbox.test.mjs"
