@@ -23,10 +23,10 @@
 
 ## 5. Admin donaciones
 
-- [ ] 5.1 Listar intentos en `/admin/` con token, session id, monto y estado para corroborar contra el Dashboard y verificar que el token coincide con `client_reference_id`
-- [ ] 5.2 Permitir registrar manual (viendo Dashboard) y ocultar donación o mensaje, verificando que lo oculto sale de la lista pero el monto pagado sigue sumando
+- [x] 5.1 Listar intentos en `/admin/` con token, session id, monto y estado para corroborar contra el Dashboard y verificar que el token coincide con `client_reference_id`
+- [x] 5.2 Permitir registrar manual (viendo Dashboard) y ocultar donación o mensaje, verificando que lo oculto sale de la lista pero el monto pagado sigue sumando
 
 ## 6. Docs y verificación global
 
-- [ ] 6.1 Documentar vars, Test-first con `4242…`, eventos escuchados y rollback (vaciar secrets) en `docs/STRIPE_SETUP.md` y verificar siguiendo la guía un pago test marca `paid`
-- [ ] 6.2 Pasar `openspec validate --strict`, `bun run build` en `www/`, greps de secretos en cliente y `git diff --stat` sin `lib/` ajeno ni CSS estructural fuera de la barra
+- [x] 6.1 Documentar vars, Test-first con `4242…`, eventos escuchados y rollback (vaciar secrets) en `docs/STRIPE_SETUP.md` y verificar siguiendo la guía un pago test marca `paid`
+- [x] 6.2 Pasar `openspec validate --strict`, `bun run build` en `www/`, greps de secretos en cliente y `git diff --stat` sin `lib/` ajeno ni CSS estructural fuera de la barra
