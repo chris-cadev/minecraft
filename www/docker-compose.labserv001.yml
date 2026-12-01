@@ -37,8 +37,14 @@ services:
 
   # Efímero: solo para provisionar el túnel (login/create/route dns).
   # Uso: docker compose -f docker-compose.yml -f docker-compose.labserv001.yml run --rm cloudflare tunnel <args>
+  # La imagen 2026.10.7 corre como 65532 sin HOME: HOME + TUNNEL_ORIGIN_CERT
+  # apuntan a cert.pem dentro del bind (si HOME falta, el login escribe en
+  # /root/.cloudflared del contenedor efímero y el cert se pierde con --rm).
   cloudflare:
     image: cloudflare/cloudflared:2026.10.7
+    environment:
+      HOME: /home/nonroot
+      TUNNEL_ORIGIN_CERT: /home/nonroot/.cloudflared/cert.pem
     volumes:
       - ./.cloudflare:/home/nonroot/.cloudflared
 
