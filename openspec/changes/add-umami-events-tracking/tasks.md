@@ -7,7 +7,7 @@
 
 ## 2. Declarative click events (no-JS path)
 
-- [ ] 2.1 Tag Hero CTAs + header nav + footer (`hero-empezar-tutorial`, `hero-pedir-whitelist`, `hero-apoyar-server`, `nav-*`, `footer-*`) with `data-umami-event` and verify page source contains the attributes and clicks fire `track` requests without delaying navigation.
+- [ ] 2.1 Tag Hero CTAs + header nav + footer (`hero-ver-como-entrar`, `hero-pedir-acceso`, `hero-apoyar-server`, `nav-*`, `footer-*`) with `data-umami-event` and verify page source contains the attributes and clicks fire `track` requests without delaying navigation.
 - [ ] 2.2 Tag landing outbounds and anchors (Discord join, minecraft.net/Java/launcher, MCOL/FreeSM/Millida, Twitch follow, `/plugins`, `/support`, legales, `#whitelist`, `#paso1`, `#donar`) and verify each tag's event name matches the taxonomy via `grep -r data-umami-event www/src`.
 - [ ] 2.3 Tag `/support` (portada CTAs, mundos/plugins/discord/directo links), `/plugins` (`ver-extras`, `volver`, discord, whitelist-form), and legales (`legal-pedir-acceso`, `legal-discord`) and verify via page-source grep per route.
 
@@ -27,7 +27,7 @@
 ## 5. Docs + metrics playbook
 
 - [ ] 5.1 Document the derived-script model + taxonomy + exclusions in `www/README.md` (canonical host form, no new vars, heatmap/replay availability from 1.1, no-IP-in-payloads rule) and verify documented var/attribute names match the code.
-- [ ] 5.2 Ship the metrics playbook (pages incl. 404 top paths, referrers, entry/exit, events CTR per CTA, copy rate, FAQ demand, funnels `hero → whitelist-view → submit → success` / `tutorial → download → whitelist` / `404-view → exit`, journeys, replay/heatmap spot-checks, error budgets for 400/503, each with a decision rule) and verify each listed metric maps to a default Umami report or a named funnel/journey to create in the dashboard.
+- [ ] 5.2 Ship the metrics playbook (pages incl. 404 top paths, referrers, entry/exit, events CTR per CTA, copy rate, FAQ demand, funnels `hero → whitelist-view → submit → success` / `guia → download → whitelist` / `404-view → exit`, journeys, replay/heatmap spot-checks, error budgets for 400/503, each with a decision rule) and verify each listed metric maps to a default Umami report or a named funnel/journey to create in the dashboard.
 
 ## 6. Integration verification
 

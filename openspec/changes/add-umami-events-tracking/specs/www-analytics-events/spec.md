@@ -21,8 +21,8 @@ The system SHALL derive all Umami script URLs from `UMAMI_HOST_URL` and send pag
 The system SHALL tag key navigational and outbound clicks with stable `data-umami-event` names.
 
 #### Scenario: Hero and header navigation tracked
-- **WHEN** a visitor clicks `Empezar el tutorial`, `Pedir acceso`, `Apoyar el server`, or a header nav link with tracking enabled
-- **THEN** Umami records an event named `<area>-<action>` (e.g. `hero-pedir-whitelist`, `nav-plugins`) with the destination as event data
+- **WHEN** a visitor clicks `Ver cómo entrar`, `Pedir acceso`, `Apoyar el server`, or a header nav link with tracking enabled
+- **THEN** Umami records an event named `<area>-<action>` (e.g. `hero-pedir-acceso`, `nav-plugins`) with the destination as event data
 
 #### Scenario: Outbound and anchor links tracked
 - **WHEN** a visitor clicks Discord join, minecraft.net/Java/launcher downloads, free-launcher outbounds (MCOL, Free SM, Millida), Twitch follow, `/plugins`, `/support`, legales, or in-page anchors (`#whitelist`, `#paso1`, `#donar`)

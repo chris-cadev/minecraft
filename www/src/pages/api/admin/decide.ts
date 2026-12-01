@@ -25,16 +25,16 @@ export const POST: APIRoute = async ({ request }) => {
     if (unknownBackends.length > 0) {
       setApplyOutcome(id, 'apply-error', null);
       partes.push(`Backend sin instancia: ${unknownBackends.join(', ')}`);
-      setNote(id, partes.join(' — ') || null);
+      setNote(id, partes.join(' · ') || null);
     } else {
       const r = await applyAll(targets);
       setApplyOutcome(id, r.state, null);
       partes.push(r.state === 'applied' ? 'Aplicado' : `Apply: ${r.state}${r.detail ? ` (${r.detail})` : ''}`);
-      setNote(id, partes.join(' — ') || null);
+      setNote(id, partes.join(' · ') || null);
     }
   } else {
     if (nota) partes.push(nota);
-    decideRequest(id, decision, partes.join(' — ') || null);
+    decideRequest(id, decision, partes.join(' · ') || null);
   }
 
   return new Response(null, {

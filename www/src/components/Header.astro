@@ -11,7 +11,7 @@ const canalDirecto = loadCanal(process.env.TWITCH_CHANNEL);
       <span><strong>Nuestra guía Minecraft</strong><small>Solo para amigos · Con whitelist</small></span>
     </a>
     <nav class="nav" aria-label="Navegación principal">
-      <a class="enlace-secundario" href="/#empezar">Empezar</a>
+      <a class="enlace-secundario" href="/#empezar">Cómo entrar</a>
       <a class="enlace-secundario" href="/#servidores">Servidores</a>
       <a class="enlace-secundario" href="/#discord">Discord</a>
       <a class="enlace-secundario" href="/plugins">Plugins</a>
@@ -36,5 +36,7 @@ const canalDirecto = loadCanal(process.env.TWITCH_CHANNEL);
   .nav a{color:var(--texto-suave);text-decoration:none;font-size:15px;font-weight:600;padding:10px 12px;border-radius:var(--radio)}
   .nav a:hover{background:var(--superficie-2);color:var(--texto)}
   .nav .btn-pequeno{border:1px solid var(--borde-claro);color:var(--texto)}
+  /* Oculta la nav en móvil; Hero.astro muestra ahí sus atajos (max-width:820px,
+     mantener ambos breakpoints sincronizados). */
   @media(max-width:820px){.nav a.enlace-secundario{display:none}}
 </style>

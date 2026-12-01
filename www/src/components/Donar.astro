@@ -41,9 +41,9 @@ const faltan = Math.max(0, meta - recaudado);
           <div class="barra" role="progressbar" aria-valuenow={recaudado} aria-valuemin="0" aria-valuemax={meta} aria-label={`Recaudado ${recaudado} de ${meta}`}>
             <div class="relleno" style={`width:${porcentaje}%`}></div>
           </div>
-          {estado === 'vacio' && <p class="barra-estado">Aún $0 de ${meta} — sé el primero en echarle $50.</p>}
-          {estado === 'parcial' && <p class="barra-estado">${recaudado} de ${meta} ({porcentaje}%) — faltan ${faltan}.</p>}
-          {estado === 'cubierto' && <p class="barra-estado">Meta cubierta — gracias, todo prendido.</p>}
+          {estado === 'vacio' && <p class="barra-estado">Aún $0 de ${meta}. Sé el primero en echarle $50.</p>}
+          {estado === 'parcial' && <p class="barra-estado">${recaudado} de ${meta} ({porcentaje}%). Faltan ${faltan}.</p>}
+          {estado === 'cubierto' && <p class="barra-estado">Meta cubierta. Gracias, todo prendido.</p>}
         </div>
         {donadores.length > 0 && (
           <ul class="lista-donadores">
@@ -67,7 +67,7 @@ const faltan = Math.max(0, meta - recaudado);
             ))}
           </ul>
         )}
-        <p class="descripcion" style="margin-bottom:12px">Son ~$103 de luz medidos + lo que se lleva Stripe. Con {apoyos} compas que pongan ${TICKET} se arma. Voluntario, sin ventajas en juego — y si no puedes, igual juegas.</p>
+        <p class="descripcion" style="margin-bottom:12px">Son ~$103 de luz medidos + la comisión del pago en línea. Con {apoyos} compas que pongan ${TICKET} se arma. Voluntario, sin ventajas en juego. Y si no puedes, igual juegas.</p>
         <form class="donar-form" action="/api/donaciones/intento" method="post">
           <div class="campo">
             <label for="donar-nick">Tu nick *</label>

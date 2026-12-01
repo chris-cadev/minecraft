@@ -9,11 +9,11 @@ const { donarVisible = false } = Astro.props;
   <div class="contenedor heroe-reticula">
     <div>
       <p class="insignia"><i aria-hidden="true"></i> Página privada · No la compartas fuera del grupo</p>
-      <h1 id="titulo-guia">Cómo jugar Minecraft <span class="bloque-verde">con nosotros,</span> <span class="bloque-ambar">paso a paso.</span></h1>
-      <p class="subtitulo">Hola, esta guía es solo para amigos. Aquí te explicamos desde cero cómo entrar a nuestros mundos con whitelist. No necesitas saber de videojuegos: sigue los pasos a tu ritmo y te acompañamos, en unos 30 minutos estás dentro.</p>
+      <h1 id="titulo-guia">Cómo entrar a Minecraft <span class="bloque-verde">con nosotros,</span> <span class="bloque-ambar">paso a paso.</span></h1>
+      <p class="subtitulo">Hola, esta guía es solo para amigos. Te decimos cómo entrar a nuestros mundos: versión, nick exacto y dirección. En unos 30 minutos estás dentro; te acompañamos si te atoras.</p>
       <div class="acciones">
-        <a class="btn btn-primario" href="#paso1">Empezar el tutorial</a>
-        <a class="btn btn-calido" href="#whitelist">Pedir acceso</a>
+        <a class="btn btn-primario" href="#whitelist">Pedir acceso</a>
+        <a class="btn btn-calido" href="#paso1">Ver cómo entrar</a>
         {donarVisible && <a class="btn" href="#donar">Apoyar el server</a>}
       </div>
       <ol class="meta-hero" style="list-style:decimal;padding-left:22px;display:grid;gap:8px">
@@ -27,13 +27,14 @@ const { donarVisible = false } = Astro.props;
       <div class="arte-marco">
         <div class="arte-pie" style="border-bottom:1px solid var(--borde)">
           <span><strong>¿Qué necesitas?</strong></span>
-          <span class="etiqueta verde">5 cosas</span>
+          <span class="etiqueta verde">6 cosas</span>
         </div>
         <ul style="list-style:none;margin:0;padding:16px;display:grid;gap:12px;color:var(--texto-suave);font-size:15px">
           <li>✓ PC o móvil con Windows, Mac o Linux.</li>
           <li>✓ Conexión normal de casa.</li>
           <li>✓ 30 minutos tranquilos para instalar.</li>
           <li>✓ Tu nick exacto para pedir acceso.</li>
+          <li>✓ Una cuenta de Discord (es gratis): por ahí llegan el aviso de acceso y la versión.</li>
           <li>✓ La <strong style="color:var(--texto)">última estable que anunciamos en Discord</strong> (ahora 1.21).</li>
         </ul>
         <div class="arte-pie">
@@ -41,6 +42,17 @@ const { donarVisible = false } = Astro.props;
         </div>
       </div>
     </div>
+  </div>
+  <!-- Solo móvil: los enlaces del header se ocultan a <=820px (Header.astro) y no hay
+       menú; estos atajos cubren las secciones principales. Mismos ids que la nav. -->
+  <div class="contenedor">
+    <nav class="atajos" aria-label="Atajos de la guía">
+      <a href="#paso1">Cómo entrar</a>
+      <a href="#servidores">Servidores</a>
+      <a href="#whitelist">Whitelist</a>
+      <a href="#discord">Discord</a>
+      <a href="#faq">Preguntas</a>
+    </nav>
   </div>
 </section>
 
@@ -75,4 +87,17 @@ const { donarVisible = false } = Astro.props;
   .etiqueta.verde{background:#1d2a18;border-color:var(--verde-profundo);color:var(--verde-suave)}
   .ayuda{font-size:14px;color:var(--texto-tenue);margin:6px 0 0}
   .ayuda a{color:var(--texto-suave)}
+  /* Atajos de móvil: visibles solo donde Header.astro oculta la nav (max-width:820px;
+     si se cambia ese breakpoint, actualizar también aquí). */
+  .atajos{display:none}
+  @media(max-width:820px){
+    .atajos{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 -16px}
+  }
+  .atajos a{
+    font-family:var(--font-display);font-size:14px;text-decoration:none;
+    color:var(--texto-suave);background:#141b14;border:1px solid var(--borde-claro);
+    border-radius:var(--radio);padding:8px 14px;min-height:44px;
+    display:inline-flex;align-items:center;
+  }
+  .atajos a:hover{color:var(--texto);border-color:var(--verde-profundo)}
 </style>
