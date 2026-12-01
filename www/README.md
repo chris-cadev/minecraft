@@ -15,7 +15,7 @@ maqueta de referencia (no editar):
 |---|---|---|
 | `index.html` cabecera/nav (`.cabecera`) | `src/components/Header.astro` | pendiente (2.1) |
 | `index.html` héroe `#empezar` (`.heroe`) | `src/components/Hero.astro` | pendiente (2.1) |
-| `index.html` servidores `#servidores` | `src/components/ServerGrid.astro` (pestañas compactas por `backend`: filas Java/Bedrock con chip copiable + botón Copiar + badge en vivo; desvío documentado de la paridad) | hecho (5.6) |
+| `index.html` servidores `#servidores` | `src/components/ServerGrid.astro` (lista plana agrupada por `backend`: un `h3` por mundo + filas Java/Bedrock con chip copiable, botón Copiar y badge en vivo; sin pestañas — desvío documentado de la paridad) | hecho (5.6) |
 | `index.html` discord `#discord` (`.discord-marco`) | `src/components/Discord.astro` | pendiente (2.1) |
 | `index.html` tutorial `#paso1` (pasos 0–3, `.pasos`) | `src/components/Tutorial.astro` | pendiente (2.1) |
 | `index.html` normas `#normas` + FAQ `details` | `src/components/RulesFaq.astro` (anidado en `Tutorial.astro`, misma sección `#paso1`) | pendiente (2.1) |
@@ -56,7 +56,7 @@ npm run test:ui   # UI en Chromium real: Lightbox + reproductor de vídeo
   badge al terminar, ninguna duración en el control ni en los pies, y el
   token de radio aplicado a vídeo, tarjeta y botón.
 
-Ambas usan el arnés compartido `test/harness.mjs` (Chromium + CDP, sin
+Ambas usan las fixtures compartidas `test/fixtures.mjs` (Chromium + CDP, sin
 dependencias de npm). Necesitan `chromium` en el PATH
 (`CHROME_NODE=/ruta/al/navegador` para otro); `UI_SKIP_BUILD=1` salta la
 compilación cuando se encadenan.
@@ -237,7 +237,11 @@ provisionamiento deja el bind en `65532:65532` (dir `0700`, ficheros
 `0600`; inspección host con `sudo`, p. ej.
 `sudo cat ~/services/net.chrislabs/mc/www/.cloudflare/config.yml`).
 `WWW_TUNNEL` por defecto `mc_www`, `WWW_HOSTNAME` por defecto
-`mc.chrislabs.net`.
+`mc.chrislabs.net`. Nota operativa (2026-12-01): el túnel vivo se llama
+`net_chrislabs_net` (`a610261d-96d8-4dd6-b167-62cf29e68682`) — el nombre es
+cosmético, el sidecar usa el UUID del `config.yml`. Si `route dns` reclama
+`record with that host already exists` (restos de un A/AAAA previo),
+reintentar con `--overwrite-dns` antes de `route dns`.
 
 Vía canónica (desde este repo, efectos en labserv001 por SSH):
 
@@ -358,15 +362,62 @@ publicado para `www`.
   version?, description?, pieIzq?, pieDer?}]`, `edition`: `java` (defecto)
   o `bedrock`; puerto por defecto 25565/19132). El puerto se muestra
   siempre explícito (`host:puerto`) para copiar-pegar sin fallos.
-  `backend` agrupa Java + Bedrock del mismo servidor para las pestañas
-  y el conteo compartido. Se parsea por request; inválido o ausente →
+  `backend` agrupa Java + Bedrock del mismo servidor: un encabezado por mundo
+  con sus filas de transporte a la vista (sin pestañas, cambio
+  `flatten-server-address-rows`) y el conteo compartido. Se parsea por request; inválido o ausente →
   estado vacío en español, la página sigue 200.
-- Estado en vivo: ping directo Java SLP / Bedrock RakNet con timeout 2.5s
-  y caché 30s; "En línea · N/M" o "Sin respuesta" (nunca rompe la página).
+- Estado en vivo: se lee de la última muestra registrada por el sondeo de
+  presencia (ver "Tráfico de los mundos"), **no** de un ping dentro del request:
+  abrir la página ya no espera al sondeo (antes 2.69s en frío). "En línea · N/M"
+  o "Sin respuesta" (nunca rompe la página). 0 jugadores es "En línea · 0/M",
+  no "Sin respuesta": son cosas distintas. Sin escritor activado y sin muestras,
+  la tarjeta muestra el chip "Sin respuesta · pregunta en Discord" de siempre;
+  no se hace ningún ping en el render (haría exactamente lo que este cambio
+  quita).
   Bedrock con transporte NetherNet no responde al ping RakNet por diseño:
   si el puerto TCP acepta, se muestra "En línea" sin conteo.
   Mismo backend Java + Bedrock (Paper + Geyser): el conteo SLP del Java ya
   incluye a los Bedrock, así que la tarjeta Bedrock hereda el del Java de
   su mismo `backend` (o del primer Java en línea si no declara backend).
   Verificado en código: `src/lib/servidores.ts` + `src/lib/db.ts` +
-  `src/lib/mcstatus.ts`.
+  `src/lib/mcstatus.ts` + `src/lib/presencia.ts`.
+
+## Tráfico de los mundos
+
+El resumen de actividad se monta **una vez por mundo**, en la línea de su
+encabezado (`ServerGrid.astro`), nunca dentro de una fila de dirección: la
+banda describe el patrón del mundo, el badge describe el endpoint de esa fila.
+
+Un solo escritor sondea cada mundo en segundo plano y guarda **solo conteos**
+(cambio `add-presence-traffic-indicator`): nunca nicks, UUIDs ni pieles, y ningún
+recurso de terceros de avatares. Con `PRESENCIA_WRITER` vacío no pasa nada
+visible: la sección se comporta como si no existiera.
+
+- Sondeo: Java SLP / Bedrock RakNet por **backend**, no por tarjeta (Java y
+  Bedrock del mismo `backend` son un mismo mundo; sondear los dos contaría cada
+  jugador dos veces). Intervalo `PRESENCIA_INTERVALO_MS` (default 60s).
+- Tablas en el mismo SQLite de la whitelist: `presencia_samples` (crudas,
+  `PRESENCIA_RETENCION_MS`, default 48h), `presencia_horas` (media, pico,
+  minutos con tráfico y cobertura por hora) y `presencia_tipica`
+  (dia×hora). Un índice único `(unidad, ts)` hace que dos escritores no
+  dupliquen el tiempo medido.
+- Hueco ≠ vacío: un sondeo sin respuesta guarda `online = NULL` y baja
+  `coverage`; jamas se integra como "nadie adentro". Una hora caída reporta
+  cobertura baja ("sin datos"), no una curva en cero.
+- Zona: `PRESENCIA_TZ` (default `America/Tijuana`). No es cosmética: en UTC el
+  bucket dia×hora se desplaza horas y el patrón diría basura.
+- Línea "lo usual": `PRESENCIA_BASELINE` declarada a mano (perfil 7×24, lista de
+  puntos o mapa por unidad). Cada bucket dia×hora pasa a `observed` (p50/p75 de
+  sus últimas muestras) cuando acumula `PRESENCIA_OCURRENCIAS_MIN` días con
+  cobertura ≥ `PRESENCIA_COVERAGE_MIN`; mientras tanto manda lo declarado.
+- Niveles: `PRESENCIA_NIVELES` = mínimos de concurrencia para
+  tranquilo/movido/lleno (default `1,3,6`); 0 adentro es "casi vacío".
+- Lectura: `GET /api/presencia` (JSON, `Cache-Control: public, max-age=intervalo`)
+  alimenta el componente reutilizable `src/components/Trafico.astro` y el badge
+  de la tarjeta. Estados: `ok` / `vacio` / `sin-respuesta` / `sin-datos` /
+  `stale` / `sin-config`.
+- El badge se refresca solo mientras la página está abierta (pausa con la
+  pestaña oculta) y muestra la edad de la muestra. El texto que cambia **no** va
+  en una región `aria-live`: se re-anunciaría a cada refresco.
+- Verificado en código: `src/lib/presencia.ts` + `src/pages/api/presencia.ts` +
+  `test/presencia.test.mjs` + `test/presencia-api.test.mjs`.

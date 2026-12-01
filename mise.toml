@@ -188,3 +188,19 @@ run = "bash www/scripts/tunnel-provision.sh"
 [tasks."www:deploy"]
 description = "Sync www compose to labserv001 tunnel target, env-check, pull + up -d www www_cloudflare (run from repo host; --dry-run / --help supported)"
 run = "bash www/scripts/www-deploy.sh"
+
+[tasks."www:admin"]
+description = "Show the admin user configured on labserv001 (password is hash-only and never printed)"
+run = "bash www/scripts/www-admin.sh show"
+
+[tasks."www:admin-password"]
+description = "Change the admin password on labserv001 (prompts twice, stores sha256 in remote .env, recreates www)"
+run = "bash www/scripts/www-admin.sh set-password"
+
+[tasks."www:admin-tunnel"]
+description = "Ensure admin is up on labserv001, open background SSH tunnel and show the local panel link"
+run = "bash www/scripts/www-admin.sh tunnel"
+
+[tasks."www:admin-tunnel-stop"]
+description = "Close the background SSH tunnel to the admin panel"
+run = "bash www/scripts/www-admin.sh tunnel-stop"
