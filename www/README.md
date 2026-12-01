@@ -203,53 +203,73 @@ Servicios e imágenes (`WWW_REGISTRY` por defecto `registry:5000`,
 | `admin` | `registry:5000/mc-admin` | `127.0.0.1:8081:4321` (interno) | Basic Auth, `APPLIER_URL=http://applier:18080` |
 | `applier` | `registry:5000/mc-applier` | sin publicar | `RCON_HOST=host.docker.internal`, `rcon.env` montado `:ro` |
 | `cloudflare` | `cloudflare/cloudflared:2026.10.7` | efímero (`run --rm`) | provisioning: `login` / `create` / `route dns`; bind `./.cloudflare:/home/nonroot/.cloudflared` |
-| `www_cloudflare` | `cloudflare/cloudflared:2026.10.7` | persistente (`tunnel run ${WWW_TUNNEL:-mc_www}`, red `mcweb`) | ingress `<HOSTNAME> -> http://www:4321`; mismo bind que `cloudflare` |
+| `www_cloudflare` | `cloudflare/cloudflared:2026.10.7` | persistente (`tunnel run ${WWW_TUNNEL:-mc_www}`, red `mcweb`) | ingress `mc.chrislabs.net -> http://www:4321`; mismo bind que `cloudflare` |
 
 ```sh
-mise run www:build   # docker compose build (3 imágenes, sin secretos horneados)
-mise run www:push     # docker push x3 (requiere docker login registry:5000)
-mise run www:config   # renderiza el stack (ambos compose) sin arrancar nada
-mise run www:deploy   # pull + up -d www www_cloudflare (en labserv001, con www/.cloudflare/ preparado)
+mise run www:build             # docker compose build (3 imágenes, sin secretos horneados)
+mise run www:push               # docker push x3 (requiere docker login registry:5000)
+mise run www:config             # renderiza el stack (ambos compose) sin arrancar nada
+mise run www:tunnel-provision   # crea el túnel + DNS + config.yml en labserv001 vía SSH
+mise run www:deploy             # sync compose a labserv001, env-check, pull + up -d www www_cloudflare
 ```
 
-En labserv001: `mise run www:deploy` (equivale a `docker compose
---project-directory www -f www/docker-compose.yml
--f www/docker-compose.labserv001.yml up -d www www_cloudflare`) con
-`SERVERS_JSON`, `ADMIN_USER`, `ADMIN_PASSWORD_HASH` y `APPLIER_TOKEN` en
-el entorno. El volumen `whitelist-data` (`/data`) sobrevive a restarts y
-redeploys.
+Target en labserv001: `~/services/net.chrislabs/mc/www` (espejo del
+probado `~/services/net.chrislabs/www`), con `SERVERS_JSON`,
+`ADMIN_USER`, `ADMIN_PASSWORD_HASH` y `APPLIER_TOKEN` en el `.env` del
+target (0600, host-only) más opcionales `UMAMI_*`, `DISCORD_*`,
+`STRIPE_*`. El volumen `whitelist-data` (`/data`) sobrevive a restarts y
+redeploys. El deploy falla antes del pull nombrando la variable ausente
+(`www/scripts/check-www-env.sh`).
 El registry es plain-HTTP: el daemon de docker (build + labserv001)
 necesita `insecure-registries: ["registry:5000"]` y `docker login
-registry:5000` antes del primer push/pull.
+registry:5000` antes del primer push/pull; en labserv001 `registry`
+resuelve vía `/etc/hosts` a labserv002 (`192.168.100.67`).
 
-### Túnel Cloudflare (una vez, en labserv001)
+### Túnel Cloudflare (`mc_www` → `mc.chrislabs.net`)
 
 El servicio `cloudflare` es efímero (sin `command` ni `restart`); el
 persistente es `www_cloudflare`. Ambos comparten el mismo bind
-`./.cloudflare:/home/nonroot/.cloudflared` (dir `0700`, ficheros `0600`,
-gitignored, nunca en la imagen). `WWW_TUNNEL` por defecto `mc_www`
-(debe coincidir con el nombre del `tunnel create`); `<HOSTNAME>` es el
-dominio público final (pendiente Q1 del change `add-www-cloudflare-labserv001`).
+`./.cloudflare:/home/nonroot/.cloudflared` (host-only, gitignored,
+nunca en la imagen). La imagen `2026.10.7` corre como uid 65532 sin
+`HOME`: el servicio `cloudflare` fija
+`TUNNEL_ORIGIN_CERT=/home/nonroot/.cloudflared/cert.pem`, y el
+provisionamiento deja el bind en `65532:65532` (dir `0700`, ficheros
+`0600`; inspección host con `sudo`, p. ej.
+`sudo cat ~/services/net.chrislabs/mc/www/.cloudflare/config.yml`).
+`WWW_TUNNEL` por defecto `mc_www`, `WWW_HOSTNAME` por defecto
+`mc.chrislabs.net`.
+
+Vía canónica (desde este repo, efectos en labserv001 por SSH):
 
 ```sh
-docker compose --project-directory www -f www/docker-compose.yml -f www/docker-compose.labserv001.yml run --rm cloudflare tunnel login
-docker compose --project-directory www -f www/docker-compose.yml -f www/docker-compose.labserv001.yml run --rm cloudflare tunnel create mc_www
-docker compose --project-directory www -f www/docker-compose.yml -f www/docker-compose.labserv001.yml run --rm cloudflare tunnel route dns mc_www '<HOSTNAME>'
+mise run www:tunnel-provision -- --dry-run   # muestra cada paso remoto sin tocar nada
+mise run www:tunnel-provision                # reusa cert.pem del sitio hermano, create mc_www (o reuso), route dns, config.yml
 ```
 
-Asegurar `www/.cloudflare/config.yml` en labserv001:
+Equivalente manual (en labserv001, dentro del target; el bind debe ser
+del uid 65532 antes de crear, y el servicio ya fija `HOME` + `TUNNEL_ORIGIN_CERT`):
+
+```sh
+cd ~/services/net.chrislabs/mc/www
+sudo chown -R 65532:65532 .cloudflare && sudo chmod 700 .cloudflare
+docker compose -f docker-compose.yml -f docker-compose.labserv001.yml run --rm cloudflare tunnel create mc_www
+docker compose -f docker-compose.yml -f docker-compose.labserv001.yml run --rm cloudflare tunnel route dns mc_www 'mc.chrislabs.net'
+```
+
+Asegurar `~/services/net.chrislabs/mc/www/.cloudflare/config.yml`:
 
 ```yaml
-tunnel: <TUNEL>
-credentials-file: /home/nonroot/.cloudflared/<TUNNEL_ID>.json
+tunnel: <ID del tunnel mc_www>
+credentials-file: /home/nonroot/.cloudflared/<ID>.json
 ingress:
-  - hostname: <HOSTNAME>
+  - hostname: mc.chrislabs.net
     service: http://www:4321
   - service: http_status:404
 ```
 
-Luego `mise run www:deploy`; el edge de Cloudflare sirve `https://<HOSTNAME>`
-vía el túnel y ningún puerto host queda publicado para `www`.
+Luego `mise run www:deploy`; el edge de Cloudflare sirve
+`https://mc.chrislabs.net` vía el túnel y ningún puerto host queda
+publicado para `www`.
 
 ## Whitelist y SQLite
 
