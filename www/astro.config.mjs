@@ -37,6 +37,11 @@ export default defineConfig({
         access: 'secret',
         optional: true,
       }),
+      PUBLIC_HOST: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
       UMAMI_HOST_URL: envField.string({
         context: 'server',
         access: 'secret',

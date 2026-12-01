@@ -6,7 +6,7 @@ export interface Insignia {
   verde: boolean;
 }
 
-import { getLiveStatus, type LiveStatus } from './mcstatus';
+import { getLiveStatus, type LiveStatus } from './mcstatus.ts';
 
 export interface ServidorCfg {
   nombre: string;

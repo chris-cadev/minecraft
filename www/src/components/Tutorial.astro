@@ -1,13 +1,23 @@
 ---
 import '../styles/guias.css';
+import { AVISO_CONTRASENA_VISIBLE, CLAUSULA_CAMINOS } from '../lib/avisos';
 import RulesFaq from './RulesFaq.astro';
 import WhitelistFormCard from './WhitelistFormCard.astro';
 ---
 <section class="seccion" id="paso1" aria-labelledby="titulo-tutorial">
   <div class="contenedor">
-    <p class="kicker">Desde cero</p>
-    <h2 id="titulo-tutorial">Jugar Minecraft con amigos, desde cero</h2>
+    <p class="kicker">Cómo entrar</p>
+    <h2 id="titulo-tutorial">Entrar a nuestros mundos, paso a paso</h2>
     <p class="descripcion">Si tienes prisa, lee solo los resúmenes con ◉. El detalle queda abajo para cuando lo necesites.</p>
+    <nav class="saltos" aria-label="Saltos de la guía">
+      <a href="#p0">Paso 0</a>
+      <a href="#p1">Paso 1</a>
+      <a href="#p2">Paso 2</a>
+      <a href="#p3">Paso 3</a>
+      <a href="#p4">Paso 4</a>
+      <a href="#normas">Normas</a>
+      <a href="#faq">FAQ</a>
+    </nav>
     <div class="resumen" aria-label="Resumen de 30 segundos">
       <p><strong>◉ 30 segundos:</strong> instala el launcher → elige la última estable que anunciamos en Discord → pide acceso con tu nick → copia la dirección o usa la que te pasamos por privado, entra y crea tu contraseña con <code>/register</code>.</p>
       <p><strong>◆ Versión:</strong> última estable que anunciamos en Discord (ahora 1.21). Si sale una nueva, espera 1–2 semanas y no actualices hasta el aviso en Discord.</p>
@@ -36,7 +46,6 @@ import WhitelistFormCard from './WhitelistFormCard.astro';
         <p style="color:var(--texto-suave);margin:0 0 16px">Tienes dos opciones para entrar. Elige la tuya:</p>
         <div class="descargas" aria-label="Descargas directas">
           <a class="btn btn-primario btn-pequeno" href="https://www.minecraft.net/es-es/download" target="_blank" rel="noopener">Descargar Minecraft</a>
-          <a class="btn btn-fantasma btn-pequeno" href="https://adoptium.net/temurin/releases/" target="_blank" rel="noopener">Descargar Java</a>
           <a class="btn btn-fantasma btn-pequeno" href="#launchers-gratis">Ver launchers gratis</a>
         </div>
         <div class="doble-camino">
@@ -51,10 +60,10 @@ import WhitelistFormCard from './WhitelistFormCard.astro';
             </ol>
             <figure class="captura">
               <img
-                src="/capturas/paso1-descarga-minecraft.png"
+                src="/capturas/paso1-descarga-minecraft.webp"
                 alt="Página de descarga de minecraft.net con el botón verde “Descargar para Windows” y el enlace “Ver abajo” para otras versiones."
-                width="1920"
-                height="1080"
+                width="1280"
+                height="720"
                 loading="lazy"
               />
               <figcaption>La página oficial de descarga: pulsa <strong>Descargar para Windows</strong> (si usas Mac o Linux, mira “Ver abajo”).</figcaption>
@@ -93,10 +102,10 @@ import WhitelistFormCard from './WhitelistFormCard.astro';
           </ol>
           <figure class="captura">
             <img
-              src="/capturas/paso1-java-temurin.png"
+              src="/capturas/paso1-java-temurin.webp"
               alt="Página “Descargar Temurin JDK” de adoptium.net con las versiones LTS (JDK 25, 21 y 17) y los paquetes por sistema operativo."
-              width="1920"
-              height="1080"
+              width="1280"
+              height="720"
               loading="lazy"
             />
             <figcaption>Descarga de Temurin en adoptium.net: elige tu sistema operativo. Solo hazlo si el juego te pide Java.</figcaption>
@@ -126,24 +135,42 @@ import WhitelistFormCard from './WhitelistFormCard.astro';
             <h4>3A · Abre Multijugador</h4>
             <p>En el menú principal pulsa <strong>Multijugador</strong>.</p>
             <figure class="captura">
-              <div class="captura-marco" aria-hidden="true"><span>Foto 3A · Menú</span></div>
-              <figcaption>Foto pendiente de la banda: menú principal con Multijugador marcado.</figcaption>
+              <img
+                src="/capturas/paso3-menu-multijugador.webp"
+                alt="Menú principal de Minecraft Java Edition con el botón Multijugador señalado con flechas rojas."
+                width="1280"
+                height="699"
+                loading="lazy"
+              />
+              <figcaption>En el menú principal, pulsa <strong>Multijugador</strong>.</figcaption>
             </figure>
           </div>
           <div class="camino">
             <h4>3B · Pulsa Añadir servidor</h4>
             <p>Abajo del todo, pulsa <strong>Añadir servidor</strong>.</p>
             <figure class="captura">
-              <div class="captura-marco" aria-hidden="true"><span>Foto 3B · Añadir</span></div>
-              <figcaption>Foto pendiente de la banda: lista de mundos con el botón Añadir marcado.</figcaption>
+              <img
+                src="/capturas/paso3-anadir-servidor.webp"
+                alt="Pantalla «Play Multiplayer» del juego con el botón Add Server señalado con flechas rojas."
+                width="1280"
+                height="699"
+                loading="lazy"
+              />
+              <figcaption>En la lista de mundos, pulsa <strong>Add Server</strong>.</figcaption>
             </figure>
           </div>
           <div class="camino">
             <h4>3C · Pega la dirección y guarda</h4>
             <p>En dirección pega la dirección con Copiar o la que te pasamos por privado en Discord y pulsa <strong>Listo</strong>. No compartas la dirección fuera del grupo.</p>
             <figure class="captura">
-              <div class="captura-marco" aria-hidden="true"><span>Foto 3C · Dirección</span></div>
-              <figcaption>Foto pendiente de la banda: campo de dirección con la dirección ya pegada.</figcaption>
+              <img
+                src="/capturas/paso3-pegar-direccion.webp"
+                alt="Formulario «Add Server» con el campo Server Address vacío y el botón Done, señalados con marcas rojas."
+                width="1280"
+                height="699"
+                loading="lazy"
+              />
+              <figcaption>Pega la dirección en <strong>Server Address</strong> y pulsa <strong>Done</strong>.</figcaption>
             </figure>
           </div>
           <div class="camino">
@@ -161,11 +188,11 @@ import WhitelistFormCard from './WhitelistFormCard.astro';
         <p class="guia-numero"><span class="paso-icono" aria-hidden="true">🔑</span> Paso 4 · 2 minutos</p>
         <h3 id="p4">Crea tu contraseña (solo la primera vez)</h3>
         <p class="tldr">◉ Te sale una ventana para tu contraseña; si no sale, usa el chat con <code>/register</code> o <code>/login</code>. Tienes 60 segundos.</p>
-        <p style="color:var(--texto-suave);margin:0 0 12px">Al entrar verás que no puedes moverte ni escribir: es la protección contra suplantación. Prueba primero la ventana; si no te sale (pasa en algunos móviles), usa el chat. Nadie entra a tu cuenta sin tu contraseña.</p>
+        <p style="color:var(--texto-suave);margin:0 0 12px">Al entrar verás que no puedes moverte ni escribir: es la protección contra suplantación. Prueba primero la ventana; si no te sale (pasa en algunos móviles), usa el chat. Ten presente que la contraseña {CLAUSULA_CAMINOS}. Nadie entra a tu cuenta sin tu contraseña.</p>
         <div class="doble-camino">
           <div class="camino">
             <h4>4A · Con la ventana (lo normal)</h4>
-            <p>Te sale un formulario para tu contraseña:</p>
+            <p>Te sale un formulario para tu contraseña ({CLAUSULA_CAMINOS}):</p>
             <ol>
               <li><strong>Primera vez:</strong> escribe tu contraseña dos veces y pulsa Register.</li>
               <li><strong>Siguientes veces:</strong> escribe tu contraseña una vez y pulsa el botón de entrar.</li>
@@ -173,18 +200,18 @@ import WhitelistFormCard from './WhitelistFormCard.astro';
             <p>Ya puedes jugar. No compartas tu contraseña con nadie.</p>
             <figure class="captura">
               <img
-                src="/capturas/paso4-registro-ventana.png"
-                alt="Ventana “Register” del servidor: campos Password y Confirm Password con el botón Register debajo."
-                width="1920"
-                height="1080"
+                src="/capturas/paso4-registro-ventana.webp"
+                alt="Ventana “Register” del servidor: los campos Password y Confirm Password dejan ver la contraseña en texto plano mientras se escribe, con el botón Register debajo."
+                width="1280"
+                height="720"
                 loading="lazy"
               />
-              <figcaption>La ventana aparece sola al entrar: escribe tu contraseña dos veces y pulsa <strong>Register</strong>.</figcaption>
+              <figcaption>La ventana aparece sola al entrar: escribe tu contraseña dos veces y pulsa <strong>Register</strong> ({CLAUSULA_CAMINOS}).</figcaption>
             </figure>
           </div>
           <div class="camino">
             <h4>4B · Con el chat (si no sale la ventana)</h4>
-            <p>Abre el chat (tecla <strong>T</strong> en Java, botón de chat en Bedrock/móvil) y escribe:</p>
+            <p>Abre el chat (tecla <strong>T</strong> en Java, botón de chat en Bedrock/móvil) y escribe ({CLAUSULA_CAMINOS}):</p>
             <ol>
               <li><strong>Primera vez:</strong> <code>/register tu-contraseña tu-contraseña</code> (dos veces la misma).</li>
               <li><strong>Siguientes veces:</strong> <code>/login tu-contraseña</code>.</li>
@@ -192,19 +219,34 @@ import WhitelistFormCard from './WhitelistFormCard.astro';
             <p>Si tardas más de 60 segundos te saca: vuelve a entrar e inténtalo de nuevo, quédate tranqui.</p>
             <figure class="captura">
               <img
-                src="/capturas/paso4-registro-chat.png"
+                src="/capturas/paso4-registro-chat.webp"
                 alt="Chat del juego con el aviso “Please, register to the server with the command: /register” y el comando escrito abajo."
-                width="1920"
-                height="1080"
+                width="1280"
+                height="720"
                 loading="lazy"
               />
               <figcaption>Si no sale la ventana, el chat te recuerda el comando: escribe <code>/register tu-contraseña tu-contraseña</code>.</figcaption>
             </figure>
           </div>
         </div>
+        <p class="aviso">{AVISO_CONTRASENA_VISIBLE}</p>
         <p class="aviso">Ponte trucha con tu contraseña: si la olvidas, no crees otra cuenta. Pide en Discord que la reseteen y te avisamos para poner una nueva con <code>/register</code>.</p>
       </article>
     </div>
     <RulesFaq />
   </div>
 </section>
+
+<style>
+  /* Barra de saltos (NN/g layer-cake): chips como los tabs de ServerGrid. */
+  .saltos{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px}
+  .saltos a{
+    font-family:var(--font-display);font-size:14px;text-decoration:none;
+    color:var(--texto-suave);background:#141b14;border:1px solid var(--borde-claro);
+    border-radius:var(--radio);padding:8px 14px;min-height:44px;
+    display:inline-flex;align-items:center;
+  }
+  .saltos a:hover{color:var(--texto);border-color:var(--verde-profundo)}
+  /* Compensa la cabecera pegajosa al saltar dentro de la guía. */
+  #p0,#p1,#p2,#p3,#p4{scroll-margin-top:80px}
+</style>

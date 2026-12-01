@@ -107,6 +107,46 @@ export function getDb(ruta?: string): DatabaseSync {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
     CREATE INDEX IF NOT EXISTS idx_donations_mes_estado ON donations(mes, estado, id);
+    -- Presencia (cambio add-presence-traffic-indicator): solo conteos. Sin
+    -- nicks, sin UUIDs, sin datos de jugadores: lo que se guarda y se sirve
+    -- es cuántos, nunca quiénes. online NULL = hueco (sondeo sin respuesta),
+    -- nunca 0 por fallo: 0 es "miramos y no había nadie".
+    CREATE TABLE IF NOT EXISTS presencia_samples (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      unidad TEXT NOT NULL,
+      ts INTEGER NOT NULL,
+      online INTEGER,
+      max INTEGER,
+      reachable INTEGER NOT NULL DEFAULT 0,
+      creado_en TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_presencia_unidad_ts
+      ON presencia_samples(unidad, ts);
+    CREATE INDEX IF NOT EXISTS idx_presencia_ts ON presencia_samples(ts);
+    CREATE TABLE IF NOT EXISTS presencia_horas (
+      unidad TEXT NOT NULL,
+      hora TEXT NOT NULL,
+      media REAL,
+      pico INTEGER,
+      trafico_minutos REAL NOT NULL DEFAULT 0,
+      muestras INTEGER NOT NULL DEFAULT 0,
+      alcanzables INTEGER NOT NULL DEFAULT 0,
+      coverage REAL NOT NULL DEFAULT 0,
+      actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (unidad, hora)
+    );
+    CREATE TABLE IF NOT EXISTS presencia_tipica (
+      unidad TEXT NOT NULL,
+      dia INTEGER NOT NULL,
+      hora INTEGER NOT NULL,
+      p50 REAL,
+      p75 REAL,
+      coverage REAL NOT NULL DEFAULT 0,
+      fuente TEXT NOT NULL DEFAULT 'declared',
+      dias INTEGER NOT NULL DEFAULT 0,
+      actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (unidad, dia, hora)
+    );
   `);
   // Migración ligera: columna de monto visible por separado (opt-in del
   // monto sin salir de la lista: `nick + donó`). Tablas viejas la suman.
@@ -427,4 +467,165 @@ export function curateChatMessage(
        RETURNING *`,
     )
     .get(status, id, status) as ChatMessage | undefined;
+}
+
+// --- Presencia (cambio add-presence-traffic-indicator) --------------------
+// Solo conteos agregados: ninguna de estas filas puede nombrar a un jugador.
+
+export interface MuestraPresencia {
+  unidad: string;
+  /** epoch ms alineado al intervalo de sondeo (clave del dedupe). */
+  ts: number;
+  /** Jugadores dentro; NULL = no medible (sondeo sin respuesta). */
+  online: number | null;
+  max: number | null;
+  reachable: boolean;
+}
+
+/** Idempotente por (unidad, ts): un segundo escritor reemplaza, no duplica. */
+export function registrarMuestraPresencia(m: MuestraPresencia, ruta?: string): void {
+  const d = getDb(ruta);
+  d.prepare(
+    `INSERT INTO presencia_samples (unidad, ts, online, max, reachable)
+     VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(unidad, ts) DO UPDATE SET
+       online = excluded.online, max = excluded.max, reachable = excluded.reachable`,
+  ).run(m.unidad, m.ts, m.online, m.max, m.reachable ? 1 : 0);
+}
+
+export function ultimaMuestraPresencia(unidad: string, ruta?: string): MuestraPresencia | undefined {
+  const d = getDb(ruta);
+  const r = d
+    .prepare('SELECT * FROM presencia_samples WHERE unidad = ? ORDER BY ts DESC LIMIT 1')
+    .get(unidad) as
+    | { unidad: string; ts: number; online: number | null; max: number | null; reachable: number }
+    | undefined;
+  return r && { ...r, reachable: r.reachable === 1 };
+}
+
+/** Muestras de todas las unidades en [desde, hasta], ordenadas por ts. */
+export function muestrasPresencia(desde: number, hasta: number, ruta?: string): MuestraPresencia[] {
+  const d = getDb(ruta);
+  const rows = d
+    .prepare(
+      `SELECT unidad, ts, online, max, reachable FROM presencia_samples
+        WHERE ts >= ? AND ts <= ? ORDER BY ts ASC, unidad ASC`,
+    )
+    .all(desde, hasta) as {
+    unidad: string;
+    ts: number;
+    online: number | null;
+    max: number | null;
+    reachable: number;
+  }[];
+  return rows.map((r) => ({ ...r, reachable: r.reachable === 1 }));
+}
+
+export interface HoraPresencia {
+  unidad: string;
+  /** Clave local `YYYY-MM-DDHH` (zona del grupo, nunca UTC). */
+  hora: string;
+  media: number | null;
+  pico: number | null;
+  traficoMinutos: number;
+  muestras: number;
+  alcanzables: number;
+  coverage: number;
+}
+
+export function guardarHoraPresencia(h: HoraPresencia, ruta?: string): void {
+  const d = getDb(ruta);
+  d.prepare(
+    `INSERT INTO presencia_horas
+       (unidad, hora, media, pico, trafico_minutos, muestras, alcanzables, coverage, actualizado_en)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+     ON CONFLICT(unidad, hora) DO UPDATE SET
+       media = excluded.media, pico = excluded.pico,
+       trafico_minutos = excluded.trafico_minutos, muestras = excluded.muestras,
+       alcanzables = excluded.alcanzables, coverage = excluded.coverage,
+       actualizado_en = datetime('now')`,
+  ).run(
+    h.unidad,
+    h.hora,
+    h.media,
+    h.pico,
+    h.traficoMinutos,
+    h.muestras,
+    h.alcanzables,
+    h.coverage,
+  );
+}
+
+export function horasPresenciaEntre(
+  unidad: string,
+  desde: string,
+  hasta: string,
+  ruta?: string,
+): HoraPresencia[] {
+  const d = getDb(ruta);
+  const rows = d
+    .prepare(
+      `SELECT * FROM presencia_horas WHERE unidad = ? AND hora >= ? AND hora <= ?
+        ORDER BY hora ASC`,
+    )
+    .all(unidad, desde, hasta) as {
+    unidad: string;
+    hora: string;
+    media: number | null;
+    pico: number | null;
+    trafico_minutos: number;
+    muestras: number;
+    alcanzables: number;
+    coverage: number;
+  }[];
+  return rows.map((r) => ({
+    unidad: r.unidad,
+    hora: r.hora,
+    media: r.media,
+    pico: r.pico,
+    traficoMinutos: r.trafico_minutos,
+    muestras: r.muestras,
+    alcanzables: r.alcanzables,
+    coverage: r.coverage,
+  }));
+}
+
+export type FuenteTipica = 'declared' | 'observed';
+
+export interface PuntoTipico {
+  unidad: string;
+  /** 0 = domingo … 6 = sábado, en la zona local del grupo. */
+  dia: number;
+  hora: number;
+  p50: number | null;
+  p75: number | null;
+  coverage: number;
+  fuente: FuenteTipica;
+  dias: number;
+}
+
+export function guardarPuntoTipico(t: PuntoTipico, ruta?: string): void {
+  const d = getDb(ruta);
+  d.prepare(
+    `INSERT INTO presencia_tipica
+       (unidad, dia, hora, p50, p75, coverage, fuente, dias, actualizado_en)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+     ON CONFLICT(unidad, dia, hora) DO UPDATE SET
+       p50 = excluded.p50, p75 = excluded.p75, coverage = excluded.coverage,
+       fuente = excluded.fuente, dias = excluded.dias,
+       actualizado_en = datetime('now')`,
+  ).run(t.unidad, t.dia, t.hora, t.p50, t.p75, t.coverage, t.fuente, t.dias);
+}
+
+export function puntosTipicos(unidad: string, ruta?: string): PuntoTipico[] {
+  const d = getDb(ruta);
+  return d
+    .prepare('SELECT * FROM presencia_tipica WHERE unidad = ? ORDER BY dia, hora')
+    .all(unidad) as PuntoTipico[];
+}
+
+/** Devuelve cuántas filas crudas se borraron (retención). */
+export function purgarMuestrasPresencia(antesDe: number, ruta?: string): number {
+  const d = getDb(ruta);
+  return d.prepare('DELETE FROM presencia_samples WHERE ts < ?').run(antesDe).changes;
 }

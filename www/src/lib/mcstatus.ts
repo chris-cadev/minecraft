@@ -8,9 +8,21 @@ import dgram from 'node:dgram';
 
 export interface LiveStatus {
   online: boolean;
+  /**
+   * El sondeo obtuvo una respuesta del server (aunque reporte 0 jugadores).
+   * `false` = timeout o error: NO es "nadie adentro", es "no pudimos mirar".
+   * Sin este campo el integrador de presencia sumaría huecos como vacíos.
+   */
+  reachable?: boolean;
   players?: number;
   max?: number;
   latencyMs?: number;
+}
+
+/** Alcanzable con el shape actual: `online` implicó siempre respuesta. */
+export function esAlcanzable(s?: LiveStatus): boolean {
+  if (!s) return false;
+  return s.reachable ?? s.online;
 }
 
 const TIMEOUT_MS = 2500;
@@ -54,7 +66,7 @@ function pingJava(host: string, port: number): Promise<LiveStatus> {
       }
       resolve(s);
     };
-    const timer = setTimeout(() => done({ online: false }), TIMEOUT_MS);
+    const timer = setTimeout(() => done({ online: false, reachable: false }), TIMEOUT_MS);
     const sock = net.connect(port, host, () => {
       const addr = Buffer.from(host, 'utf8');
       const handshake = Buffer.concat([
@@ -82,6 +94,7 @@ function pingJava(host: string, port: number): Promise<LiveStatus> {
         clearTimeout(timer);
         done({
           online: true,
+          reachable: true,
           players: json?.players?.online,
           max: json?.players?.max,
           latencyMs: Date.now() - t0,
@@ -92,11 +105,11 @@ function pingJava(host: string, port: number): Promise<LiveStatus> {
     });
     sock.on('error', () => {
       clearTimeout(timer);
-      done({ online: false });
+      done({ online: false, reachable: false });
     });
     sock.on('timeout', () => {
       clearTimeout(timer);
-      done({ online: false });
+      done({ online: false, reachable: false });
     });
     sock.setTimeout(TIMEOUT_MS);
   });
@@ -143,7 +156,7 @@ function pingBedrock(host: string, port: number): Promise<LiveStatus> {
       }
       resolve(s);
     };
-    const timer = setTimeout(() => done({ online: false }), TIMEOUT_MS);
+    const timer = setTimeout(() => done({ online: false, reachable: false }), TIMEOUT_MS);
     sock.on('message', (msg: Buffer) => {
       try {
         if (msg[0] !== 0x1c) return;
@@ -153,24 +166,29 @@ function pingBedrock(host: string, port: number): Promise<LiveStatus> {
         off += 2;
         const parts = msg.subarray(off, off + len).toString('utf8').split(';');
         clearTimeout(timer);
+        // Respondió: aunque `online` salga falso el server sí está mirando,
+        // así que esto es una medición (quizá 0 jugadores), no un hueco.
+        const jug = Number(parts[4]);
+        const cap = Number(parts[5]);
         done({
           online: parts[0] === 'MCPE' || parts.length > 5,
-          players: Number(parts[4]),
-          max: Number(parts[5]),
+          reachable: true,
+          players: Number.isFinite(jug) ? jug : undefined,
+          max: Number.isFinite(cap) ? cap : undefined,
           latencyMs: Date.now() - t0,
         });
       } catch {
         /* seguir esperando */
       }
     });
-    sock.on('error', () => done({ online: false }));
+    sock.on('error', () => done({ online: false, reachable: false }));
     const req = Buffer.alloc(1 + 8 + 16 + 8);
     req[0] = 0x01;
     req.writeBigUInt64BE(BigInt(Date.now()), 1);
     RAKNET_MAGIC.copy(req, 9);
     req.writeBigUInt64BE(0x1234567890abcdefn, 25);
     sock.send(req, port, host, (err) => {
-      if (err) done({ online: false });
+      if (err) done({ online: false, reachable: false });
     });
   });
 }
@@ -189,7 +207,7 @@ export async function getLiveStatus(
     if (!status.online && (await pingTcp(host, port))) {
       // NetherNet no responde al ping RakNet por diseño: si el puerto TCP
       // acepta, el túnel está vivo pero sin conteo de jugadores.
-      status = { online: true };
+      status = { online: true, reachable: true };
     }
   } else {
     status = await pingJava(host, port);

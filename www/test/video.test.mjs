@@ -8,9 +8,9 @@
  *
  * Uso:  npm run test:ui:video   (npm run test:ui encadena las dos suites)
  * Requiere: `chromium` en el PATH (o CHROME_NODE=/ruta/al/navegador).
- * El cableado compartido vive en ./harness.mjs.
+ * El cableado compartido vive en ./fixtures.mjs.
  */
-import { abrir, cerrar, sleep } from './harness.mjs';
+import { abrir, cerrar, sleep } from './fixtures.mjs';
 
 let ent = null;
 try {

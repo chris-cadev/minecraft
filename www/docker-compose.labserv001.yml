@@ -41,7 +41,7 @@ services:
   # apuntan a cert.pem dentro del bind (si HOME falta, el login escribe en
   # /root/.cloudflared del contenedor efímero y el cert se pierde con --rm).
   cloudflare:
-    image: cloudflare/cloudflared:2026.10.7
+    image: cloudflare/cloudflared:2026.11.2
     environment:
       HOME: /home/nonroot
       TUNNEL_ORIGIN_CERT: /home/nonroot/.cloudflared/cert.pem
@@ -51,7 +51,7 @@ services:
   # Persistente: conecta el túnel y enruta <HOSTNAME> -> http://www:4321.
   # WWW_TUNNEL por defecto mc_www (debe coincidir con `tunnel create`).
   www_cloudflare:
-    image: cloudflare/cloudflared:2026.10.7
+    image: cloudflare/cloudflared:2026.11.2
     command: tunnel run ${WWW_TUNNEL:-mc_www}
     volumes:
       - ./.cloudflare:/home/nonroot/.cloudflared

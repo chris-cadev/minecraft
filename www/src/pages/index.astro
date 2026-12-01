@@ -11,7 +11,8 @@ import PluginsTeaser from '../components/PluginsTeaser.astro';
 import WhitelistForm from '../components/WhitelistForm.astro';
 import Donar from '../components/Donar.astro';
 import Footer from '../components/Footer.astro';
-import { loadServidores, loadLiveStatuses } from '../lib/servidores';
+import { loadServidores } from '../lib/servidores';
+import { aplicarMuestras } from '../lib/presencia';
 import { loadCanal } from '../lib/stream';
 import { loadDonaciones, resumenMesDonaciones } from '../lib/donaciones';
 import { SERVERS_JSON, TWITCH_CHANNEL, STRIPE_DONATE_URL, DONACIONES_META, DONACIONES_MES } from 'astro:env/server';
@@ -28,17 +29,14 @@ const donadoresBarra = barra.donadores.map((d) => ({
 }));
 
 // Servidores desde env por request (tarea 2.3). Sin SERVERS_JSON → estado vacío.
+// El badge sale de la última muestra del sondeo: abrir la página no espera al ping.
 const servidores = loadServidores(SERVERS_JSON);
-await loadLiveStatuses(servidores);
+aplicarMuestras(servidores);
 // Canal de Twitch por request. Vacío → sin sección de directo (empty state).
 const canal = loadCanal(TWITCH_CHANNEL);
-const tituloServidores =
-  servidores.length === 0
-    ? 'Aún no hay mundos visibles'
-    : `Tenemos ${servidores.length} ${servidores.length === 1 ? 'mundo' : 'mundos'} entre amigos`;
 ---
 <Base
-  title="Cómo jugar con nosotros — Guía privada Minecraft"
+  title="Entra a nuestro Minecraft privado · Guía para amigos"
   description="Guía privada para amigos: cómo entrar paso a paso a nuestros mundos Minecraft con whitelist."
 >
   <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -46,7 +44,7 @@ const tituloServidores =
   <main id="contenido">
     <Hero donarVisible={donar.visible} />
     {canal && <Directo canal={canal} />}
-    <ServerGrid servidores={servidores} titulo={tituloServidores} />
+    <ServerGrid servidores={servidores} />
     {donar.visible && <Donar meta={donar.meta} mes={donar.mes} recaudado={barra.recaudado} donadores={donadoresBarra} />}
     <Discord />
     <Tutorial />

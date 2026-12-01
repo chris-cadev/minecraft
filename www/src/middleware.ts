@@ -1,6 +1,17 @@
 import { defineMiddleware } from 'astro:middleware';
 import { ADMIN_PASSWORD_HASH, ADMIN_USER, PUBLIC_ONLY } from 'astro:env/server';
+import { ensurePresencia } from './lib/presencia.ts';
 import crypto from 'node:crypto';
+
+// El sondeo de presencia arranca con el proceso (astro 5.18 no trae
+// src/instrumentation.ts, y el middleware es el primer módulo del grafo del
+// servidor standalone). `ensurePresencia()` es idempotente y no hace nada sin
+// PRESENCIA_WRITER=1, así que en build/tests queda desactivado.
+try {
+  ensurePresencia();
+} catch {
+  /* sin gate ni DB accesible: la página sigue sirviendo igual */
+}
 
 function sha256hex(s: string): string {
   return crypto.createHash('sha256').update(s, 'utf8').digest('hex');
@@ -39,7 +50,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const esAdmin = pathname === '/admin' || pathname.startsWith('/admin/') || pathname.startsWith('/api/admin/');
   if (!esAdmin) return next();
   // Servicio público (compose `www` con PUBLIC_ONLY=1): el panel no existe
-  // aquí — 404 sin reto de auth para no revelar nada.
+  // aquí: 404 sin reto de auth para no revelar nada.
   if (PUBLIC_ONLY === '1') {
     return new Response('No encontrado.', { status: 404 });
   }

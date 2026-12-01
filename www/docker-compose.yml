@@ -13,6 +13,7 @@ services:
       DB_PATH: /data/whitelist.db
       SERVERS_JSON: ${SERVERS_JSON:-[]}
       TWITCH_CHANNEL: ${TWITCH_CHANNEL:-}
+      PUBLIC_HOST: ${PUBLIC_HOST:-}
       OVERLAY_TOKEN: ${OVERLAY_TOKEN:-}
       PUBLIC_ONLY: "1"
       UMAMI_HOST_URL: ${UMAMI_HOST_URL:-}
@@ -23,6 +24,13 @@ services:
       DONACIONES_MES: ${DONACIONES_MES:-}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      # Presencia (add-presence-traffic-indicator): SOLO este servicio sondea.
+      # El healthcheck lo despierta cada 10s, así que el bucle no depende de que
+      # haya visitantes. admin lleva el gate vacío a propósito (abajo).
+      PRESENCIA_WRITER: ${PRESENCIA_WRITER:-}
+      PRESENCIA_INTERVALO_MS: ${PRESENCIA_INTERVALO_MS:-}
+      PRESENCIA_TZ: ${PRESENCIA_TZ:-}
+      PRESENCIA_BASELINE: ${PRESENCIA_BASELINE:-}
     volumes:
       - whitelist-data:/data
     restart: unless-stopped
@@ -40,6 +48,9 @@ services:
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
       APPLIER_URL: http://applier:18080
       APPLIER_TOKEN: ${APPLIER_TOKEN:-}
+      # Un solo escritor de presencia: el panel nunca sondea aunque comparta env.
+      PRESENCIA_WRITER: ""
+      PRESENCIA_TZ: ${PRESENCIA_TZ:-}
     volumes:
       - whitelist-data:/data
     restart: unless-stopped

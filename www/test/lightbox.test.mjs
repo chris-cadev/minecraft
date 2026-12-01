@@ -4,9 +4,9 @@
  *
  * Uso:  npm run test:ui
  * Requiere: `chromium` en el PATH (o CHROME_NODE=/ruta/al/navegador).
- * El cableado compartido (build, preview, navegador, CDP) vive en ./harness.mjs.
+ * El cableado compartido (build, preview, navegador, CDP) vive en ./fixtures.mjs.
  */
-import { abrir, cerrar, sleep } from './harness.mjs';
+import { abrir, cerrar, sleep } from './fixtures.mjs';
 
 let ent = null;
 try {

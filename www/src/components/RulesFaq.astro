@@ -1,8 +1,11 @@
 ---
 import '../styles/guias.css';
+import { AVISO_CORTO } from '../lib/avisos';
 ---
 
 <style>
+  /* Compensa la cabecera pegajosa al saltar desde la barra de la guía. */
+  #normas,#faq{scroll-margin-top:80px}
   .video-dialogo{
     border:1px solid var(--borde-claro);border-radius:var(--radio);
     background:var(--superficie);color:var(--texto);padding:0;
@@ -34,7 +37,7 @@ import '../styles/guias.css';
         <li><strong>Avisa si traes a alguien:</strong> cada persona pide acceso con su nick.</li>
       </ul>
     </article>
-    <div>
+    <div id="faq">
       <article class="guia" aria-labelledby="g4" style="margin-bottom:16px">
         <p class="guia-numero">Dudas de amigos</p>
         <h3 id="g4">Preguntas que me hacen</h3>
@@ -71,14 +74,14 @@ import '../styles/guias.css';
       </details>
       <details>
         <summary>Entro y no me puedo mover, ¿está roto?</summary>
-        <p>No, es la protección con contraseña. Primera vez: abre el chat con <strong>T</strong> y escribe <code>/register tu-contraseña tu-contraseña</code>. Siguientes veces: <code>/login tu-contraseña</code>. Tienes 60 segundos; si te saca por tiempo, entra de nuevo.</p>
+        <p>No, es la protección con contraseña. Primera vez: abre el chat con <strong>T</strong> y escribe <code>/register tu-contraseña tu-contraseña</code>. Siguientes veces: <code>/login tu-contraseña</code>. Tienes 60 segundos; si te saca por tiempo, entra de nuevo. {AVISO_CORTO}</p>
       </details>
       <details>
         <summary>Olvidé mi contraseña, ¿qué hago?</summary>
-        <p>Pide en Discord que la reseteen y te avisamos para poner una nueva al entrar. No crees otra cuenta con otro nick: el acceso es por nick exacto.</p>
+        <p>{AVISO_CORTO} Te la reseteamos por ahí y te avisamos para poner una nueva al entrar. No crees otra cuenta con otro nick: el acceso es por nick exacto.</p>
       </details>
       <details>
-        <summary>¿Se suben fotos al tutorial?</summary>
+        <summary>¿Se suben fotos a la guía?</summary>
         <p>Sí. Los recuadros grises son fotos pendientes de la banda: las subirán jugadores del grupo.</p>
       </details>
     </div>

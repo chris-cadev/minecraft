@@ -1,4 +1,7 @@
 ---
+import { AVISO_CORTO } from '../lib/avisos';
+import Trafico from './Trafico.astro';
+
 export interface Insignia {
   texto: string;
   verde: boolean;
@@ -7,6 +10,10 @@ export interface Insignia {
 export interface EntradaServidor {
   edition: string;
   direccion: string;
+  /** Unidad de presencia de este backend (para el chip y el widget). */
+  unidad?: string;
+  /** false = "IP por mensaje privado": no hay dirección que probar ni copiar. */
+  visible: boolean;
   live?: { online: boolean; players?: number; max?: number };
 }
 
@@ -30,6 +37,8 @@ export interface Servidor {
   pieIzq: string;
   pieDer: string;
   backend?: string;
+  /** Dirección del backend (ausente = IP por mensaje privado). */
+  host?: string;
   live?: { online: boolean; players?: number; max?: number };
 }
 
@@ -39,7 +48,6 @@ interface Props {
 }
 
 const { servidores, titulo } = Astro.props;
-const tituloServidores = titulo ?? 'Mundos entre amigos';
 
 function tituloGrupo(nombre: string): string {
   return nombre.replace(/\s+(java|bedrock)$/i, '').trim() || nombre;
@@ -54,8 +62,22 @@ for (const s of servidores) {
     grupos.push(g);
   }
   const edition = /bedrock/i.test(s.nombre) ? 'Bedrock' : /java/i.test(s.nombre) ? 'Java' : s.nombre;
-  g.entradas.push({ edition, direccion: s.direccion, live: s.live });
+  g.entradas.push({
+    edition,
+    direccion: s.direccion,
+    unidad: s.backend || s.nombre,
+    visible: Boolean(s.host),
+    live: s.live,
+  });
 }
+// El titular sale del mismo agrupamiento que pinta la lista: un mundo con IP
+// privada es un mundo aunque no se pueda sondear, y así el número no puede
+// contradecir a lo que el visitante cuenta en pantalla.
+const tituloServidores =
+  titulo ??
+  (grupos.length === 0
+    ? 'Aún no hay mundos visibles'
+    : `Tenemos ${grupos.length} ${grupos.length === 1 ? 'mundo' : 'mundos'} entre amigos`);
 ---
 <section class="seccion" id="servidores" aria-labelledby="titulo-servidores">
   <div class="contenedor">
@@ -64,34 +86,46 @@ for (const s of servidores) {
     <p class="descripcion">Supervivencia y un creativo chico, sin minijuegos. Todos los mundos piden acceso con whitelist: pide acceso con tu nick exacto y te avisamos por privado en Discord. Si la tarjeta trae botón Copiar, copia la dirección tal cual; si dice “IP por mensaje privado”, te la pasamos por Discord.</p>
     <p class="version-aviso"><strong>◆ Última estable que anunciamos en Discord (ahora 1.21).</strong> Casi siempre jugamos en la última. Si sale una nueva, tardamos 1–2 semanas en actualizar: no actualices hasta el aviso en Discord.</p>
     {grupos.length > 0 ? (
-      <div class="tabs">
-        {grupos.map((g, i) => (
-          <input class="tab-radio" type="radio" name="servidor-tab" id={`tab-servidor-${i}`} checked={i === 0} />
-        ))}
-        <div class="tab-lista" role="tablist" aria-label="Mundos">
-          {grupos.map((g, i) => (
-            <label class="tab" role="tab" for={`tab-servidor-${i}`}>{g.titulo}</label>
-          ))}
-        </div>
-        {grupos.map((g, i) => (
-          <div class="tab-panel" role="tabpanel" data-panel={i}>
-            {g.descripcion && <p class="tab-desc">{g.descripcion}</p>}
+      <div class="mundos">
+        {grupos.map((g) => (
+          <article class="grupo">
+            <div class="grupo-cabecera">
+              <h3 class="grupo-titulo">{g.titulo}</h3>
+              <Trafico grupo={g.id} compacto />
+            </div>
+            {g.descripcion && <p class="grupo-desc">{g.descripcion}</p>}
             <ul class="filas-server">
               {g.entradas.map((e) => (
                 <li class="fila-server">
                   <span class="etiqueta">{e.edition}</span>
-                  <code class="direccion-chip">{e.direccion}</code>
-                  <button class="btn-copiar" type="button" data-copiar={e.direccion}>Copiar</button>
-                  {e.live && e.live.online ? (
-                    <span class="etiqueta verde">● En línea{e.live.players !== undefined && e.live.max !== undefined ? ` · ${e.live.players}/${e.live.max}` : ''}</span>
-                  ) : e.live ? (
-                    <span class="etiqueta">○ Sin respuesta · pregunta en Discord</span>
-                  ) : null}
+                  {e.visible ? (
+                    <>
+                      <code class="direccion-chip">{e.direccion}</code>
+                      <button class="btn-copiar" type="button" data-copiar={e.direccion}>Copiar</button>
+                      <span class="etiqueta" data-badge={e.unidad} data-viva={e.live && e.live.online ? 'si' : 'no'}>
+                        {e.live && e.live.online
+                          ? `En línea${e.live.players !== undefined && e.live.max !== undefined ? ` · ${e.live.players}/${e.live.max}` : ''}`
+                          : 'Sin respuesta · pregunta en Discord'}
+                      </span>
+                    </>
+                  ) : (
+                    <span class="privado">IP por mensaje privado: te la pasamos por Discord.</span>
+                  )}
                 </li>
               ))}
             </ul>
-          </div>
+          </article>
         ))}
+
+        {/* Entrada rápida fusionada (cambio flatten-server-address-rows): la
+            dirección ya está arriba, una sola vez. Queda lo único de ese
+            bloque, con el id conservado para enlaces ya compartidos. */}
+        <p class="nota-conexion" id="entrada-rapida">
+          <strong>¿Ya tienes acceso?</strong> Copia la dirección de tu edición
+          (Java o Bedrock) tal cual, usa la versión anunciada arriba y, la primera
+          vez, crea tu contraseña con <code>/register tu-contraseña tu-contraseña</code>;
+          después <code>/login tu-contraseña</code>. {AVISO_CORTO}
+        </p>
       </div>
     ) : (
     <div class="vacio" role="status">
@@ -106,6 +140,11 @@ for (const s of servidores) {
 </section>
 
 <script>
+  // El chip "En línea" se refresca solo mientras la página está abierta
+  // (mismo bucle que el widget de tráfico: uno por página).
+  import { asegurarRefresco } from '../lib/presencia-client.ts';
+  asegurarRefresco(document);
+
   // Botones copiar (mejora progresiva: sin JS la dirección se selecciona a mano).
   document.querySelectorAll('[data-copiar]').forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -136,28 +175,19 @@ for (const s of servidores) {
 </script>
 
 <style>
-  .tabs{margin:0 0 8px}
-  .tab-radio{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
-  .tab-lista{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
-  .tab{
-    font-family:var(--font-display);font-size:15px;cursor:pointer;
-    color:var(--texto-suave);background:#141b14;border:1px solid var(--borde-claro);
-    border-radius:var(--radio);padding:10px 18px;min-height:44px;
-    display:inline-flex;align-items:center;
+  /* Agrupación por proximidad (cambio flatten-server-address-rows): 24px entre
+     mundos, 8px dentro de un mundo → la pertenencia se lee, no se clichea. */
+  .mundos{display:grid;gap:24px;margin:0 0 8px}
+  .grupo{border-left:2px solid var(--borde-claro);padding-left:14px}
+  .grupo-cabecera{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 10px}
+  .grupo-titulo{font-family:var(--font-display);font-size:17px;margin:0;color:var(--texto)}
+  .grupo-desc{margin:0 0 10px;color:var(--texto-suave);font-size:15px}
+  .privado{color:var(--texto-suave);font-size:14px}
+  .nota-conexion{
+    border:1px solid var(--borde);border-radius:var(--radio);background:var(--superficie);
+    padding:14px 16px;color:var(--texto-suave);font-size:15px;max-width:72ch;margin:0;
   }
-  .tab:hover{color:var(--texto);border-color:var(--verde-profundo)}
-  .tab-panel{display:none;background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio);padding:20px}
-  .tabs:has(#tab-servidor-0:checked) [data-panel="0"],
-  .tabs:has(#tab-servidor-1:checked) [data-panel="1"],
-  .tabs:has(#tab-servidor-2:checked) [data-panel="2"],
-  .tabs:has(#tab-servidor-3:checked) [data-panel="3"],
-  .tabs:has(#tab-servidor-4:checked) [data-panel="4"],
-  .tabs:has(#tab-servidor-5:checked) [data-panel="5"]{display:block}
-  @supports not selector(:has(*)) {
-    .tab-panel{display:block;margin-top:16px}
-    .tab-lista{display:none}
-  }
-  .tab-desc{margin:0 0 12px;color:var(--texto-suave);font-size:15px}
+  .nota-conexion code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#0e130e;border:1px solid var(--borde-claro);padding:2px 6px;border-radius:4px;color:var(--verde-suave);font-size:14px}
   .filas-server{display:grid;gap:8px;margin:0;padding:0;list-style:none}
   .fila-server{
     display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;
@@ -165,7 +195,8 @@ for (const s of servidores) {
     border-radius:var(--radio);padding:10px 12px;
   }
   .etiqueta{font-size:13px;font-weight:700;padding:6px 10px;border-radius:20px;border:1px solid var(--borde-claro);color:var(--texto-suave);background:#141b14;display:inline-flex;align-items:center;gap:6px}
-  .etiqueta.verde{background:#1d2a18;border-color:var(--verde-profundo);color:var(--verde-suave)}
+  .etiqueta.verde,.etiqueta[data-viva="si"]{background:#1d2a18;border-color:var(--verde-profundo);color:var(--verde-suave)}
+  .etiqueta[data-viva="no"]{color:var(--texto-suave)}
   .direccion-chip{
     font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
     font-size:14px;color:#fff;user-select:all;
@@ -173,7 +204,7 @@ for (const s of servidores) {
   .btn-copiar{
     font:inherit;font-size:13px;font-weight:700;
     color:var(--texto);background:#141b14;border:1px solid var(--borde-claro);
-    border-radius:var(--radio);padding:8px 12px;min-height:36px;cursor:pointer;
+    border-radius:var(--radio);padding:10px 14px;min-height:44px;cursor:pointer;
   }
   .btn-copiar:hover{border-color:var(--verde);color:var(--texto)}
   :focus-visible{outline:3px solid var(--ambar);outline-offset:3px;border-radius:4px}

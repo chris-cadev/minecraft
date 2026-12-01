@@ -13,10 +13,20 @@
  * Captura 2 (Paso 2): NO es imagen — ahí va el formulario real y reutilizable
  * `WhitelistFormCard.astro` montado en `Tutorial.astro` (prefijo "paso2-").
  *
- * Huecos que SE MANTIENEN como caja de placeholder (no se pueden capturar
- * desde la web: viven en el launcher o dentro del juego) — no fabricar nada:
- *   - Foto 1B · Versión, Foto 1C · Launcher, Foto 1D · Nick
- *   - Foto 3A · Menú, 3B · Añadir, 3C · Dirección, 3D · Entrar
+ * Aporte manual publicado (Paso 3, fotos de la banda en
+ * `public/capturas/paso3-*.png`; la 3C está sanitizada: sin notificación
+ * del SO y sin dirección real):
+ *   - Foto 3A · Menú      → public/capturas/paso3-menu-multijugador.png
+ *   - Foto 3B · Añadir     → public/capturas/paso3-anadir-servidor.png
+ *   - Foto 3C · Dirección  → public/capturas/paso3-pegar-direccion.png
+ *
+ * Huecos que SE MANTIENEN como caja de placeholder (aún sin foto real) —
+ * no fabricar nada:
+ *   - Foto 1B · Versión, Foto 1C · Launcher, Foto 1D · Nick, Foto 3D · Entrar
+ *
+ * Después de regenerar o reemplazar cualquier PNG de esta carpeta, ejecutar
+ * `npm run capturas:webp` (scripts/comprime-capturas.mjs): el sitio sirve los
+ * .webp comprimidos y los .png quedan como fuente versionada.
  *
  * El launcher/in-game necesita una captura real de quien tenga el juego;
  * hasta entonces Tutorial.astro conserva el `.captura-marco` con su leyenda.

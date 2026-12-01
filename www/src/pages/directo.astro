@@ -4,16 +4,17 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import StreamEmbed from '../components/StreamEmbed.astro';
 import DestacadosChat from '../components/DestacadosChat.astro';
-import { loadCanal, twitchUrl } from '../lib/stream';
+import { loadCanal, resolveParent, twitchUrl } from '../lib/stream';
 import { listCuratedFeed, type ChatMessage } from '../lib/db';
 import { ensureChatIngest } from '../lib/twitch-chat.ts';
-import { TWITCH_CHANNEL } from 'astro:env/server';
+import { TWITCH_CHANNEL, PUBLIC_HOST } from 'astro:env/server';
 import '../styles/guias.css';
 
 // Canal por request. Vacío → página 200 con estado offline (empty state),
 // sin iframes ni menciones a Twitch salvo el enlace para seguir el canal.
 const canal = loadCanal(TWITCH_CHANNEL);
-const parent = Astro.url.hostname;
+// PUBLIC_HOST manda (prod tras túnel/proxy); vacío o inválido → host del request.
+const parent = resolveParent(PUBLIC_HOST, Astro.url.hostname);
 // La ingesta vive en este proceso: la página del directo la asegura.
 let destacados: ChatMessage[] = [];
 if (canal) {
@@ -22,7 +23,7 @@ if (canal) {
 }
 ---
 <Base
-  title="Directo en Twitch — Guía privada Minecraft"
+  title="Directo en Twitch · Guía privada Minecraft"
   description="Nuestro directo en Twitch en español: reproductor y chat. Si no hay nadie en vivo, sigue el canal para que te avise."
 >
   <a class="saltar" href="#contenido">Saltar al contenido</a>
