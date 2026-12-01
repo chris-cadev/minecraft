@@ -63,6 +63,10 @@ unset _d
 : "${AUTHME_VERSION:=6.0.1}"
 # PacketEvents (AuthMe ProtectInventory/DenyTabComplete dependency, no config).
 : "${PACKETEVENTS_VERSION:=2.14.0}"
+# SkinsRestorer (offline skins, base plugin for both instances).
+: "${SKINSRESTORER_VERSION:=15.12.6}"
+# Backuper (hourly world+state backups, core plugin for survival + creative).
+: "${BACKUPER_VERSION:=4.1.3}"
 : "${MC_MEMORY_MIN:=1G}"
 : "${MC_MEMORY_MAX:=4G}"
 : "${TMUX_SESSION:=minecraft}"
@@ -81,12 +85,14 @@ unset _d
 # FORCE_GAMEMODE forces every login to GAME_MODE (true/false, empty = don't touch).
 : "${FORCE_GAMEMODE:=}"
 : "${GEYSER_PORT:=19132}"
+# ONLINE_MODE off = offline (no-premium) + SkinsRestorer; on = premium-only Mojang auth.
+: "${ONLINE_MODE:=off}"
 
 # Assignments forwarded to remote run.sh invocations (wrappers + deploy).
 # Computed after .env load so task-level overrides win. REMOTE_DIR is FIRST
 # and mandatory: without it the remote side falls back to the main-server
 # default and one instance operates on the other's directory.
-REMOTE_RUN_ENV="REMOTE_DIR='$REMOTE_DIR' MC_VERSION='$MC_VERSION' PAPER_BUILD='$PAPER_BUILD' MC_MEMORY_MIN='$MC_MEMORY_MIN' MC_MEMORY_MAX='$MC_MEMORY_MAX' TMUX_SESSION='$TMUX_SESSION' EULA='$EULA' MC_SERVER_PORT='$MC_SERVER_PORT' LEVEL_TYPE='$LEVEL_TYPE' LEVEL_GENERATOR_SETTINGS='$LEVEL_GENERATOR_SETTINGS' GAME_MODE='$GAME_MODE' FORCE_GAMEMODE='$FORCE_GAMEMODE' GEYSER_PORT='$GEYSER_PORT'"
+REMOTE_RUN_ENV="REMOTE_DIR='$REMOTE_DIR' MC_VERSION='$MC_VERSION' PAPER_BUILD='$PAPER_BUILD' MC_MEMORY_MIN='$MC_MEMORY_MIN' MC_MEMORY_MAX='$MC_MEMORY_MAX' TMUX_SESSION='$TMUX_SESSION' EULA='$EULA' MC_SERVER_PORT='$MC_SERVER_PORT' LEVEL_TYPE='$LEVEL_TYPE' LEVEL_GENERATOR_SETTINGS='$LEVEL_GENERATOR_SETTINGS' GAME_MODE='$GAME_MODE' FORCE_GAMEMODE='$FORCE_GAMEMODE' GEYSER_PORT='$GEYSER_PORT' ONLINE_MODE='$ONLINE_MODE'"
 
 FILL_API="https://fill.papermc.io/v3/projects/paper"
 # NOTE (Nov 2026): Paper API v2 (api.papermc.io) is sunset (410 gone).
@@ -288,6 +294,26 @@ packetevents_resolve() {
 # packetevents_jar_url <version> — direct spigot jar download URL.
 packetevents_jar_url() {
   echo "https://github.com/retrooper/packetevents/releases/download/v$1/packetevents-spigot-$1.jar"
+}
+
+# skinsrestorer_resolve <want-version> — echo "<version>". "latest" queries Hangar.
+skinsrestorer_resolve() {
+  local want="$1" tag
+  if [ "$want" != "latest" ]; then
+    echo "$want"
+    return 0
+  fi
+  tag="$(curl -fsSL --max-time 20 "https://hangar.papermc.io/api/v1/projects/SRTeam/SkinsRestorer/versions?limit=1&offset=0&chan=Release" 2>/dev/null | grep -o '"name":"[^"]*"' | head -1 | cut -d'"' -f4)" || true
+  if [ -z "${tag:-}" ]; then
+    echo "error: could not resolve latest SkinsRestorer version (network/API?)." >&2
+    return 1
+  fi
+  echo "$tag"
+}
+
+# skinsrestorer_jar_url <version> — direct PAPER jar download URL (HangarCDN).
+skinsrestorer_jar_url() {
+  echo "https://hangarcdn.papermc.io/plugins/SRTeam/SkinsRestorer/versions/$1/PAPER/SkinsRestorer.jar"
 }
 
 MODRINTH_API="https://api.modrinth.com/v2"

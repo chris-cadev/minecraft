@@ -83,6 +83,23 @@ fetch_packetevents() { # <want-version> <dest-jar>
 }
 fetch_packetevents "$PACKETEVENTS_VERSION" "$REPO_ROOT/server/plugins/packetevents.jar"
 
+echo "resolving SkinsRestorer (Paper $SKINSRESTORER_VERSION) ..."
+fetch_skinsrestorer() { # <want-version> <dest-jar>
+  local want_v="$1" dest="$2" version url marker
+  version="$(skinsrestorer_resolve "$want_v")" || return 1
+  marker="$dest.version"
+  if [ -f "$marker" ] && [ "$(cat "$marker")" = "skinsrestorer/$version/Paper" ] && [ -f "$dest" ]; then
+    echo "skinsrestorer already at $version (Paper)"
+    return 0
+  fi
+  url="$(skinsrestorer_jar_url "$version")"
+  echo "downloading skinsrestorer $version (Paper) ..."
+  curl -fsSL --max-time 300 -o "$dest.tmp" "$url"
+  mv "$dest.tmp" "$dest"
+  echo "skinsrestorer/$version/Paper" > "$marker"
+}
+fetch_skinsrestorer "$SKINSRESTORER_VERSION" "$REPO_ROOT/server/plugins/skinsrestorer.jar"
+
 # Gameplay plugins (add-gameplay-plugins): survival-only. The creative:* mise
 # tasks set GAMEPLAY_PLUGINS=false inline, which skips the fetches below AND
 # excludes the jars from the sync (spec: plugin-curation / Survival-only
@@ -105,6 +122,10 @@ fetch_modrinth_plugin() { # <slug> <pin> <dest-jar>
   mv "$dest.tmp" "$dest"
   echo "modrinth/$slug/$version" > "$marker"
 }
+
+echo "resolving Backuper (core Paper backup, both instances) ..."
+require_var "BACKUPER_VERSION"
+fetch_modrinth_plugin "backuper" "$BACKUPER_VERSION" "$REPO_ROOT/server/plugins/backuper.jar"
 
 if [ "$GAMEPLAY_PLUGINS" = "false" ]; then
   echo "GAMEPLAY_PLUGINS=false: skipping gameplay plugin fetch (creative instance)."

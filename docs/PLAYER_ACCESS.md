@@ -22,10 +22,19 @@ Java (Microsoft) account is needed — any Bedrock player you invite can join.
 
 ## Primer ingreso: registra tu password
 
-1. Entra con tu nick whitelisteado.
+1. Entra con tu nick whitelisteado (Java premium o no-premium, mismo nick siempre).
 2. Escribe `/register <password> <password>` (dos veces la misma).
 3. En siguientes sesiones: `/login <password>`.
 4. Tienes 60 segundos; si te patea por tiempo, vuelve a entrar e inténtalo de nuevo.
+
+## No-premium (sin cuenta Mojang/Microsoft)
+
+Funciona en survival y creative, sin mods:
+
+1. En tu launcher offline pon EXACTO el nick que te whitelisteamos (mayusculas importan).
+2. Entra con la direccion Java normal y haz `/register` / `/login` igual que todos.
+3. Tu skin se restaura sola si tu nick coincide con una cuenta premium; si no, pide `/skin set <nick-premium>` a un operador o usa `/skin set <url>` cuando este habilitado.
+4. Si tu nick no esta en whitelist, el server te rechaza antes del login (anti-robo de nick).
 
 ## Comandos de juego (survival)
 

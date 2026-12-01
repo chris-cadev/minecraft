@@ -149,13 +149,20 @@ ensure_property() {
 # only when LEVEL_TYPE is set (applies to FRESH worlds; existing worlds ignore
 # it). white-list is always enforced: a restart must never silently open a
 # private server (runtime `whitelist on` alone may not survive every path, and
-# a `whitelist remove` is meaningless while enforcement is off). Geyser's
-# Bedrock port is pre-seeded before first boot and patched on
+# a `whitelist remove` is meaningless while enforcement is off). online-mode
+# is always enforced from ONLINE_MODE (off/false -> false, anything else ->
+# true) so .env is source of truth for offline (no-premium + SkinsRestorer).
+# Geyser's Bedrock port is pre-seeded before first boot and patched on
 # later boots (scoped to the bedrock: block so remote: stays intact).
 ensure_instance_identity() {
   mkdir -p "$SERVER_DIR"
   ensure_property "$SERVER_DIR/server.properties" "server-port" "$MC_SERVER_PORT"
   ensure_property "$SERVER_DIR/server.properties" "white-list" "true"
+  local _online_value="true"
+  case "${ONLINE_MODE:-off}" in
+    off|false|FALSE|OFF|False|0) _online_value="false" ;;
+  esac
+  ensure_property "$SERVER_DIR/server.properties" "online-mode" "$_online_value"
   if [ -n "${LEVEL_TYPE:-}" ]; then
     ensure_property "$SERVER_DIR/server.properties" "level-type" "$LEVEL_TYPE"
   fi

@@ -104,6 +104,30 @@ cq() {
   esac
 }
 
+# offline_uuid <name> — Mojang offline UUID (OfflinePlayer:<name>, v3).
+# Paper en online-mode=false autentica con este UUID, pero `whitelist add`
+# siempre resuelve el premium via Mojang. Sin esto, add/remove "pasan" pero
+# el jugador sigue fuera de la whitelist (mismo sintoma que somerice__).
+offline_uuid() {
+  python3 -c 'import hashlib,sys,uuid; n=sys.argv[1]; h=hashlib.md5(("OfflinePlayer:"+n).encode()).digest(); b=bytearray(h); b[6]=(b[6]&0x0f)|0x30; b[8]=(b[8]&0x3f)|0x80; print(uuid.UUID(bytes=bytes(b)))' "$1"
+}
+
+# fix_offline_uuid — tras `whitelist add`, reescribe el entry con el UUID
+# offline y recarga. Solo Java + ONLINE_MODE=off; Bedrock (fwhitelist) intacto.
+fix_offline_uuid() { # <player>
+  local player="$1" uuid json
+  case "${ONLINE_MODE:-off}" in
+    off|false|FALSE|OFF|False|0) ;;
+    *) return 0 ;;
+  esac
+  uuid="$(offline_uuid "$player")" || return 1
+  json="$(ssh_remote "cat '$REMOTE_DIR/whitelist.json'" 2>/dev/null)" || return 1
+  json="$(printf '%s' "$json" | PLAYER="$player" UUID="$uuid" python3 -c 'import json,os,sys; d=json.load(sys.stdin); p=os.environ["PLAYER"].lower(); u=os.environ["UUID"]; [e.__setitem__("uuid",u) for e in d if e.get("name","").lower()==p]; print(json.dumps(d,indent=2))')" || return 1
+  printf '%s' "$json" | ssh_remote "cat > '$REMOTE_DIR/whitelist.json'" || return 1
+  out="$(cmd_send "whitelist reload" 2>/dev/null)" || return 1
+  echo "Fixed offline UUID $uuid for '$player' (online-mode=off)."
+}
+
 # Online-name candidates for kick: Java joins as-is; Bedrock joins with the
 # Floodgate "." prefix (spaces become "_" when replace-spaces is on, stay a
 # space when off — try every variant, kick is best-effort).
@@ -357,12 +381,18 @@ case "$CMD" in
     line="$(console_cmd)" || exit 1
     if [ "$DRY_RUN" = "1" ]; then
       echo "(dry-run: would send to tmux '$TMUX_SESSION' on $LABSERV_USER@$LABSERV_HOST: $line)"
+      if ! use_fwhitelist; then
+        case "${ONLINE_MODE:-off}" in
+          off|false|FALSE|OFF|False|0) echo "(dry-run: would fix offline UUID for '$PLAYER' + whitelist reload)" ;;
+        esac
+      fi
       exit 0
     fi
     require_session || exit 3
     out="$(cmd_send "$line")"
     show_tail "$out"
     if echo "$out" | grep -qiE "Added .+ to the whitelist|already whitelisted|is already whitelisted|has been added to the whitelist"; then
+      if ! use_fwhitelist; then fix_offline_uuid "$PLAYER" || exit 1; fi
       exit 0
     elif use_fwhitelist && [ -n "$(echo "$out" | tr -d '[:space:]')" ] \
       && ! echo "$out" | grep -qiE "error|unable|could not|unexpected|fail|invalid|usage|does not exist|incorrect argument|nothing has changed|not on the whitelist"; then

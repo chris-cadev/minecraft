@@ -113,6 +113,59 @@ ssh -p "$LABSERV_PORT" "$LABSERV_USER@$LABSERV_HOST" "cd '$REMOTE_DIR/plugins' &
 # Finally revert the pins + fetch block (git revert) and: mise run deploy && mise run restart
 ```
 
+## World backups (Backuper, both instances)
+
+Hourly local backups via the Backuper plugin (Modrinth `backuper`, pinned by
+`BACKUPER_VERSION`, core plugin so creative also receives it):
+
+- Every 60 min, zip in `plugins/Backuper/Backups`, keep latest **24** per
+  instance. `skipDuplicateBackup: true` → cycles with no player/world changes
+  produce no zip and evict nothing.
+- Contents: `world/` (all three dimensions live inside it on 26.x) plus
+  **state only**: `whitelist.json`, AuthMe `authme.db`, LuckPerms H2,
+  BlockProt `blocks.yml` + `data/`, ServerWaypoint `waypoints/`, SimpleTP
+  `homes.mv.db`. No jars, no configs, no logs. Config is versioned at
+  `server/plugins/Backuper/config.yml` (source of truth, deployed by
+  `mise run deploy` / `creative:deploy`).
+
+```sh
+# Manual backup (forces a zip even with no changes; auto cycles skip instead):
+ssh -p "$LABSERV_PORT" "$LABSERV_USER@$LABSERV_HOST" "tmux send-keys -t 'minecraft' 'backuper backup local' C-m"
+ssh -p "$LABSERV_PORT" "$LABSERV_USER@$LABSERV_HOST" "tmux send-keys -t 'minecraft-creative' 'backuper backup local' C-m"
+# List zips:
+ssh -p "$LABSERV_PORT" "$LABSERV_USER@$LABSERV_HOST" "ls -la /home/chris/services/minecraft/plugins/Backuper/Backups/"
+```
+
+Restore (manual, per instance — example survival; creative uses
+`/home/chris/services/minecraft-creative` + session `minecraft-creative`):
+
+```sh
+mise run stop   # or creative:stop
+# On labserv001: unzip the chosen backup into a staging dir, then copy back.
+# NOTE: state files are stored FLAT (basename only). Mapping:
+#   whitelist.json            -> ./whitelist.json
+#   authme.db                 -> plugins/AuthMe/authme.db
+#   luckperms-h2-v2.mv.db     -> plugins/LuckPerms/luckperms-h2-v2.mv.db
+#   blocks.yml                -> plugins/BlockProtReloaded/blocks.yml
+#   data/                     -> plugins/BlockProtReloaded/data/
+#   waypoints/                -> plugins/ServerWaypoint/waypoints/
+#   homes.mv.db               -> plugins/SimpleTP/homes.mv.db
+#   world/                    -> ./world/ (replace whole dir)
+ssh -p "$LABSERV_PORT" "$LABSERV_USER@$LABSERV_HOST" "cd /home/chris/services/minecraft/plugins/Backuper/Backups && unzip -l '<name>.zip'"
+mise run start  # then sleep:apply (gamerule lives in the world, see above)
+```
+
+Notes:
+
+- Creative logs five harmless `addDirectoryToBackup ... does not exist!` WARNs
+  per backup (LuckPerms/BlockProt/waypoints/SimpleTP are survival-only); the
+  zip still contains its world + whitelist + AuthMe.
+- Every `deploy` re-pushes the versioned `config.yml`, resetting Backuper's
+  `lastBackup`/`lastChange` → the next cycle after a deploy backs up
+  unconditionally once. Harmless.
+- `backuper backup local` from the console always forces; the hourly
+  scheduler is what skips on no-change.
+
 ## Common failures
 
 | Symptom | Cause → fix |

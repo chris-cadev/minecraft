@@ -1,0 +1,166 @@
+# Backuper config — versioned source of truth (Backuper 4.1.3, configVersion 16.0).
+# Deployed by `mise run deploy` / `creative:deploy` to both instances.
+# Policy: hourly local zip, skip-if-unchanged, keep 24. Worlds are automatic;
+# below is the state-only allowlist (no jars, no configs, no logs).
+# NOTE: survival-only paths (LuckPerms, BlockProt, waypoints, SimpleTP) do not
+# exist on creative — Backuper warn-skips missing entries there.
+
+# DO NOT CHANGE
+configVersion: 16.0
+lastBackup: 0
+lastChange: 0
+
+backup:
+  autoBackup: true
+  autoBackupPeriod: 60
+  autoBackupCron: ''
+
+  backupFileNameFormat: 'dd-MM-yyyy HH-mm-ss'
+  addDirectoryToBackup:
+  - 'whitelist.json'
+  - 'plugins/AuthMe/authme.db'
+  - 'plugins/LuckPerms/luckperms-h2-v2.mv.db'
+  - 'plugins/BlockProtReloaded/blocks.yml'
+  - 'plugins/BlockProtReloaded/data'
+  - 'plugins/ServerWaypoint/waypoints'
+  - 'plugins/SimpleTP/homes.mv.db'
+  excludeDirectoryFromBackup:
+  - 'logs'
+  - 'plugins/Backuper/logs'
+
+  deleteBrokenBackups: true
+  skipDuplicateBackup: true
+  afterBackup: NOTHING
+
+  setWorldsReadOnly: false
+
+server:
+  alertTimeBeforeRestart: 60
+  alertOnlyServerRestart: true
+  alertBackupMessage: Server will be backed up in %d second(s)
+  alertBackupRestartMessage: Server will be backed up and restarted in %d second(s)
+
+  sizeCacheFile: ./plugins/Backuper/sizeCache.json
+
+  checkUpdates: true
+
+  betterLogging: false
+
+storages:
+  local:
+    type: local
+    enabled: true
+    autoBackup: true
+
+    backupsFolder: ./plugins/Backuper/Backups
+
+    maxBackupsNumber: 24
+    maxBackupsWeight: 0
+
+    zipArchive: true
+    zipCompressionLevel: 5
+
+    debug:
+      protocolLogging: true
+
+  googleDrive:
+    type: googleDrive
+    enabled: false
+    autoBackup: true
+
+    backupsFolderId: ''
+    createBackuperFolder: true
+
+    maxBackupsNumber: 0
+    maxBackupsWeight: 0
+
+    zipArchive: true
+    zipCompressionLevel: 5
+
+    auth:
+      tokenFolderPath: ./plugins/Backuper/GoogleDrive/tokens
+
+    debug:
+      protocolLogging: true
+
+  ftp:
+    type: ftp
+    enabled: false
+    autoBackup: true
+
+    backupsFolder: ./
+    pathSeparatorSymbol: /
+
+    maxBackupsNumber: 0
+    maxBackupsWeight: 0
+
+    zipArchive: true
+    zipCompressionLevel: 5
+
+    auth:
+      address: ''
+      port: 21
+      username: ''
+      password: ''
+
+    debug:
+      protocolLogging: true
+
+  sftp:
+    type: sftp
+    enabled: false
+    autoBackup: true
+
+    backupsFolder: ./
+    pathSeparatorSymbol: /
+
+    maxBackupsNumber: 0
+    maxBackupsWeight: 0
+
+    zipArchive: true
+    zipCompressionLevel: 5
+
+    auth:
+      address: ''
+      port: 22
+      authType: password
+      username: ''
+      password: ''
+      keyFilePath: ''
+      useKnownHostsFile: false
+      knownHostsFilePath: ''
+      sshConfigFilePath: ''
+
+    debug:
+      protocolLogging: true
+
+  webdav:
+    type: webdav
+    enabled: false
+    autoBackup: true
+
+    backupsFolder: ./
+
+    maxBackupsNumber: 0
+    maxBackupsWeight: 0
+
+    zipArchive: true
+    zipCompressionLevel: 5
+
+    auth:
+      url: ''
+      username: ''
+      password: ''
+      allowInsecureHttp: false
+
+    http:
+      requestTimeoutSeconds: 3600
+      deleteConfirmationTimeoutSeconds: 60
+      bufferUploadsToDisk: false
+
+    chunking:
+      enabled: false
+      chunkSizeMB: 50
+
+    debug:
+      protocolLogging: true
