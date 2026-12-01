@@ -24,7 +24,7 @@ if [ "$DRY_RUN" = 1 ]; then
   exit 0
 fi
 
-if ! ssh_remote "tmux has-session -t '$TMUX_SESSION' 2>/dev/null" >/dev/null 2>&1; then
+if ! ssh_remote "tmux has-session -t '=$TMUX_SESSION' 2>/dev/null" >/dev/null 2>&1; then
   echo "error: tmux session '$TMUX_SESSION' is not running. Start it first: mise run start" >&2
   exit 1
 fi
@@ -33,7 +33,7 @@ fi
 # echoed command line (it also contains the value). MC 26.x renamed gamerules
 # to snake_case (`playersSleepingPercentage` no longer parses); the pane wraps
 # long lines, so newlines are stripped before matching.
-out="$(ssh_remote "tmux send-keys -t '$TMUX_SESSION' 'gamerule players_sleeping_percentage $PCT' C-m; sleep 1; tmux send-keys -t '$TMUX_SESSION' 'gamerule players_sleeping_percentage' C-m; sleep 2; tmux capture-pane -p -t '$TMUX_SESSION' -S -10")"
+out="$(ssh_remote "tmux send-keys -t '=$TMUX_SESSION:' 'gamerule players_sleeping_percentage $PCT' C-m; sleep 1; tmux send-keys -t '=$TMUX_SESSION:' 'gamerule players_sleeping_percentage' C-m; sleep 2; tmux capture-pane -p -t '=$TMUX_SESSION:' -S -10")"
 flat="$(printf '%s' "$out" | tr -d '\n')"
 
 if printf '%s' "$flat" | grep -qE "currently set to $PCT([^0-9]|$)"; then

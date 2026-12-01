@@ -187,6 +187,16 @@ ensure_instance_identity() {
   fi
 }
 
+# NOTE: all tmux targets below are EXACT session matches, never prefix.
+# tmux otherwise resolves a bare name as a unique PREFIX, and 'minecraft' is
+# a prefix of 'minecraft-creative': survival start/stop/logs would silently
+# act on the creative instance whenever survival's own session is absent.
+# Two forms, both required:
+#   - target-session commands (has-session, kill-session): -t "=$TMUX_SESSION"
+#   - target-pane commands (send-keys, capture-pane):      -t "=$TMUX_SESSION:"
+#     (the trailing colon binds the exact session's current pane; the bare
+#     "=name" form is NOT accepted there and fails with "can't find pane").
+# (session creation with -s needs no '=' — it is always a literal name).
 do_start() {
   local java_min
   java_min="$(paper_java_minimum "$MC_VERSION" 2>/dev/null)" || java_min=21
@@ -212,14 +222,14 @@ do_start() {
     echo "error: tmux not found on remote. Install tmux (e.g. sudo apt install tmux) and retry." >&2
     return 1
   fi
-  if tmux has-session -t "$TMUX_SESSION" 2>/dev/null; then
+  if tmux has-session -t "=$TMUX_SESSION" 2>/dev/null; then
     if [ -n "$(instance_pids)" ]; then
       echo "tmux session '$TMUX_SESSION' already running paper; use restart to replace it."
       return 0
     fi
     # La sesión existe pero java ya no corre (pane muerto tras un stop):
     # reciclarla en vez de asumir que "ya está corriendo".
-    tmux kill-session -t "$TMUX_SESSION" 2>/dev/null || true
+    tmux kill-session -t "=$TMUX_SESSION" 2>/dev/null || true
   fi
   tmux new-session -d -s "$TMUX_SESSION" -c "$SERVER_DIR"
   if [ "$DRY_RUN" = "1" ]; then
@@ -229,26 +239,26 @@ do_start() {
     return 0
   fi
   # shellcheck disable=SC2086
-  tmux send-keys -t "$TMUX_SESSION" "cd '$SERVER_DIR' && exec java $(java_flags) -jar paper.jar nogui" C-m
+  tmux send-keys -t "=$TMUX_SESSION:" "cd '$SERVER_DIR' && exec java $(java_flags) -jar paper.jar nogui" C-m
   echo "started PaperMC in tmux session '$TMUX_SESSION' (reattach: tmux attach -t $TMUX_SESSION)"
 }
 
 do_stop() {
-  if ! tmux has-session -t "$TMUX_SESSION" 2>/dev/null; then
+  if ! tmux has-session -t "=$TMUX_SESSION" 2>/dev/null; then
     echo "tmux session '$TMUX_SESSION' not running."
     return 0
   fi
   # Spanish stop announcement (wording lives in localize.sh, ES_STOP_ANNOUNCE).
-  tmux send-keys -t "$TMUX_SESSION" "say ${ES_STOP_ANNOUNCE}" C-m || true
+  tmux send-keys -t "=$TMUX_SESSION:" "say ${ES_STOP_ANNOUNCE}" C-m || true
   sleep 5
-  tmux send-keys -t "$TMUX_SESSION" "stop" C-m || true
+  tmux send-keys -t "=$TMUX_SESSION:" "stop" C-m || true
   for _ in $(seq 1 24); do
     [ -z "$(instance_pids)" ] && break
     sleep 5
   done
   if [ -n "$(instance_pids)" ]; then
     echo "graceful stop timed out; killing session '$TMUX_SESSION'."
-    tmux kill-session -t "$TMUX_SESSION" || true
+    tmux kill-session -t "=$TMUX_SESSION" || true
   else
     echo "server stopped."
   fi
@@ -267,7 +277,7 @@ instance_pids() {
 
 do_status() {
   local tmux_state="missing" java_state="missing" pids
-  if tmux has-session -t "$TMUX_SESSION" 2>/dev/null; then tmux_state="alive"; fi
+  if tmux has-session -t "=$TMUX_SESSION" 2>/dev/null; then tmux_state="alive"; fi
   pids="$(instance_pids)"
   if [ -n "$pids" ]; then java_state="alive (pid $(echo "$pids" | head -1))"; fi
   echo "tmux session '$TMUX_SESSION': $tmux_state"
@@ -279,11 +289,11 @@ do_status() {
 }
 
 do_logs() {
-  if ! tmux has-session -t "$TMUX_SESSION" 2>/dev/null; then
+  if ! tmux has-session -t "=$TMUX_SESSION" 2>/dev/null; then
     echo "tmux session '$TMUX_SESSION' not running; no logs."
     return 1
   fi
-  tmux capture-pane -p -t "$TMUX_SESSION" -S -100
+  tmux capture-pane -p -t "=$TMUX_SESSION:" -S -100
 }
 
 case "$CMD" in

@@ -154,13 +154,13 @@ cmd_send() { # <console-line> — guard session, send keys, show console tail
   # quotes (Bedrock "Name With Space") survive intact.
   esc="$(printf '%s' "$line" | sed "s/'/'\\\\''/g")"
   require_session || return 3
-  ssh_remote "tmux send-keys -t '$TMUX_SESSION' '$esc' C-m; sleep 2; tmux capture-pane -p -t '$TMUX_SESSION' -S -30"
+  ssh_remote "tmux send-keys -t '=$TMUX_SESSION:' '$esc' C-m; sleep 2; tmux capture-pane -p -t '=$TMUX_SESSION:' -S -30"
 }
 
 require_session() { # fail fast if the instance is down
   local hint="start"
   case "$REMOTE_DIR" in *creative*) hint="creative:start" ;; esac
-  ssh_remote "tmux has-session -t '$TMUX_SESSION' 2>/dev/null" >/dev/null 2>&1 || {
+  ssh_remote "tmux has-session -t '=$TMUX_SESSION' 2>/dev/null" >/dev/null 2>&1 || {
     echo "error: tmux session '$TMUX_SESSION' is not running (instance ${REMOTE_DIR##*/}). Start it first: mise run $hint" >&2
     return 3
   }
@@ -177,7 +177,7 @@ is_listed() { # <player> — true if Paper's whitelist holds the name
   local player="$1" out u esc_pat
   u="$(printf '%s' "$player" | tr ' ' '_')"
   esc_pat="$(printf '%s\n.%s\n.%s\n' "$player" "$player" "$u" | sed 's/[][\\.^$*+?{}()|]/\\&/g' | paste -sd'|' -)"
-  out="$(ssh_remote "tmux send-keys -t '$TMUX_SESSION' 'whitelist list' C-m; sleep 2; tmux capture-pane -p -t '$TMUX_SESSION' -S -30" 2>/dev/null)" || return 1
+  out="$(ssh_remote "tmux send-keys -t '=$TMUX_SESSION:' 'whitelist list' C-m; sleep 2; tmux capture-pane -p -t '=$TMUX_SESSION:' -S -30" 2>/dev/null)" || return 1
   echo "$out" | grep -qiE "(^|[:,] )($esc_pat)([, ]|$)"
 }
 
@@ -384,7 +384,7 @@ case "$CMD" in
     # (anything else prints "Invalid command syntax"). Bedrock entries appear
     # in the vanilla list with the "." prefix anyway. The pane is filtered to
     # the answer block so busy-server logs don't drown the list.
-    pane="$(ssh_remote "tmux send-keys -t '$TMUX_SESSION' 'whitelist list' C-m; sleep 2; tmux capture-pane -p -t '$TMUX_SESSION' -S -40")"
+    pane="$(ssh_remote "tmux send-keys -t '=$TMUX_SESSION:' 'whitelist list' C-m; sleep 2; tmux capture-pane -p -t '=$TMUX_SESSION:' -S -40")"
     show_list_block "$pane" ;;
   reload|on|off)
     line="$(console_cmd)" || exit 1

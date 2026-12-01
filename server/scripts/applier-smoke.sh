@@ -21,7 +21,7 @@ echo -n "mal token (401):      "; post '{"instance":"survival","player":"Lucia_7
 echo -n "instancia mala (400): "; post '{"instance":"nether","player":"Lucia_7"}'
 echo -n "inyeccion (400):      "; post '{"instance":"survival","player":"a;id"}'
 echo -n "applied (200):        "; post '{"instance":"survival","player":"Notch"}'
-tmux send-keys -t minecraft "whitelist remove Notch" Enter
+tmux send-keys -t =minecraft: "whitelist remove Notch" Enter
 echo "limpieza: whitelist remove Notch enviado"
 
 echo -n "instance-down (200):  "
