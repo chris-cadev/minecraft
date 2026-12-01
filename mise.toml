@@ -181,6 +181,10 @@ run = 'REG="${WWW_REGISTRY:-registry:5000}"; TAG="${WWW_TAG:-latest}"; for i in 
 description = "Render the www compose stack (both files) to verify env wiring without starting anything"
 run = 'docker compose --project-directory www -f www/docker-compose.yml -f www/docker-compose.labserv001.yml config'
 
+[tasks."www:tunnel-provision"]
+description = "Provision the Cloudflare tunnel on labserv001 over SSH (reuse account cert, create mc_www, route dns mc.chrislabs.net, write config.yml); --dry-run prints remote steps, --help for usage"
+run = "bash www/scripts/tunnel-provision.sh"
+
 [tasks."www:deploy"]
-description = "Deploy www + Cloudflare tunnel (pull + up www www_cloudflare, no build; run on labserv001 with www/.cloudflare/ prepared)"
-run = 'test -d www/.cloudflare || { echo "error: falta www/.cloudflare/ (credenciales del túnel, ver www/README.md provisioning)"; exit 1; }; docker compose --project-directory www -f www/docker-compose.yml -f www/docker-compose.labserv001.yml pull www www_cloudflare && docker compose --project-directory www -f www/docker-compose.yml -f www/docker-compose.labserv001.yml up -d --force-recreate www www_cloudflare'
+description = "Sync www compose to labserv001 tunnel target, env-check, pull + up -d www www_cloudflare (run from repo host; --dry-run / --help supported)"
+run = "bash www/scripts/www-deploy.sh"
