@@ -1,0 +1,123 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { loadServidores } from '../lib/servidores';
+import { SERVERS_JSON, BONITO_DESCARGA_URL, BONITO_SHA256 } from 'astro:env/server';
+import '../styles/guias.css';
+
+// Direcciones visibles desde el mismo SERVERS_JSON de la portada: si Playit
+// cambia, esta página se actualiza sola. Solo Java (el pack es solo Java).
+const servidores = loadServidores(SERVERS_JSON).filter((s) => s.edition === 'java');
+const descargaUrl = (BONITO_DESCARGA_URL ?? '').trim();
+const sha = (BONITO_SHA256 ?? '').trim();
+---
+<Base
+  title="Minecraft bonito (opcional) · Otro Server de Minecraft"
+  description="Instancia Prism lista para importar con shaders y texturas: Sodium, Iris, Distant Horizons y Faithful 32x. Solo Java, opcional y tal cual."
+>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <Header />
+  <main id="contenido">
+    <section class="portada" aria-labelledby="titulo-bonito">
+      <div class="contenedor">
+        <p class="kicker">Solo Java · Opcional</p>
+        <h1 id="titulo-bonito">Minecraft <span class="bloque-verde">bonito,</span> sin batallar.</h1>
+        <p class="descripcion">La misma entrada de siempre, pero el juego se ve mucho mejor: sombras, agua que brilla y texturas más nítidas. Es una instancia de Prism ya armada: la importas, entras y listo. Si algo falla, sigues jugando con la guía normal.</p>
+        <div class="acciones">
+          <a class="btn btn-primario" href="#descarga">Descargar</a>
+          <a class="btn btn-fantasma" href="#importar">Cómo se importa</a>
+          <a class="btn btn-fantasma" href="/">Volver a la guía</a>
+        </div>
+        <p class="nota">Nada de esto es obligatorio. Solo funciona en Java (PC, Mac o Linux). Pesa ~60 MB: mejor con WiFi.</p>
+      </div>
+    </section>
+
+    <section class="seccion" id="descarga" aria-labelledby="titulo-descarga">
+      <div class="contenedor">
+        <p class="kicker">Paso único</p>
+        <h2 id="titulo-descarga">Descarga la instancia</h2>
+        {descargaUrl ? (
+          <div class="camino">
+            <p><a class="btn btn-primario" href={descargaUrl} rel="noopener">Descargar instancia Prism (.zip, ~60 MB)</a></p>
+            <p class="descripcion">Es un .zip para importar en Prism Launcher (no se descomprime a mano). Trae Fabric 0.20.1 + Sodium + Iris + Distant Horizons + Faithful 32x + FreshAnimations y 6 shaders, con Otro Server ya agregado.</p>
+            {sha && <p class="nota">SHA256 del archivo: <code>{sha}</code></p>}
+          </div>
+        ) : (
+          <p class="aviso">El link de descarga se publica aquí en cuanto esté listo. Mientras tanto entra con la <a href="/">guía normal</a>, que no cambia nada.</p>
+        )}
+        <div class="camino">
+          <h3>Direcciones que trae adentro</h3>
+          <p>Al importar aparecen como <strong>Otro Server · Supervivencia</strong> y <strong>Otro Server · Creativo</strong>, listos para doble clic. Si Playit cambió y no conectan, las que mandan son las de <a href="/#servidores">Servidores</a> (esta lista se actualiza sola).</p>
+          <ul>
+            {servidores.map((s) => (
+              <li><strong>{s.nombre}:</strong> <code>{s.direccion}</code></li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion" id="importar" aria-labelledby="titulo-importar">
+      <div class="contenedor">
+        <p class="kicker">3 clics</p>
+        <h2 id="titulo-importar">Cómo se importa en Prism</h2>
+        <div class="camino">
+          <ol>
+            <li>Instala <strong>Prism Launcher</strong> desde <a href="https://prismlauncher.org/" target="_blank" rel="noopener">prismlauncher.org</a> y agrega tu cuenta de Minecraft (es gratis y de código abierto).</li>
+            <li>En Prism pulsa <strong>Añadir instancia → Importar</strong> y elige el .zip que descargaste. Prism ya instala Java solo.</li>
+            <li>Doble clic a la instancia, entra a <strong>Multijugador</strong> y doble clic a <strong>Otro Server · Supervivencia</strong>. Tu nick y tu contraseña del server son los mismos de siempre.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion" id="shaders" aria-labelledby="titulo-shaders">
+      <div class="contenedor">
+        <p class="kicker">A tu gusto</p>
+        <h2 id="titulo-shaders">Shaders: cuál prender</h2>
+        <p class="descripcion">Ya vienen 6 instalados. Se cambian en Opciones → Video → Shaders dentro del juego.</p>
+        <div class="camino">
+          <ul>
+            <li><strong>MakeUp-UltraFast</strong> o <strong>Sildur's Enhanced Default Fast:</strong> para PC sencillas, casi no pesan.</li>
+            <li><strong>BSL</strong> o <strong>Complementary Reimagined:</strong> se ven preciosos, piden más máquina.</li>
+            <li><strong>I Like Vanilla:</strong> mejora suavecito sin cambiar el estilo del juego.</li>
+          </ul>
+          <p>¿Va lento o se ve raro? Quita el shader (ponlo en <strong>Ninguno</strong>) y sigue jugando: el pack también acelera sin shaders por Sodium + Lithium + FerriteCore.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion" id="creditos" aria-labelledby="titulo-creditos">
+      <div class="contenedor">
+        <p class="kicker">Créditos</p>
+        <h2 id="titulo-creditos">Qué trae y de quién es</h2>
+        <p class="descripcion">Todo es de sus autores y se redistribuye con crédito según sus licencias. Gracias a ellos por hacerlo gratis.</p>
+        <div class="camino">
+          <ul>
+            <li><strong>Rendimiento:</strong> Sodium, Lithium, FerriteCore, ImmediatelyFast, Dynamic FPS, EntityCulling, Cloth Config + Fabric API y Fabric Loader.</li>
+            <li><strong>Se ve bonito:</strong> Iris Shaders, Distant Horizons, Entity Model Features, Entity Texture Features.</li>
+            <li><strong>Texturas:</strong> Faithful 32x, FreshAnimations.</li>
+            <li><strong>Shaders incluidos:</strong> BSL, Complementary Reimagined, MakeUp-UltraFast, I Like Vanilla, Sildur's Enhanced Default (Fancy y Fast).</li>
+          </ul>
+        </div>
+        <p class="aviso">Esto es un extra de la banda, tal cual y sin soporte: si tu PC no lo aguanta o algo truena, desinstálalo y sigue con la <a href="/">guía normal</a>. Dudas con foto de pantalla en Discord.</p>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .portada{padding:56px 0 40px;border-bottom:1px solid var(--borde)}
+  .portada h1{
+    font-family:var(--font-display);
+    font-size:clamp(26px,4.4vw,42px);
+    line-height:1.15;letter-spacing:-.01em;
+    margin:0 0 16px;color:#fff;
+  }
+  .portada h1 .bloque-verde{color:var(--verde)}
+  .acciones{display:flex;flex-wrap:wrap;gap:16px;margin:0 0 16px}
+  .nota{font-size:14px;color:var(--texto-tenue);margin:0}
+  #descarga,#importar,#shaders,#creditos{scroll-margin-top:80px}
+</style>

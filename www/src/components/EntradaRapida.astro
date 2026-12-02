@@ -1,0 +1,101 @@
+---
+// Entrada rápida: datos de conexión para quien ya está en la whitelist.
+// Fuente única: recibe el mismo array `servidores` que ServerGrid (index.astro);
+// sin fetch propio (openspec reframe-landing-for-players, decisión 9).
+import type { ServidorCfg } from '../lib/servidores';
+
+interface Props {
+  servidores: ServidorCfg[];
+}
+
+const { servidores } = Astro.props;
+---
+<section class="seccion" id="entrada-rapida" aria-labelledby="titulo-entrada-rapida">
+  <div class="contenedor">
+    <p class="kicker">¿Ya tienes acceso?</p>
+    <h2 id="titulo-entrada-rapida">Entrada rápida</h2>
+    <p class="descripcion">Si la banda ya te apuntó, no hace falta releer la guía: copia la dirección de tu edición, usa nuestra versión y, la primera vez, crea tu contraseña.</p>
+    {servidores.length > 0 ? (
+      <>
+        <p class="fila-dato"><strong>◆ Versión:</strong> última estable que anunciamos en Discord (ahora 26.3). Si sale una nueva, espera 1–2 semanas y no actualices hasta el aviso en Discord.</p>
+        <ul class="filas">
+          {servidores.map((s) => (
+            <li class="fila">
+              <span class="etiqueta">{s.edition === 'bedrock' ? 'Bedrock' : 'Java'}</span>
+              {s.host ? (
+                <>
+                  <code class="direccion-chip">{s.direccion}</code>
+                  <button class="btn-copiar" type="button" data-copiar-entrada={s.direccion}>Copiar</button>
+                </>
+              ) : (
+                <span class="privado">IP por mensaje privado: te la pasamos por Discord.</span>
+              )}
+              {s.live && s.live.online ? (
+                <span class="etiqueta verde">● En línea{s.live.players !== undefined && s.live.max !== undefined ? ` · ${s.live.players}/${s.live.max}` : ''}</span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+        <p class="fila-dato"><strong>◆ Al entrar:</strong> primera vez <code>/register tu-contraseña tu-contraseña</code>; después <code>/login tu-contraseña</code>. Si tardas más de 60 segundos, entra de nuevo.</p>
+      </>
+    ) : (
+      <p class="vacio" role="status">Aún no hay mundos con dirección visible. Pregunta en Discord con tu nick y la banda te pasa la dirección por privado.</p>
+    )}
+  </div>
+</section>
+
+<script>
+  // Copiar de la Entrada rápida. Usa su propio atributo (data-copiar-entrada)
+  // para que el handler global de ServerGrid ([data-copiar]) no duplique el bind.
+  document.querySelectorAll('[data-copiar-entrada]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const texto = btn.getAttribute('data-copiar-entrada') || '';
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(texto);
+        ok = true;
+      } catch {
+        const area = document.createElement('textarea');
+        area.value = texto;
+        document.body.appendChild(area);
+        area.select();
+        try {
+          ok = document.execCommand('copy');
+        } catch {
+          ok = false;
+        }
+        area.remove();
+      }
+      const original = btn.textContent;
+      btn.textContent = ok ? '¡Copiado!' : 'Selecciona el texto';
+      setTimeout(() => {
+        btn.textContent = original;
+      }, 1500);
+    });
+  });
+</script>
+
+<style>
+  .filas{display:grid;gap:8px;margin:0 0 16px;padding:0;list-style:none}
+  .fila{
+    display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;
+    background:#0e130e;border:1px dashed var(--borde-claro);
+    border-radius:var(--radio);padding:10px 12px;
+  }
+  .etiqueta{font-size:13px;font-weight:700;padding:6px 10px;border-radius:20px;border:1px solid var(--borde-claro);color:var(--texto-suave);background:#141b14;display:inline-flex;align-items:center;gap:6px}
+  .etiqueta.verde{background:#1d2a18;border-color:var(--verde-profundo);color:var(--verde-suave)}
+  .direccion-chip{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:14px;color:#fff;user-select:all;
+  }
+  .privado{color:var(--texto-suave);font-size:14px}
+  .btn-copiar{
+    font:inherit;font-size:13px;font-weight:700;
+    color:var(--texto);background:#141b14;border:1px solid var(--borde-claro);
+    border-radius:var(--radio);padding:8px 12px;min-height:36px;cursor:pointer;
+  }
+  .btn-copiar:hover{border-color:var(--verde);color:var(--texto)}
+  :focus-visible{outline:3px solid var(--ambar);outline-offset:3px;border-radius:4px}
+  .fila-dato{color:var(--texto-suave);font-size:15px;max-width:72ch;margin:0 0 16px}
+  .vacio{border:1px dashed var(--borde-claro);border-radius:var(--radio);background:var(--superficie);padding:24px;color:var(--texto-suave);max-width:72ch;margin:0;font-size:15px}
+</style>

@@ -201,6 +201,10 @@ run = "bash www/scripts/www-admin.sh set-password"
 description = "Ensure admin is up on labserv001, open background SSH tunnel and show the local panel link"
 run = "bash www/scripts/www-admin.sh tunnel"
 
+[tasks."bonito:release"]
+description = "Arma la instancia Prism bonita (limpia) y la publica como GitHub Release; --dry-run arma y verifica sin subir, --help para uso"
+run = "bash www/scripts/bonito-release.sh"
+
 [tasks."www:admin-tunnel-stop"]
 description = "Close the background SSH tunnel to the admin panel"
 run = "bash www/scripts/www-admin.sh tunnel-stop"
