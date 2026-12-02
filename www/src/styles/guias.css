@@ -26,10 +26,16 @@ details p{margin:0;padding:0 16px 16px;color:var(--texto-suave)}
 .descargas{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .doble-camino{display:grid;gap:16px;margin:0 0 16px}
 @media(min-width:860px){.doble-camino{grid-template-columns:1fr 1fr}}
+/* Variante apilada (Pasos 3 y 4): una sola columna a todo ancho para que
+   cada captura se vea al máximo tamaño sin perder su aspecto. */
+.doble-camino.apilado{grid-template-columns:1fr}
 .camino{border:1px solid var(--borde);border-radius:var(--radio);background:#141b14;padding:16px;display:grid;gap:8px;align-content:start}
 .camino p{margin:0;color:var(--texto-suave);font-size:15px}
 .camino ol{margin:0;padding-left:22px;color:var(--texto-suave);display:grid;gap:8px;font-size:15px}
 .camino code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#0e130e;border:1px solid var(--borde-claro);padding:2px 6px;border-radius:4px;color:var(--verde-suave);font-size:14px}
+/* Tecla física (p. ej. T para abrir el chat): se distingue del comando en
+   <code> por fondo claro, borde inferior grueso y texto del sistema. */
+.guia kbd,.camino kbd{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;font-weight:700;color:var(--texto);background:#1d241d;border:1px solid var(--borde-claro);border-bottom-width:3px;border-radius:6px;padding:2px 8px;white-space:nowrap}
 .captura{margin:12px 0 0;border:0;padding:0}
 .captura-marco{border:1px dashed var(--borde-claro);border-radius:var(--radio);background:#0e130e;min-height:140px;display:grid;place-items:center;color:var(--texto-tenue);font-family:var(--font-display);font-size:13px;letter-spacing:.06em;padding:24px;text-align:center}
 .captura figcaption{font-size:13px;color:var(--texto-tenue);margin-top:8px}

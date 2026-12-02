@@ -6,8 +6,8 @@ import Directo from '../components/Directo.astro';
 import ServerGrid from '../components/ServerGrid.astro';
 import Discord from '../components/Discord.astro';
 import Tutorial from '../components/Tutorial.astro';
-import LaunchersLibres from '../components/LaunchersLibres.astro';
 import PluginsTeaser from '../components/PluginsTeaser.astro';
+import BonitoTeaser from '../components/BonitoTeaser.astro';
 import WhitelistForm from '../components/WhitelistForm.astro';
 import Donar from '../components/Donar.astro';
 import Footer from '../components/Footer.astro';
@@ -34,10 +34,34 @@ const servidores = loadServidores(SERVERS_JSON);
 aplicarMuestras(servidores);
 // Canal de Twitch por request. Vacío → sin sección de directo (empty state).
 const canal = loadCanal(TWITCH_CHANNEL);
+
+// Errores de whitelist vía PRG (el POST redirige a `/?error=...#whitelist` con
+// valores). El GET los pinta con el pipeline normal, o sea con CSS.
+const params = Astro.url.searchParams;
+const codigos = (params.get('error') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+const wlErrores: Record<string, string> = {};
+if (codigos.includes('nombre')) {
+  wlErrores.nombre = 'Escribe tu nick exacto (3–16 caracteres, solo letras, números y _). Revisa mayúsculas.';
+}
+if (codigos.includes('contacto')) {
+  wlErrores.contacto = 'Dinos cómo contactarte (tu Discord, teléfono o correo).';
+}
+if (codigos.includes('firma')) {
+  wlErrores.firma = 'La página expiró. Recarga e intenta de nuevo.';
+}
+if (codigos.includes('llave')) {
+  wlErrores.llave = 'Ese envío ya no es válido. Recarga la página e intenta de nuevo.';
+}
+const wlValores = {
+  nombre: params.get('nombre') ?? '',
+  contacto: params.get('contacto') ?? '',
+  motivo: params.get('motivo') ?? '',
+};
+const hayErrorWl = Object.keys(wlErrores).length > 0;
 ---
 <Base
-  title="Entra a nuestro Minecraft privado · Guía para amigos"
-  description="Guía privada para amigos: cómo entrar paso a paso a nuestros mundos Minecraft con whitelist."
+  title="Entra a Otro Server de Minecraft · Guía para amigos"
+  description="Guía para amigos de Otro Server de Minecraft: cómo entrar paso a paso a los mundos con whitelist."
 >
   <a class="saltar" href="#contenido">Saltar al contenido</a>
   <Header />
@@ -48,9 +72,9 @@ const canal = loadCanal(TWITCH_CHANNEL);
     {donar.visible && <Donar meta={donar.meta} mes={donar.mes} recaudado={barra.recaudado} donadores={donadoresBarra} />}
     <Discord />
     <Tutorial />
-    <LaunchersLibres />
     <PluginsTeaser />
-    <WhitelistForm />
+    <BonitoTeaser />
+    <WhitelistForm errores={wlErrores} valores={hayErrorWl ? wlValores : undefined} />
   </main>
   <Footer />
 </Base>

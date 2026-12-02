@@ -1,9 +1,11 @@
 /**
- * Prueba de fricción de entrada (cambio reduce-new-user-onboarding-friction).
+ * Prueba de fricción de entrada (cambio reduce-new-user-onboarding-friction,
+ * actualizado por qa-landing-9-detalles: el Paso 1 es solo flujo oficial y
+ * los side paths viven en /ayuda).
  * Renderiza la portada y verifica las cuatro decisiones sin tocar nada:
  *  1. La lista "¿Qué necesitas?" incluye Discord y la etiqueta cuenta bien.
- *  2. Paso 1 no ofrece Java como opción directa; el enlace vive solo en la
- *     nota condicional "¿Y Java? Solo en estos casos".
+ *  2. Paso 1 no ofrece Java ni launchers gratis inline; solo enlaza a
+ *     /ayuda#launchers-gratis y /ayuda#java. El enlace adoptium vive en /ayuda.
  *  3. A 390px aparece la fila de atajos (nav "Atajos de la guía"), cada chip
  *     mide >=44px y su destino existe; en escritorio la fila no se muestra.
  *  4. Las capturas servidas son .webp dentro del presupuesto: cada archivo
@@ -40,7 +42,14 @@ try {
   // -- HTML: lo que ve quien no ejecuta JS --
   const html = await fetch(ent.URL_PAGINA).then((r) => r.text());
   ok('Paso 1 sin botón Descargar Java', !/descargas[\s\S]{0,600}?adoptium/.test(html));
-  ok('la nota condicional mantiene adoptium', html.includes('https://adoptium.net/temurin/releases/'));
+  if (ent.esProd) {
+    ok('la nota condicional mantiene adoptium', html.includes('https://adoptium.net/temurin/releases/'));
+  } else {
+    ok('Paso 1 enlaza a /ayuda (launchers y java)', html.includes('/ayuda#launchers-gratis') && html.includes('/ayuda#java'), 'sin links a /ayuda');
+    const ayuda = await fetch(ent.URL_PAGINA + 'ayuda').then((r) => r.text());
+    ok('/ayuda responde 200 con sus tres anchors', ayuda.includes('id="launchers-gratis"') && ayuda.includes('id="java"') && ayuda.includes('id="errores"'));
+    ok('adoptium vive en /ayuda, no en el landing', ayuda.includes('https://adoptium.net/temurin/releases/') && !html.includes('https://adoptium.net/temurin/releases/'));
+  }
   ok('figuras del tutorial usan .webp', html.includes('/capturas/paso3-menu-multijugador.webp') && !html.includes('/capturas/paso3-menu-multijugador.png'));
 
   // -- DOM desktop (viewport inicial 1280 del arnés) --
@@ -67,7 +76,11 @@ try {
     };
   })()`);
   ok('el cluster de Paso 1 no enlaza adoptium', !navPaso1.adoptium, navPaso1.enlaces.join(','));
-  ok('el cluster conserva Minecraft + launchers gratis', navPaso1.enlaces.length === 2, navPaso1.enlaces.join(','));
+  if (ent.esProd) {
+    ok('el cluster conserva Minecraft + launchers gratis', navPaso1.enlaces.length === 2, navPaso1.enlaces.join(','));
+  } else {
+    ok('el cluster conserva Descargar + link a /ayuda', navPaso1.enlaces.length === 2 && navPaso1.enlaces.some((e) => e.includes('/ayuda#launchers-gratis')), navPaso1.enlaces.join(','));
+  }
 
   const chipsEscritorio = await ev(`(() => {
     const n = document.querySelector('nav[aria-label="Atajos de la guía"]');

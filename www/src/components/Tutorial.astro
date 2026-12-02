@@ -7,7 +7,7 @@ import WhitelistFormCard from './WhitelistFormCard.astro';
 <section class="seccion" id="paso1" aria-labelledby="titulo-tutorial">
   <div class="contenedor">
     <p class="kicker">Cómo entrar</p>
-    <h2 id="titulo-tutorial">Entrar a nuestros mundos, paso a paso</h2>
+    <h2 id="titulo-tutorial">Entrar a los mundos, paso a paso</h2>
     <p class="descripcion">Si tienes prisa, lee solo los resúmenes con ◉. El detalle queda abajo para cuando lo necesites.</p>
     <nav class="saltos" aria-label="Saltos de la guía">
       <a href="#p0">Paso 0</a>
@@ -20,7 +20,7 @@ import WhitelistFormCard from './WhitelistFormCard.astro';
     </nav>
     <div class="resumen" aria-label="Resumen de 30 segundos">
       <p><strong>◉ 30 segundos:</strong> instala el launcher → elige la última estable que anunciamos en Discord → pide acceso con tu nick → copia la dirección o usa la que te pasamos por privado, entra y crea tu contraseña con <code>/register</code>.</p>
-      <p><strong>◆ Versión:</strong> última estable que anunciamos en Discord (ahora 1.21). Si sale una nueva, espera 1–2 semanas y no actualices hasta el aviso en Discord.</p>
+      <p><strong>◆ Versión:</strong> última estable que anunciamos en Discord (ahora 26.3). Si sale una nueva, espera 1–2 semanas y no actualices hasta el aviso en Discord.</p>
       <p><strong>✓ Java:</strong> el launcher ya trae Java. Haz algo solo si el juego te lo pide.</p>
     </div>
 
@@ -29,7 +29,7 @@ import WhitelistFormCard from './WhitelistFormCard.astro';
         <p class="guia-numero"><span class="paso-icono" aria-hidden="true">○</span> Paso 0 · 2 minutos</p>
         <h3 id="p0">Qué vamos a hacer</h3>
         <p class="tldr">◉ Entrar a un mundo privado con whitelist.</p>
-        <p style="color:var(--texto-suave);margin:0 0 12px">Minecraft es un juego de bloques donde construimos y exploramos. El nuestro es un mundo privado con whitelist: solo entran amigos. Tranqui, vas con la banda.</p>
+        <p style="color:var(--texto-suave);margin:0 0 12px">Minecraft es un juego de bloques donde construimos y exploramos. Este es un mundo privado con whitelist: solo entran amigos. Tranqui, vas con la banda.</p>
         <figure class="captura">
           <video class="captura-video" controls preload="metadata" poster="/videos/demo-primer-dia.jpg">
             <source src="/videos/demo-primer-dia.webm" type="video/webm">
@@ -41,21 +41,19 @@ import WhitelistFormCard from './WhitelistFormCard.astro';
 
       <article class="guia paso" aria-labelledby="p1">
         <p class="guia-numero"><span class="paso-icono" aria-hidden="true">⬣</span> Paso 1 · 15 minutos</p>
-        <h3 id="p1">Instala el juego: elige tu caso</h3>
+        <h3 id="p1">Instala el juego</h3>
         <p class="tldr">◉ Descarga el launcher → elige la última estable que anunciamos en Discord → pulsa Jugar una vez.</p>
-        <p style="color:var(--texto-suave);margin:0 0 16px">Tienes dos opciones para entrar. Elige la tuya:</p>
+        <p style="color:var(--texto-suave);margin:0 0 16px">Usa el launcher oficial. Si tu caso es otro, mira <a href="/ayuda#launchers-gratis">los launchers gratuitos</a>.</p>
         <div class="descargas" aria-label="Descargas directas">
           <a class="btn btn-primario btn-pequeno" href="https://www.minecraft.net/es-es/download" target="_blank" rel="noopener">Descargar Minecraft</a>
-          <a class="btn btn-fantasma btn-pequeno" href="#launchers-gratis">Ver launchers gratis</a>
+          <a class="btn btn-fantasma btn-pequeno" href="/ayuda#launchers-gratis">Ver launchers gratis</a>
         </div>
-        <div class="doble-camino">
-          <div class="camino">
-            <h4>Si compraste el juego</h4>
-            <p>Si lo compraste en minecraft.net, usa el launcher oficial.</p>
+        <div class="camino">
+            <h4>Con el launcher oficial</h4>
             <ol>
               <li>Entra a <strong>minecraft.net</strong> e inicia sesión: <a href="https://www.minecraft.net/es-es/download" target="_blank" rel="noopener">descarga aquí</a></li>
               <li>Descarga el <strong>Minecraft Launcher</strong> oficial.</li>
-              <li>Abre el launcher y elige <strong>la última estable que anunciamos en Discord</strong> <code>(ahora 1.21)</code>.</li>
+              <li>Abre el launcher y elige <strong>la última estable que anunciamos en Discord</strong> <code>(ahora 26.3)</code>.</li>
               <li>Pulsa <strong>Jugar</strong> una vez y cierra el juego. El launcher ya instala Java por ti.</li>
             </ol>
             <figure class="captura">
@@ -70,67 +68,29 @@ import WhitelistFormCard from './WhitelistFormCard.astro';
             </figure>
             <figure class="captura">
               <div class="captura-marco" aria-hidden="true"><span>Foto 1B · Versión</span></div>
-              <figcaption>Foto pendiente de la banda: launcher oficial con la versión 1.21 marcada.</figcaption>
+              <figcaption>Foto pendiente de la banda: launcher oficial con la versión 26.3 marcada.</figcaption>
             </figure>
-          </div>
-          <div class="camino">
-            <h4>Si no lo compraste</h4>
-            <p>Tranquilo, también puedes entrar con un launcher gratis.</p>
-            <ol>
-              <li>Instala un launcher gratis de la <a href="#launchers-gratis">sección de launchers</a>.</li>
-              <li>Crea un perfil con <strong>la última estable que anunciamos en Discord</strong> <code>(ahora 1.21)</code>.</li>
-              <li>Escribe tu nick <strong>exacto</strong>, tal cual lo usarás en el juego (usa _ si necesitas separar).</li>
-              <li>Guarda ese nick: es el que pondrás al pedir acceso.</li>
-              <li>No instales Java por tu cuenta: el launcher ya lo trae. Si te pide actualizar Java, acepta y sigue.</li>
-            </ol>
-            <figure class="captura">
-              <div class="captura-marco" aria-hidden="true"><span>Foto 1C · Launcher</span></div>
-              <figcaption>Foto pendiente de la banda: instalación del launcher alternativo paso a paso.</figcaption>
-            </figure>
-            <figure class="captura">
-              <div class="captura-marco" aria-hidden="true"><span>Foto 1D · Nick</span></div>
-              <figcaption>Foto pendiente de la banda: dónde escribir el nick si no compraste el juego.</figcaption>
-            </figure>
-          </div>
         </div>
-        <div class="camino" style="margin-top:16px">
-          <h4>◆ ¿Y Java? Solo en estos casos</h4>
-          <p><strong>Tranqui con Java: haz algo solo si el juego te lo pide.</strong> Si abre bien, no instales nada.</p>
-          <ol>
-            <li>Si ves un error con <code>Java</code>, instala <strong>Temurin (LTS)</strong> para tu sistema desde adoptium.net: <a href="https://adoptium.net/temurin/releases/" target="_blank" rel="noopener">descargar Java</a>. El launcher te dice cuál (suele ser 17 o 21).</li>
-            <li>Instala, cierra el launcher del todo, vuelve a abrir y pulsa <strong>Jugar</strong>.</li>
-          </ol>
-          <figure class="captura">
-            <img
-              src="/capturas/paso1-java-temurin.webp"
-              alt="Página “Descargar Temurin JDK” de adoptium.net con las versiones LTS (JDK 25, 21 y 17) y los paquetes por sistema operativo."
-              width="1280"
-              height="720"
-              loading="lazy"
-            />
-            <figcaption>Descarga de Temurin en adoptium.net: elige tu sistema operativo. Solo hazlo si el juego te pide Java.</figcaption>
-          </figure>
-        </div>
+        <p style="color:var(--texto-suave);margin:0 0 16px;font-size:15px">¿Otra forma de entrar? Mira <a href="/ayuda#launchers-gratis">los launchers gratuitos</a>. ¿El juego te pidió Java? Mira <a href="/ayuda#java">qué hacer</a>.</p>
+        <p style="color:var(--texto-suave);margin:0 0 16px;font-size:15px">¿Java y quieres que se vea bonito? <a href="/bonito">Mira la opción con shaders</a> (opcional, no hace falta para entrar).</p>
         <p class="aviso">Ponte trucha: el nick distingue mayúsculas. <strong>Lucia_7</strong> no es lo mismo que <strong>lucia_7</strong>. Apúntalo tal cual.</p>
       </article>
 
       <article class="guia paso" aria-labelledby="p2">
         <p class="guia-numero"><span class="paso-icono" aria-hidden="true">✓</span> Paso 2 · 2 minutos</p>
         <h3 id="p2">Pide acceso</h3>
-        <p class="tldr">◉ Nick exacto + cómo te avisamos en Discord.</p>
-        <p style="color:var(--texto-suave);margin:0 0 12px">Rellena el formulario con tu nick exacto y tu contacto. Revisamos cada solicitud y te avisamos por privado en Discord.</p>
+        <p class="tldr">◉ Nick exacto + dónde te contactamos en Discord.</p>
           <figure class="captura">
             <WhitelistFormCard prefijo="paso2-" />
-            <figcaption>Arre, ya eres parte de la banda: rellénalo aquí mismo y espera el aviso por privado.</figcaption>
+            <figcaption>Rellénalo aquí mismo y espera el aviso por privado.</figcaption>
           </figure>
-        <p><a class="btn btn-primario btn-pequeno" href="#whitelist">Ir a pedir acceso</a></p>
       </article>
 
       <article class="guia paso" aria-labelledby="p3">
         <p class="guia-numero"><span class="paso-icono" aria-hidden="true">▶</span> Paso 3 · 5 minutos</p>
         <h3 id="p3">Añade el mundo y entra</h3>
         <p class="tldr">◉ Multijugador → Añadir servidor → pega la dirección → doble clic.</p>
-        <div class="doble-camino">
+        <div class="doble-camino apilado">
           <div class="camino">
             <h4>3A · Abre Multijugador</h4>
             <p>En el menú principal pulsa <strong>Multijugador</strong>.</p>
@@ -161,7 +121,7 @@ import WhitelistFormCard from './WhitelistFormCard.astro';
           </div>
           <div class="camino">
             <h4>3C · Pega la dirección y guarda</h4>
-            <p>En dirección pega la dirección con Copiar o la que te pasamos por privado en Discord y pulsa <strong>Listo</strong>. No compartas la dirección fuera del grupo.</p>
+            <p>En dirección pega la dirección con Copiar o la que te pasamos por privado en Discord y pulsa <strong>Listo</strong>. No compartas la dirección fuera del grupo. Haz doble clic para entrar.</p>
             <figure class="captura">
               <img
                 src="/capturas/paso3-pegar-direccion.webp"
@@ -173,15 +133,8 @@ import WhitelistFormCard from './WhitelistFormCard.astro';
               <figcaption>Pega la dirección en <strong>Server Address</strong> y pulsa <strong>Done</strong>.</figcaption>
             </figure>
           </div>
-          <div class="camino">
-            <h4>3D · Entra y resuelve errores</h4>
-            <p>Haz doble clic para entrar. Si dice “no estás en la whitelist”, quédate tranqui: revisa tu nick y pregunta en Discord con tu nick y foto de pantalla.</p>
-            <figure class="captura">
-              <div class="captura-marco" aria-hidden="true"><span>Foto 3D · Entrar</span></div>
-              <figcaption>Foto pendiente de la banda: mundo ya guardado y mensaje típico de whitelist.</figcaption>
-            </figure>
-          </div>
         </div>
+        <p style="color:var(--texto-suave);margin:0 0 16px;font-size:15px">¿Te marcó un error al entrar? Mira <a href="/ayuda#errores">cómo resolverlo</a>.</p>
       </article>
 
       <article class="guia paso" aria-labelledby="p4">
@@ -189,7 +142,7 @@ import WhitelistFormCard from './WhitelistFormCard.astro';
         <h3 id="p4">Crea tu contraseña (solo la primera vez)</h3>
         <p class="tldr">◉ Te sale una ventana para tu contraseña; si no sale, usa el chat con <code>/register</code> o <code>/login</code>. Tienes 60 segundos.</p>
         <p style="color:var(--texto-suave);margin:0 0 12px">Al entrar verás que no puedes moverte ni escribir: es la protección contra suplantación. Prueba primero la ventana; si no te sale (pasa en algunos móviles), usa el chat. Ten presente que la contraseña {CLAUSULA_CAMINOS}. Nadie entra a tu cuenta sin tu contraseña.</p>
-        <div class="doble-camino">
+        <div class="doble-camino apilado">
           <div class="camino">
             <h4>4A · Con la ventana (lo normal)</h4>
             <p>Te sale un formulario para tu contraseña ({CLAUSULA_CAMINOS}):</p>
@@ -211,7 +164,7 @@ import WhitelistFormCard from './WhitelistFormCard.astro';
           </div>
           <div class="camino">
             <h4>4B · Con el chat (si no sale la ventana)</h4>
-            <p>Abre el chat (tecla <strong>T</strong> en Java, botón de chat en Bedrock/móvil) y escribe ({CLAUSULA_CAMINOS}):</p>
+            <p>Abre el chat (tecla <kbd>T</kbd> en Java, botón de chat en Bedrock/móvil) y escribe ({CLAUSULA_CAMINOS}):</p>
             <ol>
               <li><strong>Primera vez:</strong> <code>/register tu-contraseña tu-contraseña</code> (dos veces la misma).</li>
               <li><strong>Siguientes veces:</strong> <code>/login tu-contraseña</code>.</li>

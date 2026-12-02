@@ -1,0 +1,92 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import LaunchersLibres from '../components/LaunchersLibres.astro';
+import '../styles/guias.css';
+---
+<Base
+  title="Ayuda para entrar · Otro Server de Minecraft"
+  description="Caminos alternos para entrar a Otro Server de Minecraft: launchers gratuitos, Java solo si el juego lo pide y errores comunes al conectar."
+>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <Header />
+  <main id="contenido">
+    <section class="portada" aria-labelledby="titulo-ayuda">
+      <div class="contenedor">
+        <p class="kicker">Caminos alternos</p>
+        <h1 id="titulo-ayuda">Si el camino normal <span class="bloque-verde">no te funcionó,</span> aquí está el resto.</h1>
+        <p class="descripcion">La guía principal cubre el caso oficial. Aquí están los tres desvíos: entrar con un launcher gratuito, instalar Java solo si el juego lo pide y resolver errores al conectar.</p>
+        <div class="acciones">
+          <a class="btn btn-primario" href="#launchers-gratis">Launchers gratuitos</a>
+          <a class="btn btn-fantasma" href="#java">Java</a>
+          <a class="btn btn-fantasma" href="#errores">Errores</a>
+          <a class="btn btn-fantasma" href="/">Volver a la guía</a>
+        </div>
+      </div>
+    </section>
+
+    <LaunchersLibres />
+
+    <section class="seccion" id="java" aria-labelledby="titulo-java">
+      <div class="contenedor">
+        <p class="kicker">Solo si el juego lo pide</p>
+        <h2 id="titulo-java">¿Y Java? Solo en estos casos</h2>
+        <p class="descripcion"><strong>Tranqui con Java: haz algo solo si el juego te lo pide.</strong> Si abre bien, no instales nada.</p>
+        <div class="camino">
+          <ol>
+            <li>Si ves un error con <code>Java</code>, instala <strong>Temurin (LTS)</strong> para tu sistema desde adoptium.net: <a href="https://adoptium.net/temurin/releases/" target="_blank" rel="noopener">descargar Java</a>. El launcher te dice cuál (suele ser 17 o 21).</li>
+            <li>Instala, cierra el launcher del todo, vuelve a abrir y pulsa <strong>Jugar</strong>.</li>
+          </ol>
+          <figure class="captura">
+            <img
+              src="/capturas/paso1-java-temurin.webp"
+              alt="Página “Descargar Temurin JDK” de adoptium.net con las versiones LTS (JDK 25, 21 y 17) y los paquetes por sistema operativo."
+              width="1280"
+              height="720"
+              loading="lazy"
+            />
+            <figcaption>Descarga de Temurin en adoptium.net: elige tu sistema operativo. Solo hazlo si el juego te pide Java.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion" id="errores" aria-labelledby="titulo-errores">
+      <div class="contenedor">
+        <p class="kicker">Errores al conectar</p>
+        <h2 id="titulo-errores">Entra y resuelve errores</h2>
+        <p class="descripcion">Haz doble clic para entrar. Si algo falla, casi siempre es una de estas tres: revisa y pregunta en Discord con tu nick y foto de pantalla.</p>
+        <div class="doble-camino">
+          <div class="camino">
+            <h3>“No estás en la whitelist”</h3>
+            <p>Quédate tranqui: revisa que tu nick sea letra por letra igual al que apuntaste (<strong>Lucia_7</strong> no es lo mismo que <strong>lucia_7</strong>) y pregunta en Discord con tu nick y foto de pantalla.</p>
+            <figure class="captura">
+              <div class="captura-marco" aria-hidden="true"><span>Foto 3D · Entrar</span></div>
+              <figcaption>Foto pendiente de la banda: mundo ya guardado y mensaje típico de whitelist.</figcaption>
+            </figure>
+          </div>
+          <div class="camino">
+            <h3>Versión o tiempo de espera</h3>
+            <p>Usa la <strong>última estable que anunciamos en Discord (ahora 26.3)</strong>: si actualizaste antes del aviso, vuelve a esa versión. Si tardas más de 60 segundos en poner tu contraseña te saca: vuelve a entrar e inténtalo de nuevo.</p>
+          </div>
+        </div>
+        <p class="aviso">Ponte trucha: el nick distingue mayúsculas. Apúntalo tal cual al pedir acceso.</p>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .portada{padding:56px 0 40px;border-bottom:1px solid var(--borde)}
+  .portada h1{
+    font-family:var(--font-display);
+    font-size:clamp(26px,4.4vw,42px);
+    line-height:1.15;letter-spacing:-.01em;
+    margin:0 0 16px;color:#fff;
+  }
+  .portada h1 .bloque-verde{color:var(--verde)}
+  .acciones{display:flex;flex-wrap:wrap;gap:16px;margin:0 0 16px}
+  #java,#errores{scroll-margin-top:80px}
+</style>
