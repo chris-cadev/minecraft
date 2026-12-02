@@ -1,5 +1,6 @@
 ---
 import AdminBase from '../../layouts/AdminBase.astro';
+import AdminCsrf from '../../components/AdminCsrf.astro';
 import { listChatMessages, listCuratedFeed, type ChatMessage } from '../../lib/db';
 import { ensureChatIngest } from '../../lib/twitch-chat.ts';
 
@@ -22,7 +23,7 @@ function pildora(status: string): string {
 }
 ---
 <AdminBase
-  title="Admin · Moderar chat del directo · Guía privada"
+  title="Admin · Moderar chat del directo · Otro Server"
   description="Panel interno para curar el chat del directo: aprobar, destacar u ocultar mensajes."
 >
   <a class="saltar" href="#tabla-chat">Saltar a la tabla</a>
@@ -30,7 +31,7 @@ function pildora(status: string): string {
     <div class="contenedor cabecera-interior">
       <a class="marca" href="/" aria-label="Volver al sitio">
         <img class="marca-logo" src="/logo.png" width="32" height="32" alt="" aria-hidden="true" />
-        <span><strong>Guía privada · Admin</strong><small>Chat del directo · Solo lo curado se muestra</small></span>
+        <span><strong>Otro Server · Admin</strong><small>Chat del directo · Solo lo curado se muestra</small></span>
       </a>
       <nav class="nav" aria-label="Navegación admin">
         <a href="/admin/">Whitelist</a>
@@ -71,7 +72,7 @@ function pildora(status: string): string {
                 <td>{m.text}</td>
                 <td>
                   <form method="post" action="/api/admin/chat">
-                    <input type="hidden" name="id" value={String(m.id)} />
+                    <AdminCsrf /><input type="hidden" name="id" value={String(m.id)} />
                     <div class="acciones-tabla">
                       <button class="aprobar" type="submit" name="accion" value="approved">Aprobar</button>
                       <button type="submit" name="accion" value="featured">Destacar</button>
@@ -111,7 +112,7 @@ function pildora(status: string): string {
                     <td><Fragment set:html={pildora(m.status)} /></td>
                     <td>
                       <form method="post" action="/api/admin/chat">
-                        <input type="hidden" name="id" value={String(m.id)} />
+                        <AdminCsrf /><input type="hidden" name="id" value={String(m.id)} />
                         <div class="acciones-tabla">
                           {m.status === 'approved' ? (
                             <button type="submit" name="accion" value="featured">Destacar</button>
@@ -154,7 +155,7 @@ function pildora(status: string): string {
                     <td>{m.text}</td>
                     <td>
                       <form method="post" action="/api/admin/chat">
-                        <input type="hidden" name="id" value={String(m.id)} />
+                        <AdminCsrf /><input type="hidden" name="id" value={String(m.id)} />
                         <div class="acciones-tabla">
                           <button type="submit" name="accion" value="pending">Recuperar</button>
                         </div>

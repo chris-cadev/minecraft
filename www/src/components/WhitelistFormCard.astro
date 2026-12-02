@@ -9,10 +9,18 @@
  *
  * Todos los ids salen de `prefijo`, así etiquetas (`for`), `aria-describedby`
  * y errores apuntan siempre a su propio campo.
+ *
+ * Cada instancia emite su propia `__llave` (idempotencia single-use) y una
+ * `__firma` temporal (HMAC 2h). El honeypot `__trampa` va oculto para humanos.
  */
+import { firmarFormulario, nuevaLlaveForm, NOMBRE_TRAMPA, NOMBRE_FIRMA, NOMBRE_LLAVE } from '../lib/form-protection';
+import { FORM_SECRET } from 'astro:env/server';
+
 export interface Errores {
   nombre?: string;
   contacto?: string;
+  firma?: string;
+  llave?: string;
 }
 
 export interface Valores {
@@ -30,25 +38,36 @@ interface Props {
 
 const { errores = {}, valores = {}, prefijo = '' } = Astro.props;
 const id = (campo: string) => `${prefijo}${campo}`;
+// Firma por render (misma ventana de tiempo para ambas tarjetas) y llave única
+// por instancia: el doble form de la landing no comparte idempotencia.
+const firma = firmarFormulario(Math.floor(Date.now() / 1000), FORM_SECRET ?? '');
+const llave = nuevaLlaveForm();
 ---
 <form class="tarjeta-form" action="/api/whitelist" method="post">
+  <input type="hidden" name={NOMBRE_FIRMA} value={firma} />
+  <input type="hidden" name={NOMBRE_LLAVE} value={llave} />
+  <div class="trampa" aria-hidden="true">
+    <label for={id('empresa')}>Empresa (déjalo vacío)</label>
+    <input type="text" id={id('empresa')} name={NOMBRE_TRAMPA} value="" autocomplete="off" tabindex="-1" />
+  </div>
   <div class="campo">
-    <input type="text" id={id('nombre')} name="nombre" placeholder=" " required autocomplete="username" minlength="3" maxlength="16" value={valores.nombre ?? ''} aria-invalid={errores.nombre ? 'true' : undefined} aria-describedby={errores.nombre ? id('error-nombre') : undefined} />
+    <input type="text" id={id('nombre')} name="nombre" placeholder=" " required autocomplete="username" minlength="3" maxlength="16" value={valores.nombre ?? ''} aria-invalid={errores.nombre ? 'true' : undefined} aria-describedby={errores.nombre ? id('error-nombre') : undefined} autofocus={errores.nombre ? true : undefined} />
     <label for={id('nombre')}>Tu nick en el juego *</label>
     {errores.nombre && <p class="error-campo" id={id('error-nombre')} role="alert">{errores.nombre}</p>}
     <p class="ayuda">Tal cual lo escribes al entrar, p. ej. <strong>Lucia_7</strong>. Revisa mayúsculas.</p>
   </div>
   <div class="campo">
-    <input type="text" id={id('contacto')} name="contacto" placeholder=" " required autocomplete="off" value={valores.contacto ?? ''} aria-invalid={errores.contacto ? 'true' : undefined} aria-describedby={errores.contacto ? id('error-contacto') : undefined} />
-    <label for={id('contacto')}>¿Cómo te aviso? *</label>
+    <input type="text" id={id('contacto')} name="contacto" placeholder=" " required autocomplete="off" value={valores.contacto ?? ''} aria-invalid={errores.contacto ? 'true' : undefined} aria-describedby={errores.contacto ? id('error-contacto') : undefined} autofocus={!errores.nombre && errores.contacto ? true : undefined} />
+    <label for={id('contacto')}>¿Dónde te contacto? *</label>
     {errores.contacto && <p class="error-campo" id={id('error-contacto')} role="alert">{errores.contacto}</p>}
-    <p class="ayuda">Tu Discord, teléfono o correo. Donde te avisamos de verdad.</p>
+    <p class="ayuda">Tu Discord, teléfono o correo. Ahí te contactamos de verdad.</p>
   </div>
   <div class="campo">
     <textarea id={id('motivo')} name="motivo" placeholder=" ">{valores.motivo ?? ''}</textarea>
     <label for={id('motivo')}>¿Cómo nos conocemos? (opcional)</label>
     <p class="ayuda">P. ej.: soy primo de Ana, nunca jugué, solo puedo por tardes. Nos ayuda a ubicarte.</p>
   </div>
+  {(errores.firma || errores.llave) && <p class="error-campo" role="alert">{errores.firma ?? errores.llave}</p>}
   <div>
     <button class="btn btn-primario" type="submit">Pedir acceso</button>
     <p class="ayuda">Al enviar aceptas las <a href="#normas">4 normas de arriba</a>.</p>
@@ -57,6 +76,8 @@ const id = (campo: string) => `${prefijo}${campo}`;
 
 <style>
   form.tarjeta-form{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio);padding:24px;display:grid;gap:16px}
+  /* Honeypot: fuera de pantalla, fuera de tab, invisible para humanos y lectores. */
+  .trampa{position:absolute !important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
   .campo{position:relative;display:grid}
   .campo input,.campo select,.campo textarea{
     width:100%;background:#0e130e;border:1px solid var(--borde-claro);border-radius:var(--radio);

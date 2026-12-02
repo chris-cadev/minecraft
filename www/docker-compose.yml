@@ -20,6 +20,8 @@ services:
       UMAMI_WEBSITE_ID: ${UMAMI_WEBSITE_ID:-}
       DISCORD_INVITE_URL: ${DISCORD_INVITE_URL:-}
       STRIPE_DONATE_URL: ${STRIPE_DONATE_URL:-}
+      BONITO_DESCARGA_URL: ${BONITO_DESCARGA_URL:-}
+      BONITO_SHA256: ${BONITO_SHA256:-}
       DONACIONES_META: ${DONACIONES_META:-}
       DONACIONES_MES: ${DONACIONES_MES:-}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
@@ -67,6 +69,9 @@ services:
       APPLIER_PORT: "18080"
       APPLIER_TOKEN: ${APPLIER_TOKEN:-}
       RCON_HOST: host.docker.internal
+      # Debe igualar al servidor (ver .env raíz): con `off`, los approve Java
+      # reportan apply-error nombrando el fix offline UUID en vez de un falso applied.
+      ONLINE_MODE: ${ONLINE_MODE:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped

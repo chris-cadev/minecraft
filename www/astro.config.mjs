@@ -8,15 +8,17 @@ dotenv.config();
 
 // SSR standalone: server list (SERVERS_JSON) and whitelist/admin flows
 // are rendered per request; SQLite lives at /data/whitelist.db.
+const hostPublico = (process.env.PUBLIC_HOST ?? '').trim();
+// checkOrigin solo con host fijo (mc.chrislabs.net): con túnel dinámico no hay
+// allowlist estable y el mismo-origen ya lo cubre el middleware para /api/*.
+const conHostFijo = hostPublico.length > 0;
 export default defineConfig({
   output: 'server',
-  // checkOrigin desactivado: el host público es dinámico (túnel playit.gg /
-  // Portwarp para labserv001) y no existe allowlist estable. El formulario
-  // público no requiere CSRF (sin sesión); el panel admin va tras Basic Auth
-  // y solo lo usan 1–2 moderadores de confianza. Revisar si se sirve tras
-  // dominio fijo + reverse proxy (entonces: checkOrigin true + allowedDomains).
+  // El formulario público no requiere CSRF (sin sesión); el panel admin va
+  // tras Basic Auth y solo lo usan 1–2 moderadores de confianza (más token
+  // __csrf firmado en los forms, ver middleware).
   security: {
-    checkOrigin: false,
+    checkOrigin: conHostFijo,
   },
   // Env tipado (astro:env). Las secretas se leen de process.env en runtime
   // (docker), por eso van opcionales y el código degrada si faltan.
@@ -87,6 +89,16 @@ export default defineConfig({
         access: 'secret',
         optional: true,
       }),
+      BONITO_DESCARGA_URL: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
+      BONITO_SHA256: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
       DONACIONES_META: envField.string({
         context: 'server',
         access: 'secret',
@@ -103,6 +115,11 @@ export default defineConfig({
         optional: true,
       }),
       STRIPE_WEBHOOK_SECRET: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
+      FORM_SECRET: envField.string({
         context: 'server',
         access: 'secret',
         optional: true,

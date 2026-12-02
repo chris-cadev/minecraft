@@ -1,6 +1,7 @@
 import { defineMiddleware } from 'astro:middleware';
-import { ADMIN_PASSWORD_HASH, ADMIN_USER, PUBLIC_ONLY } from 'astro:env/server';
+import { ADMIN_PASSWORD_HASH, ADMIN_USER, PUBLIC_ONLY, PUBLIC_HOST, FORM_SECRET } from 'astro:env/server';
 import { ensurePresencia } from './lib/presencia.ts';
+import { verificarCsrfAdmin, NOMBRE_CSRF } from './lib/form-protection.ts';
 import crypto from 'node:crypto';
 
 // El sondeo de presencia arranca con el proceso (astro 5.18 no trae
@@ -47,6 +48,27 @@ function credencialesValidas(req: Request): boolean {
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
+  // POSTs a /api/* solo mismo-origen: bloquea forms cross-site sin romper
+  // curl (sin Origin) ni túnel local (127.0.0.1/localhost permitidos).
+  if (context.request.method === 'POST' && pathname.startsWith('/api/')) {
+    const origen = context.request.headers.get('origin') ?? context.request.headers.get('referer');
+    if (origen) {
+      let hostOrigen: string | null = null;
+      try {
+        hostOrigen = new URL(origen).hostname.toLowerCase();
+      } catch {
+        hostOrigen = null;
+      }
+      const permitidos = new Set(
+        [context.url.hostname.toLowerCase(), '127.0.0.1', 'localhost'].concat(
+          (PUBLIC_HOST ?? '').trim() ? [(PUBLIC_HOST ?? '').trim().toLowerCase().split(':')[0]] : [],
+        ),
+      );
+      if (!hostOrigen || !permitidos.has(hostOrigen)) {
+        return new Response('Origen no permitido.', { status: 403 });
+      }
+    }
+  }
   const esAdmin = pathname === '/admin' || pathname.startsWith('/admin/') || pathname.startsWith('/api/admin/');
   if (!esAdmin) return next();
   // Servicio público (compose `www` con PUBLIC_ONLY=1): el panel no existe
@@ -59,6 +81,22 @@ export const onRequest = defineMiddleware(async (context, next) => {
       status: 401,
       headers: { 'WWW-Authenticate': 'Basic realm="Admin whitelist", charset="UTF-8"' },
     });
+  }
+  // CSRF admin: el navegador cachea el Basic y lo reenvía solo; el token
+  // firmado ata cada POST al usuario y a una ventana de 12h.
+  if (context.request.method === 'POST' && pathname.startsWith('/api/admin/')) {
+    const secreto = (FORM_SECRET ?? '').trim() || (ADMIN_PASSWORD_HASH ?? '').toLowerCase();
+    let token: string | null = null;
+    try {
+      const copia = context.request.clone();
+      const form = await copia.formData();
+      token = (form.get(NOMBRE_CSRF) ?? '').toString() || null;
+    } catch {
+      token = null;
+    }
+    if (!verificarCsrfAdmin(token, ADMIN_USER ?? '', secreto).ok) {
+      return new Response('Token inválido. Recarga el panel e intenta de nuevo.', { status: 403 });
+    }
   }
   return next();
 });

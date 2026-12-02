@@ -1,0 +1,12 @@
+---
+/**
+ * Token CSRF para forms del panel admin (Basic Auth cacheada).
+ * Se firma por render: usuario + timestamp 12h + secreto.
+ */
+import { firmarCsrfAdmin, NOMBRE_CSRF } from '../lib/form-protection';
+import { ADMIN_USER, ADMIN_PASSWORD_HASH, FORM_SECRET } from 'astro:env/server';
+
+const secreto = (FORM_SECRET ?? '').trim() || (ADMIN_PASSWORD_HASH ?? '').toLowerCase();
+const token = firmarCsrfAdmin(ADMIN_USER ?? '', Math.floor(Date.now() / 1000), secreto);
+---
+<input type="hidden" name={NOMBRE_CSRF} value={token} />

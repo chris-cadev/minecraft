@@ -4,7 +4,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { getDb, closeDb, createRequest, listRequests, decideRequest } from '../src/lib/db.ts';
+import { getDb, closeDb, createRequest, listRequests, decideRequest, reclamarLlaveForm, purgarLlavesForm, ipReal } from '../src/lib/db.ts';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'www-db-test-'));
 const file = path.join(tmp, 'whitelist.db');
@@ -37,6 +37,21 @@ assert.equal(listRequests('pending', file).length, 0, 'cero pendientes');
 // Decidir dos veces no cambia nada (solo pending transiciona).
 const doble = decideRequest(s2.id, 'approved', 'intento', file);
 assert.equal(doble, undefined, 'segunda decisión no aplica');
+
+// Llaves de idempotencia: primera reclama, segunda detecta duplicada.
+assert.equal(reclamarLlaveForm('wl_test_1', file), true, 'primera llave se reclama');
+assert.equal(reclamarLlaveForm('wl_test_1', file), false, 'misma llave es duplicada');
+assert.equal(reclamarLlaveForm('wl_test_2', file), true, 'otra llave pasa');
+// TTL: llave vieja se purga.
+getDb(file).prepare(`UPDATE form_keys SET creada_en = datetime('now', '-49 hours') WHERE llave = ?`).run('wl_test_2');
+assert.equal(purgarLlavesForm(file), 1, 'purga la vieja');
+assert.equal(reclamarLlaveForm('wl_test_2', file), true, 'tras purga se puede reusar');
+
+// IP real: CF-Connecting-IP manda, luego XFF, luego directa.
+assert.equal(ipReal(new Headers({ 'CF-Connecting-IP': '1.2.3.4', 'X-Forwarded-For': '5.6.7.8' }), '9.9.9.9'), '1.2.3.4');
+assert.equal(ipReal(new Headers({ 'X-Forwarded-For': '5.6.7.8, 9.9.9.9' }), null), '5.6.7.8');
+assert.equal(ipReal(new Headers(), '9.9.9.9'), '9.9.9.9');
+assert.equal(ipReal(new Headers(), null), null);
 
 closeDb();
 fs.rmSync(tmp, { recursive: true, force: true });

@@ -1,6 +1,7 @@
 ---
 import AdminBase from '../../layouts/AdminBase.astro';
 import ManualCmd from '../../components/ManualCmd.astro';
+import AdminCsrf from '../../components/AdminCsrf.astro';
 import { listRequests, type Solicitud, listDonationIntents, sumDonationsMes, type Donacion } from '../../lib/db';
 import { loadServidores } from '../../lib/servidores';
 import { loadDonaciones } from '../../lib/donaciones';
@@ -46,7 +47,7 @@ function fechaCorta(iso: string): string {
 }
 ---
 <AdminBase
-  title="Admin · Revisar whitelist · Guía privada"
+  title="Admin · Revisar whitelist · Otro Server"
   description="Panel interno para revisar solicitudes: nick, contacto, cómo nos conocemos, región e IP."
 >
   <a class="saltar" href="#tabla">Saltar a la tabla</a>
@@ -54,7 +55,7 @@ function fechaCorta(iso: string): string {
     <div class="contenedor cabecera-interior">
       <a class="marca" href="/" aria-label="Volver al sitio">
         <img class="marca-logo" src="/logo.png" width="32" height="32" alt="" aria-hidden="true" />
-        <span><strong>Guía privada · Admin</strong><small>Whitelist por jugador · IP solo por privado</small></span>
+        <span><strong>Otro Server · Admin</strong><small>Whitelist por jugador · IP solo por privado</small></span>
       </a>
       <nav class="nav" aria-label="Navegación admin">
         <a href="/admin/chat">Chat</a>
@@ -101,7 +102,7 @@ function fechaCorta(iso: string): string {
                 </td>
                 <td>
                   <form method="post" action="/api/admin/decide">
-                    <input type="hidden" name="id" value={String(s.id)} />
+                    <AdminCsrf /><input type="hidden" name="id" value={String(s.id)} />
                     <div class="mundos" role="group" aria-label={`Mundos para ${s.nick}`}>
                       {mundos.map((m, i) => (
                         <label><input type="checkbox" name="mundos" value={`${m.backend}:${m.edition}`} checked={i === 0} /> {m.nombre}</label>
@@ -161,7 +162,7 @@ function fechaCorta(iso: string): string {
                             <span class="pildora pendiente">Servidor caído</span>
                             <ManualCmd target={s.apply_target} />
                             <form method="post" action="/api/admin/retry" style="margin-top:8px">
-                              <input type="hidden" name="id" value={String(s.id)} />
+                              <AdminCsrf /><input type="hidden" name="id" value={String(s.id)} />
                               <div class="acciones-tabla">
                                 <button class="aprobar" type="submit">Reintentar</button>
                               </div>
@@ -172,7 +173,7 @@ function fechaCorta(iso: string): string {
                             <span class="pildora rechazada">Error</span>
                             <ManualCmd target={s.apply_target} />
                             <form method="post" action="/api/admin/retry" style="margin-top:8px">
-                              <input type="hidden" name="id" value={String(s.id)} />
+                              <AdminCsrf /><input type="hidden" name="id" value={String(s.id)} />
                               <div class="acciones-tabla">
                                 <button class="aprobar" type="submit">Reintentar</button>
                               </div>
@@ -188,7 +189,7 @@ function fechaCorta(iso: string): string {
                     <td>{s.note || '—'}</td>
                     <td>
                       <form method="post" action="/api/admin/reopen">
-                        <input type="hidden" name="id" value={String(s.id)} />
+                        <AdminCsrf /><input type="hidden" name="id" value={String(s.id)} />
                         <div class="acciones-tabla">
                           <button type="submit" title="Borrar el intento y devolver a pendientes">Reabrir</button>
                         </div>
@@ -238,7 +239,7 @@ function fechaCorta(iso: string): string {
                 <td>
                   {d.estado === 'pending' && (
                     <form method="post" action="/api/admin/donacion" style="margin-bottom:8px">
-                      <input type="hidden" name="id" value={String(d.id)} />
+                      <AdminCsrf /><input type="hidden" name="id" value={String(d.id)} />
                       <input type="hidden" name="accion" value="marcar" />
                       <input class="nota-decision" type="text" name="referencia" placeholder="session_id o token" autocomplete="off" />
                       <input class="nota-decision" type="number" name="monto" placeholder="monto MXN" min="1" style="margin-top:4px" />
@@ -248,7 +249,7 @@ function fechaCorta(iso: string): string {
                     </form>
                   )}
                   <form method="post" action="/api/admin/donacion">
-                    <input type="hidden" name="id" value={String(d.id)} />
+                    <AdminCsrf /><input type="hidden" name="id" value={String(d.id)} />
                     <input type="hidden" name="accion" value={d.visible ? 'ocultar' : 'mostrar'} />
                     <div class="acciones-tabla">
                       <button type="submit">{d.visible ? 'Ocultar' : 'Mostrar'}</button>
@@ -264,6 +265,7 @@ function fechaCorta(iso: string): string {
     <h3>Registrar pago manual</h3>
     <p class="admin-ayuda">Para pagos vistos en el Dashboard sin intento previo (link directo viejo, transferencia corroborada). El token se genera solo; si el pago trae <code>client_reference_id</code> úsalo como referencia.</p>
     <form method="post" action="/api/admin/donacion" style="display:grid;gap:8px;max-width:420px">
+      <AdminCsrf />
       <input type="hidden" name="accion" value="registrar" />
       <input class="nota-decision" style="margin-top:0" type="text" name="nick" placeholder="Nick" maxlength="32" required autocomplete="off" />
       <input class="nota-decision" style="margin-top:0" type="number" name="monto" placeholder="Monto MXN" min="1" required />
