@@ -14,10 +14,14 @@ interface Props {
 const { title, description, bodyClass, robots } = Astro.props;
 
 // Umami desde entorno (solo servidor). Sin ambas vars → sin tracking.
+// Del mismo host derivamos los dos scripts que entrega el panel:
+// script.js (pageviews) y recorder.js (session replay). Ambos defer:
+// el recorder se inicializa después del tracker principal.
 const umamiHost = (UMAMI_HOST_URL ?? "").trim().replace(/\/+$/, "");
 const umamiWebsiteId = (UMAMI_WEBSITE_ID ?? "").trim();
 const umamiEnabled = Boolean(umamiHost && umamiWebsiteId);
 const umamiSrc = umamiEnabled ? `${umamiHost}/script.js` : "";
+const umamiRecorderSrc = umamiEnabled ? `${umamiHost}/recorder.js` : "";
 ---
 <!doctype html>
 <html lang="es">
@@ -40,6 +44,7 @@ const umamiSrc = umamiEnabled ? `${umamiHost}/script.js` : "";
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#121713" />
     {umamiEnabled && <script defer src={umamiSrc} data-website-id={umamiWebsiteId}></script>}
+    {umamiEnabled && <script defer src={umamiRecorderSrc} data-website-id={umamiWebsiteId}></script>}
   </head>
   <body class={bodyClass}>
     <slot />
