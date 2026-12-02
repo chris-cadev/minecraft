@@ -2,6 +2,11 @@
 # whitelist: hot whitelist management via the Paper console (no restart, no plugin).
 # Usage: whitelist.sh {add <player>|remove <player>|list|reload|on|off} [--dry-run] [--help]
 # Runs locally; sends `whitelist ...` / `fwhitelist ...` to the instance tmux session over SSH.
+# This is the tmux transport. The /admin panel uses the RCON transport instead
+# (server/scripts/applier.py + rcon.map) with the same name-resolution table:
+# --bedrock/--java wins, else strict Java ^[A-Za-z0-9_]{3,16}$ → vanilla
+# `whitelist`, anything else → Floodgate `fwhitelist` (one leading "." stripped,
+# spaces quoted). Keep the three implementations in sync (also www apply-store.ts).
 # Instance-aware: REMOTE_DIR/TMUX_SESSION select survival vs creative.
 # Direct-to-server: no repo-local whitelist file, no sync step, no DB writes.
 # `reload` re-reads the remote whitelist.json owned by Paper.

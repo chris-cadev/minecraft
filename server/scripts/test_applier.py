@@ -137,6 +137,14 @@ class _HttpHarness(unittest.TestCase):
     mod = None
     stub = None
 
+    def setUp(self):
+        # Hermético: el ONLINE_MODE del shell no debe cambiar el resultado.
+        self._saved_online = os.environ.pop("ONLINE_MODE", None)
+
+    def tearDown(self):
+        if self._saved_online is not None:
+            os.environ["ONLINE_MODE"] = self._saved_online
+
     @classmethod
     def _start_http(cls):
         cls.server = cls.mod.HTTPServer(("127.0.0.1", 0), cls.mod.Handler)
@@ -207,7 +215,43 @@ class ApplierRconTest(_HttpHarness):
         )
         self.assertEqual(status, 200)
         self.assertEqual(data, {"ok": True, "state": "applied"})
-        self.assertIn("fwhitelist add Major Nelson", self.stub.seen_commands)
+        self.assertIn('fwhitelist add "Major Nelson"', self.stub.seen_commands)
+
+    def test_bedrock_dot_prefix_stripped(self):
+        self.stub.output = "Player added to whitelist"
+        status, data = self.post(
+            {"instance": "creative", "player": ".Steve", "bedrock": True}
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(data, {"ok": True, "state": "applied"})
+        self.assertIn("fwhitelist add Steve", self.stub.seen_commands)
+
+    def test_java_dot_prefix_rejected(self):
+        before = list(self.stub.seen_commands)
+        status, data = self.post({"instance": "survival", "player": ".Steve"})
+        self.assertEqual(status, 400)
+        self.assertEqual(data["state"], "invalid")
+        self.assertEqual(self.stub.seen_commands, before)
+
+    def test_offline_mode_java_is_explicit_error_not_false_applied(self):
+        self.stub.output = "Added Lucia_7 to the whitelist"
+        try:
+            with mock.patch.dict(os.environ, {"ONLINE_MODE": "off"}):
+                status, data = self.post({"instance": "survival", "player": "Lucia_7"})
+            self.assertEqual(status, 200)
+            self.assertEqual(data["state"], "error")
+            self.assertIn("offline UUID", data.get("detail", ""))
+        finally:
+            self.stub.output = "Added Notch to the whitelist"
+
+    def test_online_mode_java_stays_applied(self):
+        self.stub.output = "Added Lucia_7 to the whitelist"
+        try:
+            status, data = self.post({"instance": "survival", "player": "Lucia_7"})
+            self.assertEqual(status, 200)
+            self.assertEqual(data, {"ok": True, "state": "applied"})
+        finally:
+            self.stub.output = "Added Notch to the whitelist"
 
     def test_bedrock_error_text_is_error(self):
         self.stub.output = "An unexpected error happened: Unable to find user"

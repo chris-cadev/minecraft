@@ -366,6 +366,17 @@ publicado para `www`.
   5. Pasar mundo e IP por mensaje privado en Discord.
      Nunca publicar IPs en la página.
 
+### Estados del apply y dónde mirar
+
+| Estado (píldora) | Significa | Dónde mirar |
+|---|---|---|
+| `Aplicado` | El juego confirmó `whitelist add` / `fwhitelist add`. | Columna Nota (`Aplicado` + fecha). |
+| `Servidor caído` | RCON inalcanzable (instancia parada) | Arrancar (`mise run start`) y **Reintentar**; log applier `instance-down`. |
+| `Error` | Falló antes o durante el apply; la nota dice el motivo. | Columna Nota (`Backend sin instancia`, `Nombre inválido`, `sin APPLIER_TOKEN`, `token rechazado`, `applier inalcanzable`, `ONLINE_MODE=off: falta fix…`) + comando manual/Intentado + log www `[admin] action=decide outcome=apply-error…` + log applier `applier: error … detail=…`. |
+| `Pendiente` (en Aplicado) | Aprobada pero el apply aún no corre o quedó a medias. | **Reintentar**; re-resuelve los mundos con el mapa vigente. |
+
+Notas: el doble clic en **Aprobar** (o misma acción en chat) es idempotente — el segundo POST redirige sin mutar ni mostrar error. `Backend sin instancia` = el `backend` de `SERVERS_JSON` no está en el mapa (`principal`/`creativo`); tras corregirlo, **Reintentar** recupera sin reabrir. Con `ONLINE_MODE=off`, los approve Java reportan `Error` nombrando el fix (`whitelist.sh add` en el host) en vez de un falso aplicado. Los logs nunca llevan tokens ni contraseñas.
+
 ## Applier en labserv001 (`server/scripts/applier.py`)
 
 - Qué es: HTTP mínimo en `127.0.0.1:18080` (solo loopback) que ejecuta

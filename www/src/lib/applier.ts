@@ -4,12 +4,9 @@
 import type { ApplyState } from './db';
 import { APPLIER_TOKEN, APPLIER_URL } from 'astro:env/server';
 
-// backend (www) → instance (contrato con whitelist-hot-reload).
-// La instancia → sesión tmux vive en server/scripts/instances.map (host).
-const BACKEND_INSTANCE: Record<string, string> = {
-  principal: 'survival',
-  creativo: 'creative',
-};
+// backend (www) → instance: el mapa vive en apply-store.ts (puro, testeable).
+// El transporte del applier es RCON: instancia → puerto en
+// server/scripts/rcon.map (host). Las sesiones tmux viven en instances.map.
 
 export interface ApplyTarget {
   instance: string;
@@ -17,33 +14,14 @@ export interface ApplyTarget {
   bedrock: boolean;
 }
 
-export interface ParsedMundos {
-  targets: ApplyTarget[];
-  unknownBackends: string[];
-}
-
-/** "backend:edition" (checkboxes del admin) → targets del applier. */
-export function buildTargets(mundos: string[], nick: string): ParsedMundos {
-  const seen = new Set<string>();
-  const targets: ApplyTarget[] = [];
-  const unknownBackends: string[] = [];
-  for (const m of mundos) {
-    const i = m.indexOf(':');
-    if (i < 0) continue;
-    const backend = m.slice(0, i).trim();
-    const edition = m.slice(i + 1).trim().toLowerCase();
-    const instance = BACKEND_INSTANCE[backend];
-    if (!instance) {
-      if (backend && !unknownBackends.includes(backend)) unknownBackends.push(backend);
-      continue;
-    }
-    const key = `${instance}|${edition === 'bedrock'}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    targets.push({ instance, player: nick, bedrock: edition === 'bedrock' });
-  }
-  return { targets, unknownBackends };
-}
+export {
+  asResolved,
+  buildTargets,
+  consolePlayer,
+  parseApplyTarget,
+  serializeApplyTarget,
+} from './apply-store';
+export type { ParsedMundos, ResolvedTarget, StoredApplyTarget } from './apply-store';
 
 export function applierConfig(): { url: string; token: string } {
   return {

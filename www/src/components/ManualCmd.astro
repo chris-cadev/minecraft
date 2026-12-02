@@ -1,25 +1,20 @@
 ---
 // Comando manual equivalente (rollback sin applier): se muestra junto al
 // error para poder aplicarlo a mano en la consola del servidor.
+// Si no hubo targets resolvibles muestra los mundos intentados.
+import { parseApplyTarget } from '../lib/apply-store';
+
 interface Props {
   target: string | null;
 }
 
 const { target } = Astro.props;
 
-let cmds: string[] = [];
-try {
-  const arr: unknown = target ? JSON.parse(target) : [];
-  if (Array.isArray(arr)) {
-    cmds = arr.map((t) => {
-      const o = t as { bedrock?: boolean; player?: string; instance?: string };
-      const cmd = `${o.bedrock ? 'fwhitelist' : 'whitelist'} add ${o.player ?? '?'}`;
-      return o.instance ? `[${o.instance}] ${cmd}` : cmd;
-    });
-  }
-} catch {
-  cmds = [];
-}
+const { targets, mundos } = parseApplyTarget(target);
+const cmds: string[] = targets.map((t) => {
+  const cmd = `${t.bedrock ? 'fwhitelist' : 'whitelist'} add ${t.player ?? '?'}`;
+  return t.instance ? `[${t.instance}] ${cmd}` : cmd;
+});
 ---
 {cmds.length > 0 && (
   <p class="tenue" style="font-size:13px">
@@ -27,6 +22,16 @@ try {
     {cmds.map((c, i) => (
       <span>
         {i > 0 && ' · '}<code>{c}</code>
+      </span>
+    ))}
+  </p>
+)}
+{cmds.length === 0 && mundos.length > 0 && (
+  <p class="tenue" style="font-size:13px">
+    Intentado:{' '}
+    {mundos.map((m, i) => (
+      <span>
+        {i > 0 && ' · '}<code>{m}</code>
       </span>
     ))}
   </p>

@@ -147,6 +147,11 @@ export function getDb(ruta?: string): DatabaseSync {
       actualizado_en TEXT NOT NULL DEFAULT (datetime('now')),
       PRIMARY KEY (unidad, dia, hora)
     );
+    -- Llaves de idempotencia (harden-whitelist-intake): un POST válido = una fila.
+    CREATE TABLE IF NOT EXISTS form_keys (
+      llave TEXT PRIMARY KEY,
+      creada_en TEXT NOT NULL DEFAULT (datetime('now'))
+    );
   `);
   // Migración ligera: columna de monto visible por separado (opt-in del
   // monto sin salir de la lista: `nick + donó`). Tablas viejas la suman.
@@ -326,6 +331,43 @@ export function closeDb(): void {
   }
 }
 
+/** IP real tras Cloudflare: CF-Connecting-IP → XFF (primera) → clientAddress. */
+export function ipReal(
+  headers: Headers | Record<string, string | null | undefined>,
+  clientAddress: string | null | undefined,
+): string | null {
+  const leer = (nombre: string): string | null => {
+    if (typeof (headers as Headers).get === 'function') {
+      return ((headers as Headers).get(nombre) ?? (headers as Headers).get(nombre.toLowerCase()) ?? null);
+    }
+    const r = headers as Record<string, string | null | undefined>;
+    return r[nombre] ?? r[nombre.toLowerCase()] ?? r[nombre.toUpperCase()] ?? null;
+  };
+  const cf = (leer('CF-Connecting-IP') ?? '').trim();
+  if (cf) return cf.slice(0, 64);
+  const xff = (leer('X-Forwarded-For') ?? '').split(',')[0]?.trim() ?? '';
+  if (xff) return xff.slice(0, 64);
+  const directa = (clientAddress ?? '').trim();
+  return directa ? directa.slice(0, 64) : null;
+}
+
+/** Reclama una llave de idempotencia: true = primera vez, false = duplicada. */
+export function reclamarLlaveForm(llave: string, ruta?: string): boolean {
+  const d = getDb(ruta);
+  try {
+    d.prepare('INSERT INTO form_keys (llave) VALUES (?)').run(llave);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Purga llaves viejas (TTL 48h). Devuelve cuántas borró. */
+export function purgarLlavesForm(ruta?: string): number {
+  const d = getDb(ruta);
+  return d.prepare(`DELETE FROM form_keys WHERE creada_en < datetime('now', '-48 hours')`).run().changes;
+}
+
 export function createRequest(input: NuevaSolicitud, ruta?: string): Solicitud {
   const d = getDb(ruta);
   const r = d
@@ -467,6 +509,14 @@ export function curateChatMessage(
        RETURNING *`,
     )
     .get(status, id, status) as ChatMessage | undefined;
+}
+
+/** Lee un mensaje del chat por id (para idempotencia: mismo estado -> 303 sin mutar). */
+export function getChatMessage(id: number, ruta?: string): ChatMessage | undefined {
+  const d = getDb(ruta);
+  return d.prepare('SELECT * FROM chat_messages WHERE id = ?').get(id) as
+    | ChatMessage
+    | undefined;
 }
 
 // --- Presencia (cambio add-presence-traffic-indicator) --------------------

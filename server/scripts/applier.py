@@ -1,15 +1,29 @@
 #!/usr/bin/env python3
 """Host-local whitelist applier for labserv001 (whitelist-applier change).
 
-Listens on 127.0.0.1 only. POST /apply with JSON {instance, player, bedrock?}
-and `Authorization: Bearer <APPLIER_TOKEN>`. Validates, then runs
-`tmux send-keys -t <session> "<whitelist|fwhitelist> add <player>" Enter`
-via argv (never a shell). Answers applied / instance-down / invalid.
-Runs `whitelist add` for Java, `fwhitelist add` for Bedrock (Floodgate).
+Listens on loopback (or 0.0.0.0 inside compose) — never exposed publicly.
+POST /apply with JSON {instance, player, bedrock?} and
+`Authorization: Bearer <APPLIER_TOKEN>`. Validates, then runs the Paper
+console command over RCON: `whitelist add` for Java, `fwhitelist add`
+for Bedrock (Floodgate). Answers applied / instance-down / error|invalid.
+
+Name-resolution contract (shared with www/src/lib/apply-store.ts and
+server/scripts/whitelist.sh):
+  - explicit bedrock flag wins; strict Java names ^[A-Za-z0-9_]{3,16}$
+    go to vanilla `whitelist`, anything else is a Bedrock gamertag for
+    `fwhitelist` (^[A-Za-z0-9 _-]{1,32}$);
+  - one leading Floodgate "." is display convention, not the name: stripped;
+  - names with spaces are double-quoted for the console line.
 
 Env: APPLIER_TOKEN (required), APPLIER_PORT (default 18080),
        APPLIER_HOST (default 127.0.0.1; compose sets 0.0.0.0),
-       INSTANCES_MAP (default: instances.map next to this script).
+       RCON_HOST (default 127.0.0.1), ONLINE_MODE (default unset = on;
+         set `off` to match an offline-mode server: Java adds then report
+         apply-error naming the manual offline-UUID fix, never a false applied),
+       RCON_MAP (default: rcon.map next to this script: instance=RCON-port),
+       RCON_MAP (default: rcon.map next to this script: instance=RCON-port),
+       APPLIER_RCON_ENV (default: rcon.env next to this script, else the
+         host path: instance=password in hex).
 """
 import hashlib
 import hmac
@@ -26,6 +40,25 @@ JAVA_RE = re.compile(r"^[A-Za-z0-9_]{3,16}$")
 BEDROCK_RE = re.compile(r"^[A-Za-z0-9 _\-]{1,32}$")
 BODY_LIMIT = 4096
 CMD_TIMEOUT = 10
+
+
+def online_mode_off():
+    """True cuando el servidor corre sin auth Mojang: `whitelist add` resuelve
+    el UUID premium y el jugador sigue fuera hasta reescribir el UUID offline
+    + `whitelist reload` (ver whitelist.sh fix_offline_uuid)."""
+    return os.environ.get("ONLINE_MODE", "").strip().lower() in (
+        "off", "false", "0", "no",
+    )
+
+
+def console_player(player, bedrock):
+    """Nombre para la línea de consola: sin el `.` Floodgate y entrecomillado con espacios."""
+    name = player.strip()
+    if bedrock and name.startswith("."):
+        name = name[1:]
+    if " " in name:
+        name = '"%s"' % name
+    return name
 
 
 def load_instances(path):
@@ -160,6 +193,10 @@ def apply_via_rcon(instance, player, bedrock):
             return "applied", None
         return "error", output.strip()[:200] or "respuesta RCON vacía"
     if VANILLA_CONFIRM_RE.search(output):
+        if not bedrock and online_mode_off():
+            # El contenedor no toca whitelist.json: no puede hacer el fix.
+            # Error explícito (no falso `applied`) con la acción a mano.
+            return "error", "ONLINE_MODE=off: falta fix offline UUID + whitelist reload (corre whitelist.sh add en el host)"
         return "applied", None
     return "error", output.strip()[:200] or "sin confirmación del juego"
 
@@ -218,12 +255,17 @@ class Handler(BaseHTTPRequestHandler):
         if instance not in INSTANCES or not isinstance(player, str):
             self._json(400, {"ok": False, "state": "invalid"})
             return
-        if not (BEDROCK_RE if bedrock else JAVA_RE).fullmatch(player):
+        shown = console_player(player, bedrock)
+        bare = shown[1:-1] if shown.startswith('"') and shown.endswith('"') else shown
+        if not (BEDROCK_RE if bedrock else JAVA_RE).fullmatch(bare):
             self._json(400, {"ok": False, "state": "invalid"})
             return
-        state, detail = apply_via_rcon(instance, player, bedrock)
-        # Log instance/player/outcome only — never tokens, passwords or bodies.
-        sys.stderr.write(f"applier: {state} instance={instance} player={player}\n")
+        state, detail = apply_via_rcon(instance, shown, bedrock)
+        # Log instance/player/outcome/reason only — never tokens, passwords or bodies.
+        linea = f"applier: {state} instance={instance} player={shown}"
+        if detail:
+            linea += f" detail={detail[:120]}"
+        sys.stderr.write(linea + "\n")
         if state == "applied":
             self._json(200, {"ok": True, "state": "applied"})
         elif state == "instance-down":

@@ -1,10 +1,13 @@
-# Instance registry (SINGLE-SOURCED — do not duplicate).
-# Shared contract between:
-#   - whitelist-applier  (click in /admin → host HTTP applier → tmux)
-#   - whitelist-hot-reload (laptop `mise run whitelist:*` → tmux)
-# Both triggers use THESE instance ids and THESE tmux sessions.
+# Instance registry: tmux sessions for the hot path (laptop `mise run whitelist:*`).
+# The panel path (/admin → host HTTP applier) reaches the same consoles over
+# RCON instead; its allowlist + ports live in rcon.map, not here.
+# Shared name-resolution contract (same table in applier.py + www apply-store.ts):
+# explicit --bedrock/--java wins, else strict Java ^[A-Za-z0-9_]{3,16}$ goes
+# vanilla `whitelist`, anything else is a Floodgate gamertag for `fwhitelist`
+# (one leading "." stripped, spaces quoted).
 # Task families (hot-reload): `whitelist:*` = survival, `creative:whitelist:*` = creative.
-# Failure rule (both): stopped instance ⇒ fail fast naming the instance, send nothing.
+# Failure rule (both transports): stopped instance ⇒ fail fast naming the
+# instance, send nothing.
 # Readers: bash `source`s this file; python parses non-comment KEY=VALUE lines.
 survival=minecraft
 creative=minecraft-creative
