@@ -9,11 +9,12 @@
     "preview": "astro preview",
     "capturas": "node scripts/capturas.mjs",
     "capturas:webp": "node scripts/comprime-capturas.mjs",
-    "test": "node --test test/db.test.mjs test/chat.test.mjs test/chat-ingest.test.mjs test/donaciones.test.mjs test/donaciones-barra.test.mjs test/donaciones-flujo.test.mjs test/stripe-webhook.test.mjs test/stream-parent.test.mjs test/presencia.test.mjs test/presencia-api.test.mjs test/presencia-client.test.mjs",
-    "test:ui": "node test/lightbox.test.mjs && UI_SKIP_BUILD=1 node test/video.test.mjs && UI_SKIP_BUILD=1 node test/directo.test.mjs && UI_SKIP_BUILD=1 node test/presencia-ui.test.mjs && UI_SKIP_BUILD=1 node test/mundos.test.mjs && MUNDOS_VACIO=1 UI_SKIP_BUILD=1 node test/mundos.test.mjs && UI_SKIP_BUILD=1 node test/aviso-contrasena.test.mjs",
+    "test": "node --test test/db.test.mjs test/chat.test.mjs test/chat-ingest.test.mjs test/donaciones.test.mjs test/donaciones-barra.test.mjs test/donaciones-flujo.test.mjs test/stripe-webhook.test.mjs test/stream-parent.test.mjs test/presencia.test.mjs test/presencia-api.test.mjs test/presencia-client.test.mjs test/assets.test.mjs",
+    "test:ui": "node test/lightbox.test.mjs && UI_SKIP_BUILD=1 node test/video.test.mjs && UI_SKIP_BUILD=1 node test/directo.test.mjs && UI_SKIP_BUILD=1 node test/presencia-ui.test.mjs && UI_SKIP_BUILD=1 node test/mundos.test.mjs && MUNDOS_VACIO=1 UI_SKIP_BUILD=1 node test/mundos.test.mjs && UI_SKIP_BUILD=1 node test/aviso-contrasena.test.mjs && UI_SKIP_BUILD=1 node test/onboarding.test.mjs && UI_SKIP_BUILD=1 node test/fuentes.test.mjs",
     "test:ui:prod": "export E2E_BASE_URL=${E2E_BASE_URL:-https://mc.chrislabs.net}; export UI_SKIP_BUILD=1; node test/lightbox.test.mjs && node test/video.test.mjs && node test/directo.test.mjs",
     "test:ui:video": "node test/video.test.mjs",
-    "test:ui:lightbox": "node test/lightbox.test.mjs"
+    "test:ui:lightbox": "node test/lightbox.test.mjs",
+    "test:ui:onboarding": "node test/onboarding.test.mjs"
   },
   "dependencies": {
     "@astrojs/node": "^9.1.0",
