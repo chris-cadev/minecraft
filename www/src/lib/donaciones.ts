@@ -9,6 +9,7 @@
 import crypto from 'node:crypto';
 import {
   createDonationIntent,
+  getDonationByToken,
   markDonationPaid,
   sumDonationsMes,
   listDonationsMes,
@@ -44,6 +45,11 @@ export function nuevoTokenDonacion(): string {
   return `don_${crypto.randomBytes(9).toString('hex')}`;
 }
 
+/** Llave de idempotencia: es un token con el mismo formato, pregenerado en el GET. */
+export function esLlaveDonacionValida(llave: unknown): llave is string {
+  return typeof llave === 'string' && /^don_[0-9a-f]{18}$/.test(llave);
+}
+
 export interface IntentoValidado {
   ok: boolean;
   errores: string[];
@@ -64,11 +70,26 @@ export function validarIntentoDonacion(raw: { nick?: string; mensaje?: string })
   return { ok: errores.length === 0, errores, nick, mensaje };
 }
 
-/** Crea el intento `pending` del mes dado y devuelve la fila (para el redirect con su token). */
+/** Crea el intento `pending` del mes dado y devuelve la fila (para el redirect con su token).
+ * Si `llave` es válida se reusa como token: el reintento con la misma llave
+ * devuelve la fila existente sin crear gemelos (doble-clic / refresh). */
 export function crearIntentoDonacion(
-  input: { nick: string; mensaje?: string; visible?: boolean; montoVisible?: boolean; mes: string },
+  input: { nick: string; mensaje?: string; visible?: boolean; montoVisible?: boolean; mes: string; llave?: string },
   ruta?: string,
 ): Donacion {
+  const llave = esLlaveDonacionValida(input.llave) ? input.llave : undefined;
+  if (llave) {
+    try {
+      return createDonationIntent(
+        { token: llave, nick: input.nick, mes: input.mes, mensaje: input.mensaje, visible: input.visible, montoVisible: input.montoVisible },
+        ruta,
+      );
+    } catch {
+      // Token ya existe (doble POST misma llave): reusar el intento original.
+      const existente = getDonationByToken(llave, ruta);
+      if (existente) return existente;
+    }
+  }
   return createDonationIntent(
     { token: nuevoTokenDonacion(), nick: input.nick, mes: input.mes, mensaje: input.mensaje, visible: input.visible, montoVisible: input.montoVisible },
     ruta,

@@ -1,0 +1,103 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { loadDonaciones } from '../lib/donaciones';
+import { nuevoTokenDonacion } from '../lib/donaciones';
+import { STRIPE_DONATE_URL, DONACIONES_META, DONACIONES_MES } from 'astro:env/server';
+
+const donar = loadDonaciones({ url: STRIPE_DONATE_URL, meta: DONACIONES_META, mes: DONACIONES_MES });
+const llave = nuevoTokenDonacion();
+
+// Errores vía query (los pone el POST con PRG). Sin query, form limpio.
+const params = Astro.url.searchParams;
+const codigo = params.get('error');
+const hayErrorNick = codigo === 'nick' || codigo === 'ambos';
+const hayErrorMensaje = codigo === 'mensaje' || codigo === 'ambos';
+const errorNick = hayErrorNick ? 'Escribe tu nick para agradecerte en la barra.' : undefined;
+const errorMensaje = hayErrorMensaje ? 'El mensaje es muy largo (máx 80 caracteres).' : undefined;
+const valorNick = params.get('nick') ?? '';
+const valorMensaje = params.get('mensaje') ?? '';
+
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+let mesBonito = donar.mes;
+const mm = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(donar.mes);
+if (mm) mesBonito = `${MESES[Number(mm[2]) - 1]} de ${mm[1]}`;
+---
+<Base
+  title={`Donar $50 para ${mesBonito} · Guía privada Minecraft`}
+  description="Apoya la luz y el internet que mantienen los mundos prendidos. Pago seguro por Stripe, sin cuenta."
+>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <Header />
+  <main id="contenido">
+    <section class="seccion" aria-labelledby="titulo-donar-pagina">
+      <div class="contenedor">
+        <p class="kicker">Cooperacha mensual · {mesBonito}</p>
+        <h1 id="titulo-donar-pagina">Donar $50 para {mesBonito}</h1>
+        <p class="descripcion">Voluntario, sin ventajas en juego. Te mandamos a Stripe a pagar en pestaña nueva: tarjeta, OXXO o SPEI. No guardamos tu tarjeta.</p>
+        {!donar.visible && <p class="descripcion">Donaciones no disponibles por ahora.</p>}
+        {donar.visible && (
+          <form class="donar-form" action="/api/donaciones/intento" method="post">
+            <input type="hidden" name="__llave" value={llave} />
+            <div class="campo">
+              <label for="donar-nick-pagina">Tu nick *</label>
+              <input
+                type="text"
+                id="donar-nick-pagina"
+                name="nick"
+                required
+                maxlength="32"
+                autocomplete="off"
+                placeholder="Tal cual juegas, vale gamertag con espacios"
+                value={valorNick}
+                aria-invalid={errorNick ? 'true' : undefined}
+                aria-describedby={errorNick ? 'error-donar-nick' : undefined}
+                autofocus={errorNick ? true : undefined}
+              />
+              {errorNick && <p class="error-campo" id="error-donar-nick" role="alert">{errorNick}</p>}
+            </div>
+            <div class="campo">
+              <label for="donar-mensaje-pagina">Mensaje (opcional)</label>
+              <input
+                type="text"
+                id="donar-mensaje-pagina"
+                name="mensaje"
+                maxlength="80"
+                autocomplete="off"
+                placeholder="Arre, a seguir prendidos"
+                value={valorMensaje}
+                aria-invalid={errorMensaje ? 'true' : undefined}
+                aria-describedby={errorMensaje ? 'error-donar-mensaje' : undefined}
+              />
+              {errorMensaje && <p class="error-campo" id="error-donar-mensaje" role="alert">{errorMensaje}</p>}
+            </div>
+            <label class="check"><input type="checkbox" name="monto" value="1" checked /> Mostrar mi monto en la barra</label>
+            <div class="donar-acciones">
+              <button class="btn btn-calido" type="submit">Donar $50 para {mesBonito}</button>
+              <a class="btn btn-fantasma" href="/#donar">Volver</a>
+            </div>
+          </form>
+        )}
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .donar-form{display:grid;gap:12px;margin:0;max-width:560px}
+  .donar-form label{font-weight:700;font-size:15px;color:var(--texto)}
+  .donar-form input[type="text"]{width:100%;background:#0e130e;border:1px solid var(--borde-claro);border-radius:var(--radio);color:var(--texto);font-size:16px;padding:12px 14px;font-family:inherit}
+  .donar-form input[type="text"]:focus{border-color:var(--verde);outline:3px solid rgba(111,191,58,.25)}
+  .donar-form input[aria-invalid="true"]{border-color:var(--rojo)}
+  .donar-form .campo{display:grid;gap:6px}
+  .check{display:flex;gap:10px;align-items:center;font-weight:400;font-size:15px;color:var(--texto-suave);cursor:pointer}
+  .check input{width:20px;height:20px;accent-color:var(--verde)}
+  .error-campo{
+    margin:8px 0 0;font-size:14px;font-weight:700;color:var(--rojo-suave);
+    background:#2a1410;border:1px solid var(--rojo);border-radius:var(--radio);padding:8px 12px;
+  }
+  .donar-acciones{display:flex;flex-wrap:wrap;gap:12px;margin:4px 0 0}
+  .donar-acciones .btn{flex:1 1 220px}
+</style>

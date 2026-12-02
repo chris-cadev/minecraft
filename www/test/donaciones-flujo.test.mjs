@@ -65,6 +65,13 @@ const b = crearIntentoDonacion({ nick: 'Otro', mes: '2026-11', visible: true }, 
 conciliarPagoDonacion({ token: b.token, sessionId: 'cs_2', amount: 20, cobrado: true }, file);
 assert.equal(resumenMesDonaciones('2026-11', 120, file).estado, 'cubierto');
 
+// Idempotencia por llave: doble POST misma __llave = una fila, mismo token.
+const llaveDoble = nuevoTokenDonacion();
+const d1 = crearIntentoDonacion({ nick: 'Alo.alo', mes: '2026-12', llave: llaveDoble }, file);
+const d2 = crearIntentoDonacion({ nick: 'Alo.alo', mes: '2026-12', llave: llaveDoble }, file);
+assert.equal(d1.id, d2.id, 'misma llave no duplica intento');
+assert.equal(d1.token, llaveDoble, 'llave se reusa como token');
+
 closeDb();
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log('donaciones-flujo.test.mjs: OK (token, validación, resumen, idempotencia, diferidos)');

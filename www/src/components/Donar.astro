@@ -1,4 +1,6 @@
 ---
+import { nuevoTokenDonacion } from '../lib/donaciones';
+
 interface DonadorBarra {
   nick: string;
   monto: number | null;
@@ -11,9 +13,15 @@ interface Props {
   mes: string;
   recaudado: number;
   donadores: DonadorBarra[];
+  errores?: { nick?: string; mensaje?: string };
+  valores?: { nick?: string; mensaje?: string };
 }
 
-const { meta, mes, recaudado, donadores } = Astro.props;
+const { meta, mes, recaudado, donadores, errores = {}, valores = {} } = Astro.props;
+
+// Llave de idempotencia por render: el POST la reusa como client_reference_id.
+// Sin llave (clientes viejos) el endpoint crea una nueva como hoy.
+const llave = nuevoTokenDonacion();
 
 // Ticket base de Stripe ($50/$100/$200): la meta se comunica en apoyos de $50
 // para que la cuenta cierre sin decimales. 200 = 4 apoyos.
@@ -46,24 +54,16 @@ const apoyosFaltan = Math.max(1, Math.ceil(faltan / TICKET));
           {estado === 'cubierto' && <p class="barra-estado">Meta cubierta. Gracias, todo prendido.</p>}
         </div>
         <p class="transparencia">Tu apoyo va a la luz y el internet del admin que mantiene el SMP y el CMP prendidos 24/7: ~$103 medidos de CFE, más la comisión del pago. Sí, de ahí también sale su sándwich, no te voy a mentir.</p>
-        <form class="donar-form" action="/api/donaciones/intento" method="post">
-          <div class="campo">
-            <label for="donar-nick">Tu nick *</label>
-            <input type="text" id="donar-nick" name="nick" required maxlength="32" autocomplete="off" placeholder="Tal cual juegas, vale gamertag con espacios" />
-          </div>
-          <details class="opcional">
-            <summary>Cómo sales en la barra (opcional)</summary>
-            <div class="campo">
-              <label for="donar-mensaje">Mensaje (opcional)</label>
-              <input type="text" id="donar-mensaje" name="mensaje" maxlength="80" autocomplete="off" placeholder="Arre, a seguir prendidos" />
-            </div>
-            <label class="check"><input type="checkbox" name="monto" value="1" checked /> Mostrar mi monto en la barra</label>
-          </details>
-          <div class="donar-acciones">
-            <button class="btn btn-calido" type="submit" aria-label={`Donar 50 pesos para la meta de ${mesBonito}`}>Donar ${TICKET} para {mesBonito}</button>
-            <a class="btn btn-fantasma" href="/discord" target="_blank" rel="noopener">Prefiero transferencia</a>
-          </div>
-        </form>
+        <div class="donar-acciones">
+          <a
+            class="btn btn-calido"
+            href="/donar"
+            data-donar-abrir
+            aria-haspopup="dialog"
+            aria-label={`Donar 50 pesos para la meta de ${mesBonito}`}
+          >Donar ${TICKET} para {mesBonito}</a>
+          <a class="btn btn-fantasma" href="/discord" target="_blank" rel="noopener">Prefiero transferencia</a>
+        </div>
         {donadores.length > 0 && (
           <ul class="fila-donadores">
             {donadores.map((d) => (
@@ -89,6 +89,55 @@ const apoyosFaltan = Math.max(1, Math.ceil(faltan / TICKET));
   </div>
 </section>
 
+<dialog class="donar-dialog" data-donar-dialog aria-labelledby="titulo-donar-dialog">
+  <div class="donar-dialog-marco">
+    <h3 id="titulo-donar-dialog">Donar ${TICKET} para {mesBonito}</h3>
+    <p class="donar-dialog-ayuda">Te mandamos a Stripe a pagar. Sin cuenta, sin guardar tu tarjeta.</p>
+    <form class="donar-form" action="/api/donaciones/intento" method="post">
+      <input type="hidden" name="__llave" value={llave} />
+      <div class="campo">
+        <label for="donar-nick">Tu nick *</label>
+        <input
+          type="text"
+          id="donar-nick"
+          name="nick"
+          required
+          maxlength="32"
+          autocomplete="off"
+          placeholder="Tal cual juegas, vale gamertag con espacios"
+          value={valores.nick ?? ''}
+          aria-invalid={errores.nick ? 'true' : undefined}
+          aria-describedby={errores.nick ? 'error-donar-nick' : undefined}
+        />
+        {errores.nick && <p class="error-campo" id="error-donar-nick" role="alert">{errores.nick}</p>}
+      </div>
+      <details class="opcional">
+        <summary>Cómo sales en la barra (opcional)</summary>
+        <div class="campo">
+          <label for="donar-mensaje">Mensaje (opcional)</label>
+          <input
+            type="text"
+            id="donar-mensaje"
+            name="mensaje"
+            maxlength="80"
+            autocomplete="off"
+            placeholder="Arre, a seguir prendidos"
+            value={valores.mensaje ?? ''}
+            aria-invalid={errores.mensaje ? 'true' : undefined}
+            aria-describedby={errores.mensaje ? 'error-donar-mensaje' : undefined}
+          />
+          {errores.mensaje && <p class="error-campo" id="error-donar-mensaje" role="alert">{errores.mensaje}</p>}
+        </div>
+        <label class="check"><input type="checkbox" name="monto" value="1" checked /> Mostrar mi monto en la barra</label>
+      </details>
+      <div class="donar-dialog-acciones">
+        <button class="btn btn-calido" type="submit">Donar ${TICKET} para {mesBonito}</button>
+        <button class="btn btn-fantasma" type="button" data-donar-cerrar>Cancelar</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
 <style>
   .donar-marco{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio);padding:24px;display:grid;gap:16px}
   .barra-wrap{margin:4px 0 0}
@@ -96,18 +145,19 @@ const apoyosFaltan = Math.max(1, Math.ceil(faltan / TICKET));
   .relleno{height:100%;background:var(--verde);border-radius:20px;transition:width 300ms ease-out}
   .barra-estado{margin:8px 0 0;font-size:15px;color:var(--texto-suave)}
   .transparencia{margin:0;font-size:15px;color:var(--texto);max-width:72ch}
-  .fila-donadores{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+  .fila-donadores{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
   .fila-donadores li{display:flex;gap:6px;align-items:center;background:#0e130e;border:1px solid var(--borde-claro);border-radius:20px;padding:4px 10px 4px 4px}
   .fila-donadores img{width:32px;height:32px;border-radius:8px;flex:none;image-rendering:pixelated;background:#141b14}
   .donador-monto{font-size:13px;color:var(--verde-suave);font-weight:700}
   .visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
   .confianza{margin:0;font-size:15px;color:var(--texto-suave)}
-  .donar-acciones{display:flex;flex-wrap:wrap;gap:12px;margin:4px 0 0}
+  .donar-acciones{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0 0}
   .donar-acciones .btn{flex:1 1 220px}
   .donar-form{display:grid;gap:12px;margin:0}
   .donar-form label{font-weight:700;font-size:15px;color:var(--texto)}
   .donar-form input[type="text"]{width:100%;background:#0e130e;border:1px solid var(--borde-claro);border-radius:var(--radio);color:var(--texto);font-size:16px;padding:12px 14px;font-family:inherit}
   .donar-form input[type="text"]:focus{border-color:var(--verde);outline:3px solid rgba(111,191,58,.25)}
+  .donar-form input[aria-invalid="true"]{border-color:var(--rojo)}
   .donar-form .campo{display:grid;gap:6px}
   .opcional{display:grid;gap:12px;border:1px dashed var(--borde-claro);border-radius:var(--radio);padding:10px 12px}
   .opcional summary{font-weight:700;font-size:15px;color:var(--texto-suave);cursor:pointer}
@@ -116,5 +166,54 @@ const apoyosFaltan = Math.max(1, Math.ceil(faltan / TICKET));
   .check input{width:20px;height:20px;accent-color:var(--verde)}
   .ayuda{font-size:14px;color:var(--texto-tenue);margin:0}
   .ayuda a{color:var(--texto-suave)}
+  .error-campo{
+    margin:8px 0 0;font-size:14px;font-weight:700;color:var(--rojo-suave);
+    background:#2a1410;border:1px solid var(--rojo);border-radius:var(--radio);padding:8px 12px;
+  }
   :focus-visible{outline:3px solid var(--ambar);outline-offset:3px;border-radius:4px}
+
+  /* Dialog: modal centrado, corto en móvil. El backdrop no cierra solo
+     (pago: un clic fuera no debe tirar el nick). Solo Cancelar / Esc. */
+  .donar-dialog{
+    border:1px solid var(--borde-claro);border-radius:var(--radio);
+    background:var(--superficie);color:var(--texto);
+    padding:0;max-width:min(480px, calc(100vw - 32px));width:480px;
+  }
+  .donar-dialog::backdrop{background:rgba(0,0,0,.6)}
+  .donar-dialog-marco{padding:24px;display:grid;gap:16px}
+  .donar-dialog-marco h3{margin:0;font-family:var(--font-display);font-size:18px;color:#fff}
+  .donar-dialog-ayuda{margin:0;font-size:14px;color:var(--texto-suave)}
+  .donar-dialog-acciones{display:grid;gap:8px}
+  @media(min-width:480px){.donar-dialog-acciones{grid-template-columns:1fr 1fr}}
 </style>
+
+<script>
+  // Mejora progresiva: sin JS el link lleva a /donar. Con JS abrimos el dialog.
+  const abrir = document.querySelector('[data-donar-abrir]');
+  const dialogo = document.querySelector('dialog[data-donar-dialog]');
+  const cerrar = dialogo?.querySelector('[data-donar-cerrar]');
+  const campoNick = dialogo?.querySelector('#donar-nick');
+
+  if (abrir && dialogo && typeof dialogo.showModal === 'function') {
+    let focoPrevio = null;
+    let overflowPrevio = '';
+
+    abrir.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      focoPrevio = document.activeElement;
+      overflowPrevio = document.documentElement.style.overflow;
+      document.documentElement.style.overflow = 'hidden';
+      dialogo.showModal();
+      campoNick?.focus();
+    });
+
+    const alCerrar = () => {
+      document.documentElement.style.overflow = overflowPrevio;
+      if (focoPrevio && focoPrevio.focus) focoPrevio.focus();
+    };
+
+    cerrar?.addEventListener('click', () => dialogo.close());
+    dialogo.addEventListener('close', alCerrar);
+    // Sin cierre por backdrop a propósito: en pago un clic fuera no tira el form.
+  }
+</script>
