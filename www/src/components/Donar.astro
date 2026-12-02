@@ -16,7 +16,7 @@ interface Props {
 const { meta, mes, recaudado, donadores } = Astro.props;
 
 // Ticket base de Stripe ($50/$100/$200): la meta se comunica en apoyos de $50
-// para que la cuenta cierre sin decimales. 150 = 3 apoyos.
+// para que la cuenta cierre sin decimales. 200 = 4 apoyos.
 const TICKET = 50;
 const apoyos = Math.max(1, Math.ceil(meta / TICKET));
 
@@ -29,67 +29,61 @@ if (m) mesBonito = `${MESES[Number(m[2]) - 1]} de ${m[1]}`;
 const estado = recaudado <= 0 ? 'vacio' : recaudado >= meta ? 'cubierto' : 'parcial';
 const porcentaje = Math.min(100, Math.round((recaudado / meta) * 100));
 const faltan = Math.max(0, meta - recaudado);
+const apoyosFaltan = Math.max(1, Math.ceil(faltan / TICKET));
 ---
 <section class="seccion" id="donar" aria-labelledby="titulo-donar">
   <div class="contenedor">
     <div class="donar-marco">
       <div>
-        <p class="kicker">Cooperacha mensual</p>
+        <p class="kicker">Cooperacha mensual · {mesBonito}</p>
         <h2 id="titulo-donar">Échale $50 pa' que sigan prendidos</h2>
-        <p class="meta"><strong>{mesBonito}: nos faltan {apoyos} apoyos de ${TICKET} (${meta})</strong> <span>· luz SMP + CMP 24/7 sin colas.</span></p>
         <div class="barra-wrap">
           <div class="barra" role="progressbar" aria-valuenow={recaudado} aria-valuemin="0" aria-valuemax={meta} aria-label={`Recaudado ${recaudado} de ${meta}`}>
             <div class="relleno" style={`width:${porcentaje}%`}></div>
           </div>
-          {estado === 'vacio' && <p class="barra-estado">Aún $0 de ${meta}. Sé el primero en echarle $50.</p>}
-          {estado === 'parcial' && <p class="barra-estado">${recaudado} de ${meta} ({porcentaje}%). Faltan ${faltan}.</p>}
+          {estado === 'vacio' && <p class="barra-estado">Aún $0 de ${meta}. Faltan {apoyos} {apoyos === 1 ? 'apoyo' : 'apoyos'} de ${TICKET}, sé el primero.</p>}
+          {estado === 'parcial' && <p class="barra-estado">${recaudado} de ${meta} ({porcentaje}%). {apoyosFaltan === 1 ? 'Falta 1 apoyo' : `Faltan ${apoyosFaltan} apoyos`} de ${TICKET}.</p>}
           {estado === 'cubierto' && <p class="barra-estado">Meta cubierta. Gracias, todo prendido.</p>}
         </div>
-        {donadores.length > 0 && (
-          <ul class="lista-donadores">
-            {donadores.map((d) => (
-              <li>
-                <img
-                  src={`https://minotar.net/helm/${encodeURIComponent(d.nick)}/64.png`}
-                  onerror="this.onerror=null;this.src='https://minotar.net/helm/MHF_Steve/64.png'"
-                  width="40"
-                  height="40"
-                  loading="lazy"
-                  decoding="async"
-                  alt={`Cara de ${d.nick}`}
-                />
-                <div>
-                  <p class="donador-nick"><strong>{d.nick}</strong> <span>{d.monto !== null ? `$${d.monto}` : 'donó'}</span></p>
-                  {d.mensaje && <p class="donador-msg">{d.mensaje}</p>}
-                  <p class="donador-fecha">{d.fecha}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p class="descripcion" style="margin-bottom:12px">Son ~$103 de luz medidos + la comisión del pago en línea. Con {apoyos} compas que pongan ${TICKET} se arma. Voluntario, sin ventajas en juego. Y si no puedes, igual juegas.</p>
+        <p class="transparencia">Tu apoyo va a la luz y el internet del admin que mantiene el SMP y el CMP prendidos 24/7: ~$103 medidos de CFE, más la comisión del pago. Sí, de ahí también sale su sándwich, no te voy a mentir.</p>
         <form class="donar-form" action="/api/donaciones/intento" method="post">
           <div class="campo">
             <label for="donar-nick">Tu nick *</label>
-            <input type="text" id="donar-nick" name="nick" required maxlength="32" autocomplete="off" placeholder="p. ej. Lucia_7" />
-            <p class="ayuda">Tal cual juegas: vale gamertag con espacios. Así sales en la barra.</p>
+            <input type="text" id="donar-nick" name="nick" required maxlength="32" autocomplete="off" placeholder="Tal cual juegas, vale gamertag con espacios" />
           </div>
-          <div class="campo">
-            <label for="donar-mensaje">Mensaje en la barra (opcional)</label>
-            <input type="text" id="donar-mensaje" name="mensaje" maxlength="80" autocomplete="off" placeholder="Arre, a seguir prendidos" />
-          </div>
-          <label class="check"><input type="checkbox" name="monto" value="1" checked /> Mostrar mi monto en la barra</label>
+          <details class="opcional">
+            <summary>Cómo sales en la barra (opcional)</summary>
+            <div class="campo">
+              <label for="donar-mensaje">Mensaje (opcional)</label>
+              <input type="text" id="donar-mensaje" name="mensaje" maxlength="80" autocomplete="off" placeholder="Arre, a seguir prendidos" />
+            </div>
+            <label class="check"><input type="checkbox" name="monto" value="1" checked /> Mostrar mi monto en la barra</label>
+          </details>
           <div class="donar-acciones">
             <button class="btn btn-calido" type="submit" aria-label={`Donar 50 pesos para la meta de ${mesBonito}`}>Donar ${TICKET} para {mesBonito}</button>
             <a class="btn btn-fantasma" href="/discord" target="_blank" rel="noopener">Prefiero transferencia</a>
           </div>
         </form>
-        <ul class="lista-confianza">
-          <li>✓ Voluntario, sin ventajas en juego.</li>
-          <li>✓ Sin cuenta, te toma 1 minuto.</li>
-          <li>✓ No guardamos tu tarjeta.</li>
-        </ul>
-        <p class="ayuda">Al donar sales a Stripe en pestaña nueva. Si prefieres transferencia, pide los datos por privado en <a href="/discord">Discord</a> y te hacemos paro. Dona sabiendo: <a href="/terms-of-service">ver términos</a>.</p>
+        {donadores.length > 0 && (
+          <ul class="fila-donadores">
+            {donadores.map((d) => (
+              <li title={d.monto !== null ? `${d.nick} donó $${d.monto}` : `${d.nick} donó`}>
+                <img
+                  src={`https://minotar.net/helm/${encodeURIComponent(d.nick)}/64.png`}
+                  onerror="this.onerror=null;this.src='https://minotar.net/helm/MHF_Steve/64.png'"
+                  width="32"
+                  height="32"
+                  loading="lazy"
+                  decoding="async"
+                  alt={`Cara de ${d.nick}`}
+                />
+                {d.monto !== null ? <span class="donador-monto">${d.monto}</span> : <span class="visually-hidden">donó</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+        <p class="confianza">Voluntario, sin ventajas en juego. Sin cuenta: te toma 1 minuto.</p>
+        <p class="ayuda">Pago seguro por Stripe en pestaña nueva, no guardamos tu tarjeta. <a href="/terms-of-service">Ver términos</a>.</p>
       </div>
     </div>
   </div>
@@ -97,32 +91,30 @@ const faltan = Math.max(0, meta - recaudado);
 
 <style>
   .donar-marco{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio);padding:24px;display:grid;gap:16px}
-  .donar-marco .descripcion{margin-bottom:12px}
-  .meta{margin:0 0 4px;font-size:17px;color:var(--texto)}
-  .meta span{color:var(--texto-suave);font-size:15px}
-  .barra-wrap{margin:0 0 8px}
+  .barra-wrap{margin:4px 0 0}
   .barra{background:#0e130e;border:1px solid var(--borde-claro);border-radius:20px;height:16px;overflow:hidden}
   .relleno{height:100%;background:var(--verde);border-radius:20px;transition:width 300ms ease-out}
   .barra-estado{margin:8px 0 0;font-size:15px;color:var(--texto-suave)}
-  .lista-donadores{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:10px}
-  .lista-donadores li{display:flex;gap:12px;align-items:center;background:#0e130e;border:1px solid var(--borde-claro);border-radius:var(--radio);padding:10px 12px}
-  .lista-donadores img{width:40px;height:40px;border-radius:8px;flex:none;image-rendering:pixelated;background:#141b14}
-  .donador-nick{margin:0;font-size:15px;color:var(--texto)}
-  .donador-nick span{color:var(--verde-suave);font-weight:700}
-  .donador-msg{margin:2px 0 0;font-size:14px;color:var(--texto-suave)}
-  .donador-fecha{margin:2px 0 0;font-size:12px;color:var(--texto-tenue)}
-  .lista-confianza{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px;color:var(--texto-suave);font-size:15px}
-  .donar-acciones{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 4px}
+  .transparencia{margin:0;font-size:15px;color:var(--texto);max-width:72ch}
+  .fila-donadores{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+  .fila-donadores li{display:flex;gap:6px;align-items:center;background:#0e130e;border:1px solid var(--borde-claro);border-radius:20px;padding:4px 10px 4px 4px}
+  .fila-donadores img{width:32px;height:32px;border-radius:8px;flex:none;image-rendering:pixelated;background:#141b14}
+  .donador-monto{font-size:13px;color:var(--verde-suave);font-weight:700}
+  .visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  .confianza{margin:0;font-size:15px;color:var(--texto-suave)}
+  .donar-acciones{display:flex;flex-wrap:wrap;gap:12px;margin:4px 0 0}
   .donar-acciones .btn{flex:1 1 220px}
-  .donar-form{display:grid;gap:12px;margin:0 0 8px}
+  .donar-form{display:grid;gap:12px;margin:0}
   .donar-form label{font-weight:700;font-size:15px;color:var(--texto)}
   .donar-form input[type="text"]{width:100%;background:#0e130e;border:1px solid var(--borde-claro);border-radius:var(--radio);color:var(--texto);font-size:16px;padding:12px 14px;font-family:inherit}
   .donar-form input[type="text"]:focus{border-color:var(--verde);outline:3px solid rgba(111,191,58,.25)}
   .donar-form .campo{display:grid;gap:6px}
-  .donar-form .ayuda{margin:0}
+  .opcional{display:grid;gap:12px;border:1px dashed var(--borde-claro);border-radius:var(--radio);padding:10px 12px}
+  .opcional summary{font-weight:700;font-size:15px;color:var(--texto-suave);cursor:pointer}
+  .opcional summary:focus-visible{outline:3px solid var(--ambar);outline-offset:3px;border-radius:4px}
   .check{display:flex;gap:10px;align-items:center;font-weight:400;font-size:15px;color:var(--texto-suave);cursor:pointer}
   .check input{width:20px;height:20px;accent-color:var(--verde)}
-  .ayuda{font-size:14px;color:var(--texto-tenue);margin:6px 0 0}
+  .ayuda{font-size:14px;color:var(--texto-tenue);margin:0}
   .ayuda a{color:var(--texto-suave)}
   :focus-visible{outline:3px solid var(--ambar);outline-offset:3px;border-radius:4px}
 </style>

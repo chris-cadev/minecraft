@@ -45,6 +45,13 @@ try {
   const paso = inicio >= 0 ? html.slice(inicio, html.indexOf('id="faq"', inicio)) : '';
   const nota = (html.match(/id="entrada-rapida"[\s\S]*?<\/p>/) ?? [''])[0];
   const detalles = html.match(/<details[\s\S]*?<\/details>/g) ?? [];
+  // El `<details>` opcional de la sección donar (compress-donar-section) es legítimo
+  // y no es de la FAQ: se excluye para que el conteo siga blindando la FAQ sola.
+  const dDonar = html.indexOf('id="donar"');
+  const dDiscord = html.indexOf('id="discord"', dDonar);
+  const detallesDonar = dDonar >= 0 && dDiscord > dDonar
+    ? (html.slice(dDonar, dDiscord).match(/<details[\s\S]*?<\/details>/g) ?? []).length
+    : 0;
   const faqLogin = detalles.find((d) => d.includes('Entro y no me puedo mover')) ?? '';
   const faqOlvido = detalles.find((d) => d.includes('Olvidé mi contraseña')) ?? '';
 
@@ -71,7 +78,7 @@ try {
   ok('la FAQ de contraseña olvidada trae la línea corta', faqOlvido.includes(AVISO_CORTO));
   ok('la línea corta aparece 3 veces y ninguna reescrita', cuenta(html, AVISO_CORTO) === 3,
     `apariciones: ${cuenta(html, AVISO_CORTO)}`);
-  ok('no se abrió un details nuevo en la FAQ', detalles.length === 6, `details: ${detalles.length}`);
+  ok('no se abrió un details nuevo en la FAQ', detalles.length - detallesDonar === 6, `details: ${detalles.length - detallesDonar} (sin el opcional de donar)`);
 
   // Requisito "Riesgo descrito como exposición de la pantalla"
   const texto = quitarTags(html).toLowerCase();

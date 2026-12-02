@@ -33,7 +33,7 @@ export function loadDonaciones(raw?: {
   const url = (raw?.url ?? '').trim();
   const visible = URL_RE.test(url);
   const metaNum = Number((raw?.meta ?? '').trim());
-  const meta = Number.isFinite(metaNum) && metaNum > 0 ? Math.floor(metaNum) : 150;
+  const meta = Number.isFinite(metaNum) && metaNum > 0 ? Math.floor(metaNum) : 200;
   const mesRaw = (raw?.mes ?? '').trim();
   const mes = MES_RE.test(mesRaw) ? mesRaw : new Date().toISOString().slice(0, 7);
   return { donateUrl: visible ? url : '', meta, mes, visible };

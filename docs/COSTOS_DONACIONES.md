@@ -42,8 +42,9 @@ Rango: 28W (noche sin jugadores) a 38W (día con jugadores).
 
 Central: `23.36 x 4.067 x 1.08 = $102.6/mes`.
 
-Meta de donación sugerida (luz MC + comisiones): **$150/mes = 3 apoyos de $50**.
-Bruto ~$150 → ~$135 netos tras comisión tarjeta (~3.6% + $3 por pago), cubren ~$103 de luz.
+Meta de donación sugerida (luz MC + internet + comisiones): **$200/mes = 4 apoyos de $50**.
+Bruto ~$200 → ~$181 netos tras comisión tarjeta (~3.6% + $3 por pago), cubren ~$103 de luz
+medidos + el internet prorrateado del admin que tiene el equipo prendido 24/7 + su sándwich.
 
 ## 4. Viabilidad donaciones (solo costo MC)
 
@@ -71,8 +72,8 @@ Corto:
 
 > **SMP + CMP 24/7 si lo mantenemos entre todos**
 > El MC cuesta ~$103/mes solo de luz (2 Paper + playit medidos). Ayuda voluntaria, sin perder acceso:
-> ☕ **$100/año ($0.27/día)** / 🛡️ **$100/trimestre ($1.10/día)**
-> Un host igual cuesta ~$7,500/año. Meta: $___ / $150 (3 apoyos de $50)
+> 🥪 **$100/año ($0.27/día)** / 🛡️ **$100/trimestre ($1.10/día)**
+> Un host igual cuesta ~$7,500/año. Meta: $___ / $200 (4 apoyos de $50)
 
 Largo: mismo + `29 kWh→23 kWh/mes, $1,231/año, con 4 trimestrales se cubre, con 13 anuales también`.
 

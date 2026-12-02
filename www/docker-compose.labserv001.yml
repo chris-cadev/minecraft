@@ -4,8 +4,9 @@ name: net_chrislabs_mc
 # Requiere en el entorno: SERVERS_JSON, ADMIN_USER, ADMIN_PASSWORD_HASH,
 # APPLIER_TOKEN (y opcional UMAMI_HOST_URL, UMAMI_WEBSITE_ID, WWW_TAG,
 # DISCORD_INVITE_URL para el atajo /discord, STRIPE_DONATE_URL,
-# DONACIONES_META y DONACIONES_MES para el botón de donar, más
-# STRIPE_SECRET_KEY y STRIPE_WEBHOOK_SECRET para conciliar pagos).
+# DONACIONES_META y DONACIONES_MES para el botón de donar (DONACIONES_META:
+# fijar 200 en el .env del host, o vacío para heredar el default del código),
+# más STRIPE_SECRET_KEY y STRIPE_WEBHOOK_SECRET para conciliar pagos).
 # El ingress público es solo por el túnel (www_cloudflare); www no publica
 # puertos host aquí (ports reseteado del base). Credenciales del túnel en
 # www/.cloudflare/ (bind compartido, gitignored, solo host).

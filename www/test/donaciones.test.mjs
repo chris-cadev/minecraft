@@ -21,7 +21,7 @@ assert.equal(d.donateUrl, 'https://donate.stripe.com/abc', 'URL debe recortarse'
 d = loadDonaciones({ url: '', meta: '', mes: '' });
 assert.equal(d.visible, false, 'URL vacía debe ocultar el botón');
 assert.equal(d.donateUrl, '', 'sin URL no hay href');
-assert.equal(d.meta, 150, 'meta por defecto 150');
+assert.equal(d.meta, 200, 'meta por defecto 200');
 assert.equal(d.mes, mesActual, 'mes por defecto es el mes en curso');
 d = loadDonaciones({});
 assert.equal(d.visible, false, 'sin env debe ocultar el botón');
@@ -32,9 +32,9 @@ for (const mala of ['https://paypal.me/alguien/100', 'http://buy.stripe.com/x', 
   assert.equal(d.visible, false, `URL inválida debe ocultar el botón: ${mala}`);
 }
 
-// Meta no numérica o <= 0 → 150; decimales se truncan.
-assert.equal(loadDonaciones({ url: 'https://buy.stripe.com/x', meta: 'mucho' }).meta, 150, 'meta no numérica → 150');
-assert.equal(loadDonaciones({ url: 'https://buy.stripe.com/x', meta: '-5' }).meta, 150, 'meta negativa → 150');
+// Meta no numérica o <= 0 → 200; decimales se truncan.
+assert.equal(loadDonaciones({ url: 'https://buy.stripe.com/x', meta: 'mucho' }).meta, 200, 'meta no numérica → 200');
+assert.equal(loadDonaciones({ url: 'https://buy.stripe.com/x', meta: '-5' }).meta, 200, 'meta negativa → 200');
 assert.equal(loadDonaciones({ url: 'https://buy.stripe.com/x', meta: '99.9' }).meta, 99, 'meta decimal se trunca');
 
 // Mes inválido → mes en curso; mes válido se respeta.
