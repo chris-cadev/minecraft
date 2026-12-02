@@ -51,8 +51,11 @@ function montaje(unidad, extra = {}) {
   const banda = new Nodo('span');
   const ahora = new Nodo('line', { 'data-trafico-ahora': '' });
   const puntos = Array.from({ length: 24 }, (_, h) => new Nodo('rect', { 'data-trafico-punto': '', 'data-hora': String(h).padStart(2, '0') }));
-  raiz.hijos = [estado, nivel, edad, banda, ahora, ...puntos];
-  return { raiz, unidad, estado, nivel, edad, banda, puntos, ahora };
+  const adentro = new Nodo('strong', { 'data-trafico-adentro': '' });
+  const capacidad = new Nodo('span', { 'data-trafico-capacidad': '' });
+  const resumen = new Nodo('p', { 'data-trafico-resumen': '' });
+  raiz.hijos = [estado, nivel, edad, banda, ahora, adentro, capacidad, resumen, ...puntos];
+  return { raiz, unidad, estado, nivel, edad, banda, adentro, capacidad, resumen, puntos, ahora };
 }
 
 // --- descubrirMontos ------------------------------------------------------
@@ -179,6 +182,60 @@ function montaje(unidad, extra = {}) {
   assert.equal(edadTexto(120_000), 'hace 2 min');
   assert.equal(edadTexto(3 * 3_600_000), 'hace 3 h');
   assert.equal(edadTexto(null), '');
+}
+
+// --- variante gráfica: números adentro/capacidad + resumen ----------------
+{
+  const textos = { nivel: {}, estado: { ok: 'Alguien adentro', 'sin-respuesta': 'Sin respuesta · pregunta en Discord', 'sin-datos': 'Todavía sin medición de actividad.' } };
+  const m = montaje('surv');
+  const montos = descubrirMontos({ querySelectorAll: (sel) => (sel === '[data-trafico]' ? [m.raiz] : []) });
+  assert.equal(montos.length, 1);
+  assert.ok(montos[0].adentro, 'descubre el gancho adentro');
+  assert.ok(montos[0].capacidad, 'descubre el gancho capacidad');
+  assert.ok(montos[0].resumen, 'descubre el gancho resumen');
+  aplicarMonto(montos[0], { textos, grupos: [] }, { estado: 'ok', nivel: 'movido', adentro: 4, capacidad: 20, edadMs: 10_000, curva: [], ahora: { dia: 1, hora: 20 } });
+  assert.equal(montos[0].adentro.textContent, '4');
+  assert.equal(montos[0].capacidad.textContent, '20');
+  assert.equal(montos[0].resumen.textContent, '4 de 20 adentro');
+  aplicarMonto(montos[0], { textos, grupos: [] }, { estado: 'sin-respuesta', nivel: null, adentro: null, capacidad: 20, edadMs: 90_000, curva: [], ahora: { dia: 1, hora: 20 } });
+  assert.equal(montos[0].adentro.textContent, '—', 'inalcanzable no pinta 0');
+  assert.equal(montos[0].capacidad.textContent, '20');
+  assert.match(montos[0].resumen.textContent, /Sin respuesta/);
+  aplicarMonto(montos[0], { textos, grupos: [] }, undefined);
+  assert.equal(montos[0].adentro.textContent, '—');
+  assert.equal(montos[0].capacidad.textContent, '—');
+}
+
+// --- insignias: punto con .sr-only y chip clásico --------------------------
+{
+  const { descubrirInsignias, aplicarInsignias, textoInsignia } = await import('../src/lib/presencia-client.ts');
+  const datos = {
+    textos: { nivel: {}, estado: {} },
+    grupos: [{ unidad: 'surv', estado: 'ok', nivel: 'movido', adentro: 4, capacidad: 20, conConteo: true, edadMs: 10_000 }],
+  };
+  // Punto comprimido: el texto vive en el hijo .sr-only, el padre guarda el color.
+  const hijo = new Nodo('span');
+  hijo.attrs.set('class', 'sr-only');
+  const punto = new Nodo('span', { 'data-badge': 'surv', 'data-viva': 'no', title: 'viejo' });
+  punto.hijos = [hijo];
+  // querySelectorAll del doc de juguete: devuelve el punto para [data-badge] y
+  // el hijo para '.sr-only' cuando se busca dentro del punto.
+  const realQuery = punto.querySelector.bind(punto);
+  punto.querySelector = (sel) => (sel === '.sr-only' ? hijo : realQuery(sel));
+  const docPunto = { querySelectorAll: (sel) => (sel === '[data-badge]' ? [punto] : []) };
+  const insigniasPunto = descubrirInsignias(docPunto);
+  assert.equal(insigniasPunto.length, 1);
+  aplicarInsignias(insigniasPunto, datos);
+  assert.equal(hijo.textContent, 'En línea · 4/20');
+  assert.equal(punto.getAttribute('data-viva'), 'si');
+  assert.equal(punto.getAttribute('title'), 'En línea · 4/20');
+  // Chip clásico sin hijo: conserva el textContent directo (fallback).
+  const chip = new Nodo('span', { 'data-badge': 'surv', 'data-viva': 'no' });
+  chip.hijos = [];
+  const docChip = { querySelectorAll: (sel) => (sel === '[data-badge]' ? [chip] : []) };
+  aplicarInsignias(descubrirInsignias(docChip), datos);
+  assert.equal(chip.textContent, textoInsignia(datos.grupos[0]));
+  assert.equal(chip.getAttribute('data-viva'), 'si');
 }
 
 // --- 3.5 nada de lo que cambia vive en una región viva -------------------

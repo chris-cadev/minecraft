@@ -27,6 +27,8 @@ a:hover{color:#8fd45a}
 }
 .saltar:focus{top:16px}
 .contenedor{max-width:var(--ancho);margin:0 auto;padding:0 24px}
+/* Solo para lectores de pantalla: oculta visualmente sin sacar del árbol accesible. */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
 /* Botones (verbatim referencia; usados en Hero, Discord, Tutorial, Whitelist) */
 .btn{

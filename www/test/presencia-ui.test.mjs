@@ -94,6 +94,10 @@ try {
       vivas: n.querySelectorAll('[aria-live], [role="status"]').length,
       banda: (n.querySelector('[data-trafico-banda]')?.textContent ?? '').trim(),
       nivel: (n.querySelector('[data-trafico-nivel]')?.textContent ?? '').trim(),
+      resumen: (n.querySelector('[data-trafico-resumen]')?.textContent ?? '').trim(),
+      adentro: (n.querySelector('[data-trafico-adentro]')?.textContent ?? '').trim(),
+      capacidad: (n.querySelector('[data-trafico-capacidad]')?.textContent ?? '').trim(),
+      etiqueta: (n.querySelector('svg')?.getAttribute('aria-label') ?? ''),
       ayuda: (n.querySelector('[data-trafico-ayuda]')?.textContent ?? '').trim(),
       bandaOk: n.querySelectorAll('[data-trafico-punto]').length === 24,
     }))`);
@@ -104,8 +108,8 @@ try {
     }
     const surv = montos.find((m) => m.unidad === 'surv');
     ok('surv medido: hay hora con hueco y hora con dato', surv.huecos >= 1 && surv.medidos >= 1, JSON.stringify({ h: surv.huecos, m: surv.medidos }));
-    ok('surv dice nivel y cuenta', /lleno · 4\/20 adentro|movido · 4\/20 adentro/.test(surv.nivel), surv.nivel);
-    ok('surv trae la banda del día', /suele estar (movido|lleno) \d\d:00–\d\d:00/.test(surv.banda), surv.banda);
+    ok('surv dice nivel y cuenta', /4 de 20 adentro/.test(surv.resumen) && surv.adentro === '4' && surv.capacidad === '20', JSON.stringify({ resumen: surv.resumen, adentro: surv.adentro, capacidad: surv.capacidad }));
+    ok('surv trae la banda del día', /suele estar (movido|lleno) \d\d:00–\d\d:00/.test(surv.etiqueta), surv.etiqueta);
 
     // --- el bucle de refresco existe y no rompe ---------------------------
     const refresco = await ev(`(() => {

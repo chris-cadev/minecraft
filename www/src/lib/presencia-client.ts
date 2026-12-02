@@ -45,6 +45,9 @@ export interface Monto {
   nivel: Element | null;
   edad: Element | null;
   banda: Element | null;
+  adentro: Element | null;
+  capacidad: Element | null;
+  resumen: Element | null;
   puntos: Element[];
   ahora: Element | null;
 }
@@ -63,6 +66,9 @@ export function descubrirMontos(doc: Document): Monto[] {
       nivel: raiz.querySelector('[data-trafico-nivel]'),
       edad: raiz.querySelector('[data-trafico-edad]'),
       banda: raiz.querySelector('[data-trafico-banda]'),
+      adentro: raiz.querySelector('[data-trafico-adentro]'),
+      capacidad: raiz.querySelector('[data-trafico-capacidad]'),
+      resumen: raiz.querySelector('[data-trafico-resumen]'),
       puntos: [...raiz.querySelectorAll('[data-trafico-punto]')],
       ahora: raiz.querySelector('[data-trafico-ahora]'),
     });
@@ -116,6 +122,9 @@ export function aplicarMonto(
     if (m.estado) m.estado.textContent = textos.estado['sin-datos'] ?? 'Todavía sin medición de actividad.';
     if (m.nivel) m.nivel.textContent = '';
     if (m.edad) m.edad.textContent = '';
+    if (m.adentro) m.adentro.textContent = '—';
+    if (m.capacidad) m.capacidad.textContent = '—';
+    if (m.resumen) m.resumen.textContent = textos.estado['sin-datos'] ?? 'Todavía sin medición de actividad.';
     return;
   }
   const estado = modelo.estado || 'sin-datos';
@@ -134,6 +143,21 @@ export function aplicarMonto(
     m.edad.textContent = estado === 'stale' && edad ? `${edad} · puede estar atrasado` : edad;
   }
   if (m.banda) m.banda.textContent = modelo.bandaTexto ?? '';
+  // Variante gráfica: números grandes adentro/capacidad + resumen accesible.
+  // Inalcanzable o sin datos pinta "—", jamás un 0 que afirme un mundo vacío.
+  {
+    const contable =
+      typeof modelo.adentro === 'number' && (estado === 'ok' || estado === 'vacio' || estado === 'stale');
+    const dentro = contable ? String(modelo.adentro) : '—';
+    const tope = typeof modelo.capacidad === 'number' ? String(modelo.capacidad) : '—';
+    if (m.adentro) m.adentro.textContent = dentro;
+    if (m.capacidad) m.capacidad.textContent = tope;
+    if (m.resumen) {
+      m.resumen.textContent = contable
+        ? `${dentro} de ${tope} adentro`
+        : (textos.estado[estado] ?? textos.estado['sin-datos'] ?? '');
+    }
+  }
 
   const alto = Number(m.raiz.getAttribute('data-alto') ?? 48);
   const ancho = Number(m.raiz.getAttribute('data-ancho') ?? 288);
@@ -184,7 +208,22 @@ export function aplicarInsignias(insignias: Insignia[], datos: RespuestaPresenci
   for (const i of insignias) {
     const modelo = modeloPara(i.unidad, datos);
     const texto = textoInsignia(modelo);
-    i.nodo.textContent = texto;
+    // El punto de estado lleva el texto dentro de un hijo .sr-only (ServerGrid
+    // comprimido); otros montajes sin ese hijo conservan el textContent directo.
+    const interno =
+      typeof (i.nodo as Element).querySelector === 'function'
+        ? (i.nodo as Element).querySelector('.sr-only')
+        : null;
+    if (interno) {
+      interno.textContent = texto;
+      try {
+        i.nodo.setAttribute('title', texto);
+      } catch {
+        /* nodos de juguete sin setAttribute real: no pasa nada */
+      }
+    } else {
+      i.nodo.textContent = texto;
+    }
     i.nodo.setAttribute('data-viva', texto.startsWith('En línea') ? 'si' : 'no');
   }
 }

@@ -26,11 +26,14 @@ interface Props {
   modelo?: ModeloPresencia;
   /** Versión angosta para laterales y listas. */
   compacto?: boolean;
+  /** Variante gráfica: solo curva + números adentro/capacidad, sin párrafos visibles. */
+  variante?: 'grafica' | 'completa';
   /** Encabezado opcional dentro de la tarjeta. */
   titulo?: string;
 }
 
-const { grupo, modelo: dado, compacto = false, titulo } = Astro.props;
+const { grupo, modelo: dado, compacto = false, variante = 'completa', titulo } = Astro.props;
+const esGrafica = variante === 'grafica';
 const conf = configPresencia();
 const m = dado ?? modeloPresencia(grupo, { conf });
 
@@ -54,12 +57,23 @@ const cuenta =
   typeof m.adentro === 'number' && m.capacidad ? `${m.adentro}/${m.capacidad} adentro` : '';
 const siguiente = 'Pregunta en Discord con tu nick y la banda te dice a qué hora hay gente.';
 const visible = m.estado !== 'sin-config';
+
+// Variante gráfica: números grandes adentro/capacidad + resumen accesible.
+// "—" (no "0") cuando no se puede afirmar: inalcanzable no es vacío.
+const hayConteo =
+  typeof m.adentro === 'number' && (m.estado === 'ok' || m.estado === 'vacio' || m.estado === 'stale');
+const adentroTexto = hayConteo ? String(m.adentro) : '—';
+const capacidadTexto = typeof m.capacidad === 'number' ? String(m.capacidad) : '—';
+const resumenTexto = hayConteo
+  ? `${adentroTexto} de ${capacidadTexto} adentro`
+  : (TEXTOS_ESTADO[m.estado] ?? '');
+const etiquetaGrafica = `Actividad por hora de hoy, con la franja de lo usual. ${m.bandaTexto || 'Sin patrón todavía.'} ${resumenTexto}`;
 ---
 
 {
   visible ? (
     <div
-      class:list={['trafico', { 'trafico-compacto': compacto }]}
+      class:list={['trafico', { 'trafico-compacto': compacto && !esGrafica, 'trafico-grafica': esGrafica }]}
       data-trafico={grupo}
       data-estado={m.estado}
       data-intervalo={conf.intervaloMs}
@@ -67,93 +81,167 @@ const visible = m.estado !== 'sin-config';
       data-ancho={ANCHO}
       data-escala={ESCALA}
     >
-      {titulo && <p class="trafico-titulo">{titulo}</p>}
-
-      <p class="trafico-ahora">
-        <span class="trafico-punto" aria-hidden="true"></span>
-        <strong data-trafico-estado>{TEXTOS_ESTADO[m.estado]}</strong>
-        <span class="trafico-nivel" data-trafico-nivel>
-          {nivelTexto}
-          {cuenta ? ` · ${cuenta}` : ''}
-        </span>
-      </p>
-
-      {m.curva.length === 0 ? (
-        <p class="trafico-vacio" data-trafico-ayuda>{siguiente}</p>
-      ) : (
-        <figure class="trafico-curva">
-          <svg
-            viewBox={`0 0 ${ANCHO} ${ALTO}`}
-            width="100%"
-            height={ALTO}
-            role="img"
-            aria-label={`Actividad por hora de hoy, con la franja de lo usual. ${m.bandaTexto || 'Sin patrón todavía.'}`}
-            preserveAspectRatio="none"
-          >
-            {/* Banda típica del día: p50–p75 por hora. Hueco = no medido. */}
-            {curva.map((p, i) =>
-              p.p50 === null || p.p75 === null ? null : (
-                <rect
-                  class="trafico-banda-h"
-                  x={(i * BARRA).toFixed(2)}
-                  y={Math.max(0, ALTO - (Number(p.p75) + 0.5) * ESCALA).toFixed(2)}
-                  width={(BARRA - 1).toFixed(2)}
-                  height={Math.max(1.5, (Number(p.p75) - Number(p.p50) + 0.5) * ESCALA).toFixed(2)}
-                  aria-hidden="true"
-                />
-              ),
-            )}
-            {/* Medido hoy: una barra por hora; coverage baja = sin datos, no cero. */}
-            {curva.map((p, i) => {
-              const bueno = p.coverage >= conf.coverageMin && p.media !== null;
-              const h = bueno ? Math.min(ALTO, Math.max(2, Number(p.media) * ESCALA)) : 0;
-              return (
-                <rect
-                  class="trafico-barra"
-                  data-trafico-punto
-                  data-hora={String(p.hora).padStart(2, '0')}
-                  data-cubierto={bueno ? 'si' : 'no'}
-                  x={(i * BARRA + 0.5).toFixed(2)}
-                  y={(ALTO - h).toFixed(2)}
-                  width={(BARRA - 2).toFixed(2)}
-                  height={h.toFixed(2)}
-                  aria-hidden="true"
+      {esGrafica ? (
+        <>
+          <div class="trafico-grafica-cuerpo">
+            {m.curva.length === 0 ? (
+              <p class="trafico-vacio" data-trafico-ayuda>{siguiente}</p>
+            ) : (
+              <figure class="trafico-curva">
+                <svg
+                  viewBox={`0 0 ${ANCHO} ${ALTO}`}
+                  width="100%"
+                  height={ALTO}
+                  role="img"
+                  aria-label={etiquetaGrafica}
+                  preserveAspectRatio="none"
                 >
-                  <title>{bueno ? `${String(p.hora).padStart(2, '0')}:00 · ${p.media} adentro` : `${String(p.hora).padStart(2, '0')}:00 · sin datos`}</title>
-                </rect>
-              );
-            })}
-            <line
-              class="trafico-ahora-linea"
-              data-trafico-ahora
-              x1={m.ahora.hora * BARRA}
-              x2={m.ahora.hora * BARRA}
-              y1="0"
-              y2={ALTO}
-            />
-          </svg>
-          <figcaption class="trafico-ejes">
-            <span>00</span><span>06</span><span>12</span><span>18</span><span>23</span>
-          </figcaption>
-        </figure>
+                  {/* Banda típica del día: p50–p75 por hora. Hueco = no medido. */}
+                  {curva.map((p, i) =>
+                    p.p50 === null || p.p75 === null ? null : (
+                      <rect
+                        class="trafico-banda-h"
+                        x={(i * BARRA).toFixed(2)}
+                        y={Math.max(0, ALTO - (Number(p.p75) + 0.5) * ESCALA).toFixed(2)}
+                        width={(BARRA - 1).toFixed(2)}
+                        height={Math.max(1.5, (Number(p.p75) - Number(p.p50) + 0.5) * ESCALA).toFixed(2)}
+                        aria-hidden="true"
+                      />
+                    ),
+                  )}
+                  {/* Medido hoy: una barra por hora; coverage baja = sin datos, no cero. */}
+                  {curva.map((p, i) => {
+                    const bueno = p.coverage >= conf.coverageMin && p.media !== null;
+                    const h = bueno ? Math.min(ALTO, Math.max(2, Number(p.media) * ESCALA)) : 0;
+                    return (
+                      <rect
+                        class="trafico-barra"
+                        data-trafico-punto
+                        data-hora={String(p.hora).padStart(2, '0')}
+                        data-cubierto={bueno ? 'si' : 'no'}
+                        x={(i * BARRA + 0.5).toFixed(2)}
+                        y={(ALTO - h).toFixed(2)}
+                        width={(BARRA - 2).toFixed(2)}
+                        height={h.toFixed(2)}
+                        aria-hidden="true"
+                      >
+                        <title>{bueno ? `${String(p.hora).padStart(2, '0')}:00 · ${p.media} adentro` : `${String(p.hora).padStart(2, '0')}:00 · sin datos`}</title>
+                      </rect>
+                    );
+                  })}
+                  <line
+                    class="trafico-ahora-linea"
+                    data-trafico-ahora
+                    x1={m.ahora.hora * BARRA}
+                    x2={m.ahora.hora * BARRA}
+                    y1="0"
+                    y2={ALTO}
+                  />
+                </svg>
+                <figcaption class="trafico-ejes" aria-hidden="true">
+                  <span>00</span><span>06</span><span>12</span><span>18</span><span>23</span>
+                </figcaption>
+              </figure>
+            )}
+            <div class="trafico-numeros" aria-hidden="true">
+              <strong class="trafico-numero-adentro" data-trafico-adentro>{adentroTexto}</strong>
+              <span class="trafico-numero-divisor" aria-hidden="true"></span>
+              <span class="trafico-numero-capacidad" data-trafico-capacidad>{capacidadTexto}</span>
+            </div>
+          </div>
+          <p class="sr-only" data-trafico-resumen>{resumenTexto}</p>
+        </>
+      ) : (
+        <>
+          {titulo && <p class="trafico-titulo">{titulo}</p>}
+
+          <p class="trafico-ahora">
+            <span class="trafico-punto" aria-hidden="true"></span>
+            <strong data-trafico-estado>{TEXTOS_ESTADO[m.estado]}</strong>
+            <span class="trafico-nivel" data-trafico-nivel>
+              {nivelTexto}
+              {cuenta ? ` · ${cuenta}` : ''}
+            </span>
+          </p>
+
+          {m.curva.length === 0 ? (
+            <p class="trafico-vacio" data-trafico-ayuda>{siguiente}</p>
+          ) : (
+            <figure class="trafico-curva">
+              <svg
+                viewBox={`0 0 ${ANCHO} ${ALTO}`}
+                width="100%"
+                height={ALTO}
+                role="img"
+                aria-label={`Actividad por hora de hoy, con la franja de lo usual. ${m.bandaTexto || 'Sin patrón todavía.'}`}
+                preserveAspectRatio="none"
+              >
+                {/* Banda típica del día: p50–p75 por hora. Hueco = no medido. */}
+                {curva.map((p, i) =>
+                  p.p50 === null || p.p75 === null ? null : (
+                    <rect
+                      class="trafico-banda-h"
+                      x={(i * BARRA).toFixed(2)}
+                      y={Math.max(0, ALTO - (Number(p.p75) + 0.5) * ESCALA).toFixed(2)}
+                      width={(BARRA - 1).toFixed(2)}
+                      height={Math.max(1.5, (Number(p.p75) - Number(p.p50) + 0.5) * ESCALA).toFixed(2)}
+                      aria-hidden="true"
+                    />
+                  ),
+                )}
+                {/* Medido hoy: una barra por hora; coverage baja = sin datos, no cero. */}
+                {curva.map((p, i) => {
+                  const bueno = p.coverage >= conf.coverageMin && p.media !== null;
+                  const h = bueno ? Math.min(ALTO, Math.max(2, Number(p.media) * ESCALA)) : 0;
+                  return (
+                    <rect
+                      class="trafico-barra"
+                      data-trafico-punto
+                      data-hora={String(p.hora).padStart(2, '0')}
+                      data-cubierto={bueno ? 'si' : 'no'}
+                      x={(i * BARRA + 0.5).toFixed(2)}
+                      y={(ALTO - h).toFixed(2)}
+                      width={(BARRA - 2).toFixed(2)}
+                      height={h.toFixed(2)}
+                      aria-hidden="true"
+                    >
+                      <title>{bueno ? `${String(p.hora).padStart(2, '0')}:00 · ${p.media} adentro` : `${String(p.hora).padStart(2, '0')}:00 · sin datos`}</title>
+                    </rect>
+                  );
+                })}
+                <line
+                  class="trafico-ahora-linea"
+                  data-trafico-ahora
+                  x1={m.ahora.hora * BARRA}
+                  x2={m.ahora.hora * BARRA}
+                  y1="0"
+                  y2={ALTO}
+                />
+              </svg>
+              <figcaption class="trafico-ejes">
+                <span>00</span><span>06</span><span>12</span><span>18</span><span>23</span>
+              </figcaption>
+            </figure>
+          )}
+
+          <p class="trafico-banda" data-trafico-banda>
+            {m.bandaTexto}
+            {m.banda && m.banda.fuente === 'declared' && m.bandaTexto ? (
+              <span class="trafico-fuente"> (de memoria de la banda)</span>
+            ) : null}
+          </p>
+
+          {m.estado === 'sin-respuesta' ? <p class="trafico-ayuda" data-trafico-ayuda>{siguiente}</p> : null}
+          {m.traficoHoyHoras > 0 ? (
+            <p class="trafico-hoy">
+              Hoy <strong>{m.traficoHoyHoras.toFixed(1)} h</strong> con alguien adentro
+            </p>
+          ) : null}
+          <p class="trafico-edad" data-trafico-edad>
+            {m.edadMs !== null ? (m.estado === 'stale' ? `${edadTexto(m.edadMs)} · puede estar atrasado` : edadTexto(m.edadMs)) : ''}
+          </p>
+        </>
       )}
-
-      <p class="trafico-banda" data-trafico-banda>
-        {m.bandaTexto}
-        {m.banda && m.banda.fuente === 'declared' && m.bandaTexto ? (
-          <span class="trafico-fuente"> (de memoria de la banda)</span>
-        ) : null}
-      </p>
-
-      {m.estado === 'sin-respuesta' ? <p class="trafico-ayuda" data-trafico-ayuda>{siguiente}</p> : null}
-      {m.traficoHoyHoras > 0 ? (
-        <p class="trafico-hoy">
-          Hoy <strong>{m.traficoHoyHoras.toFixed(1)} h</strong> con alguien adentro
-        </p>
-      ) : null}
-      <p class="trafico-edad" data-trafico-edad>
-        {m.edadMs !== null ? (m.estado === 'stale' ? `${edadTexto(m.edadMs)} · puede estar atrasado` : edadTexto(m.edadMs)) : ''}
-      </p>
     </div>
   ) : null
 }
@@ -193,5 +281,21 @@ const visible = m.estado !== 'sin-config';
   .trafico-vacio,.trafico-ayuda{margin:0;font-size:14px;color:var(--texto-suave);border:1px dashed var(--borde-claro);border-radius:var(--radio);padding:10px 12px;background:#0e130e}
   .trafico-hoy{margin:0;font-size:14px;color:var(--texto-suave)}
   .trafico-edad{margin:0;font-size:12px;color:var(--texto-tenue)}
+  /* Variante gráfica: curva + números adentro/capacidad, sin párrafos visibles. */
+  .trafico-grafica{padding:12px}
+  .trafico-grafica-cuerpo{display:flex;gap:12px;align-items:stretch}
+  .trafico-grafica-cuerpo .trafico-curva{flex:1 1 auto;min-width:0}
+  .trafico-grafica .trafico-vacio{flex:1 1 auto}
+  .trafico-numeros{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:52px;flex:none;border-left:1px solid var(--borde-claro);padding-left:12px}
+  .trafico-numero-adentro{font-family:var(--font-display);font-size:24px;line-height:1.1;color:var(--texto)}
+  .trafico-numero-divisor{width:100%;height:1px;background:var(--borde-claro)}
+  .trafico-numero-capacidad{font-family:var(--font-display);font-size:14px;line-height:1.2;color:var(--texto-suave)}
+  .trafico-grafica[data-estado="sin-respuesta"] .trafico-numero-adentro,
+  .trafico-grafica[data-estado="sin-datos"] .trafico-numero-adentro{color:var(--texto-tenue)}
+  @media(max-width:480px){
+    .trafico-grafica-cuerpo{flex-direction:column}
+    .trafico-numeros{flex-direction:row;border-left:none;border-top:1px solid var(--borde-claro);padding-left:0;padding-top:8px;min-width:0}
+    .trafico-numero-divisor{width:1px;height:1.2em}
+  }
   svg{display:block;overflow:visible}
 </style>

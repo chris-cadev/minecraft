@@ -83,36 +83,79 @@ const tituloServidores =
   <div class="contenedor">
     <p class="kicker">Nuestros mundos</p>
     <h2 id="titulo-servidores">{tituloServidores}</h2>
-    <p class="descripcion">Supervivencia y un creativo chico, sin minijuegos. Todos los mundos piden acceso con whitelist: pide acceso con tu nick exacto y te avisamos por privado en Discord. Si la tarjeta trae botón Copiar, copia la dirección tal cual; si dice “IP por mensaje privado”, te la pasamos por Discord.</p>
-    <p class="version-aviso"><strong>◆ Última estable que anunciamos en Discord (ahora 1.21).</strong> Casi siempre jugamos en la última. Si sale una nueva, tardamos 1–2 semanas en actualizar: no actualices hasta el aviso en Discord.</p>
+    <p class="descripcion">Mundos con whitelist: pide acceso con tu nick en Discord y la banda te pasa la dirección. Si una fila dice IP por privado, esa dirección va por Discord. Java y Bedrock entran a los mismos mundos.</p>
+    <p class="version-aviso"><strong>◆ Jugamos la última estable anunciada en Discord (ahora 1.21):</strong> no actualices hasta el aviso.</p>
     {grupos.length > 0 ? (
       <div class="mundos">
         {grupos.map((g) => (
           <article class="grupo">
-            <div class="grupo-cabecera">
-              <h3 class="grupo-titulo">{g.titulo}</h3>
-              <Trafico grupo={g.id} compacto />
-            </div>
-            {g.descripcion && <p class="grupo-desc">{g.descripcion}</p>}
+            <h3 class="grupo-titulo">{g.titulo}</h3>
+            <Trafico grupo={g.id} variante="grafica" />
             <ul class="filas-server">
-              {g.entradas.map((e) => (
-                <li class="fila-server">
-                  <span class="etiqueta">{e.edition}</span>
-                  {e.visible ? (
-                    <>
-                      <code class="direccion-chip">{e.direccion}</code>
-                      <button class="btn-copiar" type="button" data-copiar={e.direccion}>Copiar</button>
-                      <span class="etiqueta" data-badge={e.unidad} data-viva={e.live && e.live.online ? 'si' : 'no'}>
-                        {e.live && e.live.online
-                          ? `En línea${e.live.players !== undefined && e.live.max !== undefined ? ` · ${e.live.players}/${e.live.max}` : ''}`
-                          : 'Sin respuesta · pregunta en Discord'}
-                      </span>
-                    </>
-                  ) : (
-                    <span class="privado">IP por mensaje privado: te la pasamos por Discord.</span>
-                  )}
-                </li>
-              ))}
+              {g.entradas.map((e) => {
+                const textoEstado =
+                  e.live && e.live.online
+                    ? `En línea${e.live.players !== undefined && e.live.max !== undefined ? ` · ${e.live.players}/${e.live.max}` : ''}`
+                    : 'Sin respuesta · pregunta en Discord';
+                return (
+                  <li class="fila-server">
+                    <span class="etiqueta">{e.edition}</span>
+                    {e.visible ? (
+                      <>
+                        <code class="direccion-chip">{e.direccion}</code>
+                        <span
+                          class="punto-viva"
+                          data-badge={e.unidad}
+                          data-viva={e.live && e.live.online ? 'si' : 'no'}
+                          title={textoEstado}
+                        >
+                          <span class="sr-only">{textoEstado}</span>
+                        </span>
+                        <button
+                          class="btn-copiar"
+                          type="button"
+                          data-copiar={e.direccion}
+                          data-copiado=""
+                          aria-label={`Copiar dirección de ${e.edition}`}
+                        >
+                          <svg
+                            class="icono-copiar"
+                            viewBox="0 0 24 24"
+                            width="20"
+                            height="20"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                          >
+                            <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                          </svg>
+                          <svg
+                            class="icono-copiado"
+                            viewBox="0 0 24 24"
+                            width="20"
+                            height="20"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                          >
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                          </svg>
+                          <span class="sr-only" data-copiar-msg aria-live="polite"></span>
+                        </button>
+                      </>
+                    ) : (
+                      <span class="privado">IP por privado en Discord.</span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </article>
         ))}
@@ -121,10 +164,8 @@ const tituloServidores =
             dirección ya está arriba, una sola vez. Queda lo único de ese
             bloque, con el id conservado para enlaces ya compartidos. */}
         <p class="nota-conexion" id="entrada-rapida">
-          <strong>¿Ya tienes acceso?</strong> Copia la dirección de tu edición
-          (Java o Bedrock) tal cual, usa la versión anunciada arriba y, la primera
-          vez, crea tu contraseña con <code>/register tu-contraseña tu-contraseña</code>;
-          después <code>/login tu-contraseña</code>. {AVISO_CORTO}
+          <strong>¿Ya tienes acceso?</strong> Copia la dirección de tu edición con el icono y, la primera
+          vez, <code>/register</code> y <code>/login</code>. {AVISO_CORTO}
         </p>
       </div>
     ) : (
@@ -146,9 +187,12 @@ const tituloServidores =
   asegurarRefresco(document);
 
   // Botones copiar (mejora progresiva: sin JS la dirección se selecciona a mano).
+  // Solo icono: el feedback es el glifo + un anuncio accesible, sin tocar el
+  // layout de la fila (reescribir textContent borraría los SVG).
   document.querySelectorAll('[data-copiar]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const texto = btn.getAttribute('data-copiar') || '';
+      const msg = btn.querySelector('[data-copiar-msg]');
       let ok = false;
       try {
         await navigator.clipboard.writeText(texto);
@@ -165,23 +209,24 @@ const tituloServidores =
         }
         area.remove();
       }
-      const original = btn.textContent;
-      btn.textContent = ok ? '¡Copiado!' : 'Selecciona el texto';
+      btn.setAttribute('data-copiado', ok ? 'ok' : 'error');
+      if (msg) msg.textContent = ok ? '¡Copiado!' : 'Selecciona el texto manualmente';
       setTimeout(() => {
-        btn.textContent = original;
+        btn.setAttribute('data-copiado', '');
+        if (msg) msg.textContent = '';
       }, 1500);
     });
   });
 </script>
 
 <style>
-  /* Agrupación por proximidad (cambio flatten-server-address-rows): 24px entre
-     mundos, 8px dentro de un mundo → la pertenencia se lee, no se clichea. */
+  /* Bloque por mundo (comprime la sección): título, panel de gráfica con los
+     números adentro/capacidad y filas de una línea etiqueta → dirección →
+     punto → icono. 24px entre mundos, 8px dentro; la pertenencia se lee por
+     proximidad, sin colores nuevos (solo tokens var(--*) existentes). */
   .mundos{display:grid;gap:24px;margin:0 0 8px}
-  .grupo{border-left:2px solid var(--borde-claro);padding-left:14px}
-  .grupo-cabecera{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 10px}
+  .grupo{display:grid;gap:8px;border-left:2px solid var(--borde-claro);padding-left:14px;align-content:start}
   .grupo-titulo{font-family:var(--font-display);font-size:17px;margin:0;color:var(--texto)}
-  .grupo-desc{margin:0 0 10px;color:var(--texto-suave);font-size:15px}
   .privado{color:var(--texto-suave);font-size:14px}
   .nota-conexion{
     border:1px solid var(--borde);border-radius:var(--radio);background:var(--superficie);
@@ -194,19 +239,26 @@ const tituloServidores =
     background:#0e130e;border:1px dashed var(--borde-claro);
     border-radius:var(--radio);padding:10px 12px;
   }
-  .etiqueta{font-size:13px;font-weight:700;padding:6px 10px;border-radius:20px;border:1px solid var(--borde-claro);color:var(--texto-suave);background:#141b14;display:inline-flex;align-items:center;gap:6px}
-  .etiqueta.verde,.etiqueta[data-viva="si"]{background:#1d2a18;border-color:var(--verde-profundo);color:var(--verde-suave)}
-  .etiqueta[data-viva="no"]{color:var(--texto-suave)}
+  .etiqueta{font-size:13px;font-weight:700;padding:6px 10px;border-radius:20px;border:1px solid var(--borde-claro);color:var(--texto-suave);background:#141b14;display:inline-flex;align-items:center;gap:6px;flex:none}
+  .punto-viva{width:10px;height:10px;border-radius:50%;flex:none;background:var(--texto-tenue)}
+  .punto-viva[data-viva="si"]{background:var(--verde)}
+  .punto-viva[data-viva="no"]{background:var(--ambar)}
   .direccion-chip{
     font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    font-size:14px;color:#fff;user-select:all;
+    font-size:14px;color:#fff;user-select:all;min-width:0;overflow-wrap:anywhere;
   }
   .btn-copiar{
-    font:inherit;font-size:13px;font-weight:700;
+    font:inherit;
     color:var(--texto);background:#141b14;border:1px solid var(--borde-claro);
-    border-radius:var(--radio);padding:10px 14px;min-height:44px;cursor:pointer;
+    border-radius:var(--radio);padding:10px;min-width:44px;min-height:44px;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;flex:none;margin-left:auto;
   }
   .btn-copiar:hover{border-color:var(--verde);color:var(--texto)}
+  .btn-copiar .icono-copiar,.btn-copiar .icono-copiado{width:20px;height:20px;flex:none}
+  .btn-copiar .icono-copiado{display:none}
+  .btn-copiar[data-copiado="ok"] .icono-copiar{display:none}
+  .btn-copiar[data-copiado="ok"] .icono-copiado{display:block}
+  .btn-copiar[data-copiado="ok"]{border-color:var(--verde);color:var(--verde-suave)}
   :focus-visible{outline:3px solid var(--ambar);outline-offset:3px;border-radius:4px}
   .version-aviso{border:1px solid #7a521a;background:#2b2110;color:var(--ambar-suave);border-radius:var(--radio);padding:12px 16px;font-size:15px;max-width:72ch;margin:0 0 24px}
   .vacio{border:1px dashed var(--borde-claro);border-radius:var(--radio);background:var(--superficie);padding:32px 24px;text-align:center;display:flex;gap:16px;flex-direction:column;align-items:center}
