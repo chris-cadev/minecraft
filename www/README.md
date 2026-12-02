@@ -15,7 +15,7 @@ maqueta de referencia (no editar):
 |---|---|---|
 | `index.html` cabecera/nav (`.cabecera`) | `src/components/Header.astro` | pendiente (2.1) |
 | `index.html` héroe `#empezar` (`.heroe`) | `src/components/Hero.astro` | pendiente (2.1) |
-| `index.html` servidores `#servidores` | `src/components/ServerGrid.astro` (lista plana agrupada por `backend`: un `h3` por mundo + filas Java/Bedrock con chip copiable, botón Copiar y badge en vivo; sin pestañas — desvío documentado de la paridad) | hecho (5.6) |
+| `index.html` servidores `#servidores` | `src/components/ServerGrid.astro` (lista plana agrupada por `backend`: un `h3` por mundo + su gráfica de actividad con los números adentro/capacidad, filas Java/Bedrock con dirección copiable, botón de icono y punto de estado; sin pestañas ni descripciones por mundo — desvío documentado de la paridad) | hecho (5.6) |
 | `index.html` discord `#discord` (`.discord-marco`) | `src/components/Discord.astro` | pendiente (2.1) |
 | `index.html` tutorial `#paso1` (pasos 0–3, `.pasos`) | `src/components/Tutorial.astro` | pendiente (2.1) |
 | `index.html` normas `#normas` + FAQ `details` | `src/components/RulesFaq.astro` (anidado en `Tutorial.astro`, misma sección `#paso1`) | pendiente (2.1) |
@@ -95,9 +95,12 @@ Variables en `.env` (ver `.env.example` en la raíz del repo):
 - `UMAMI_HOST_URL` / `UMAMI_WEBSITE_ID` — analítica Umami (solo páginas
   públicas vía `Base.astro`; `/admin/` nunca lleva tracking). Forma canónica
   sin barra final (p. ej. `https://da.chrislabs.net`); el código añade
-  `/script.js` y normaliza una posible barra final. Website ID = UUID del
-  sitio en el panel de Umami. Sin ambas vars → sin tag (dev local sin
-  tracking por defecto). En labserv001 van en el env del compose.
+  `/script.js` (pageviews) y `/recorder.js` (replay de sesión) del mismo
+  host, ambos con el mismo website ID y sin variable propia para el
+  recorder. Normaliza una posible barra final. Website ID = UUID del
+  sitio en el panel de Umami. Sin ambas vars → ningún tag (dev local sin
+  tracking por defecto). En labserv001 van en el env del compose. El
+  replay de sesión queda documentado en `/privacy-policy`.
 - `DISCORD_INVITE_URL` — invitación de Discord a la que redirige el atajo
   `/discord` (la portada enlaza a `/discord`). Vacía → `/discord`
   responde 503 en español.
@@ -111,6 +114,55 @@ Variables en `.env` (ver `.env.example` en la raíz del repo):
 - `STRIPE_DONATE_URL` / `DONACIONES_META` / `DONACIONES_MES` —
   botón de donar vía Stripe (ver «Donaciones vía Stripe» abajo).
   Sin `STRIPE_DONATE_URL` → sin botón y la página sigue 200.
+
+### Assets de marca: fuentes
+
+`public/fonts/` sirve tres archivos, uno por cara real:
+
+- `inter-latin.woff2`: **fuente variable**, eje `wght 100–900`. Un solo
+  `@font-face` en `src/styles/tokens.css` con `font-weight: 100 900` cubre los
+  pesos que usan las hojas (400, 600, 700 y 800). El nombre del archivo no
+  lleva peso a propósito: antes había `inter-400`, `inter-600`, `inter-700` e
+  `inter-800` que eran **cuatro copias byte-idénticas del mismo variable**,
+  declaradas como cuatro caras estáticas. Eso descargaba 195 KiB de una fuente
+  de 48 KiB y cada cara que llegaba tarde volvía a mover el layout (CLS de la
+  portada en desktop). Ver change `optimize-www-font-loading` y el spec
+  `www-asset-delivery`.
+- `silkscreen-400-latin.woff2` y `silkscreen-700-latin.woff2`: pixel art
+  estática, dos archivos distintos y necesarios (400 para `.atajos` y
+  `.guia-numero`, 700 para `h1`/`h2`).
+
+Para agregar un peso no hace falta tocar `public/fonts/`: se declara el
+`font-weight` en el CSS y la cara variable lo resuelve. Antes de subir
+cualquier fuente nueva, comprobar que no duplica una existente:
+
+```sh
+md5sum public/fonts/*.woff2 | sort          # sin dos md5 iguales
+du -cb public/fonts/*.woff2                 # presupuesto: <= 80 KiB
+```
+
+El chequeo vive automatizado en `test/assets.test.mjs` (corre con `npm test`),
+así que la duplicación no puede volver en silencio.
+
+El logo de marca se regenera con un solo comando, mismo estilo que las capturas:
+
+```sh
+magick public/logo.png -filter point -resize 64x64 public/logo.png
+```
+
+- El original versionado es 480×432; `-resize 64x64` conserva la proporción y
+  deja **64×58**, que es 2× el hueco de 32×32 donde se muestra (`.marca-logo`
+  en `Header.astro`, `admin/index.astro` y `admin/chat.astro`). 14,247 B →
+  1,154 B.
+- `-filter point` no es opcional: el filtro por defecto suaviza y destruye el
+  pixel art que `image-rendering: pixelated` intenta conservar.
+- Si se vuelve a correr sobre el archivo ya reducido, da el mismo 64×58 y el
+  mismo peso, con **cero píxeles de diferencia**; el md5 cambia porque el PNG
+  se re-encodifica, no porque la imagen cambie. Para partir del grande otra
+  vez, sacarlo del historial: `git show HEAD:www/public/logo.png >
+  /tmp/logo-grande.png`.
+- Comprueba el presupuesto: `identify public/logo.png` debe dar 64 de ancho y
+  `stat -c%s` por debajo de 6 KiB.
 
 ## Donaciones vía Stripe
 
@@ -134,8 +186,9 @@ pasa por Discord por mensaje privado a quien pida SPEI/OXXO directo).
 3. Copia la URL generada (`https://buy.stripe.com/...`) → esa es
    `STRIPE_DONATE_URL`. Solo esta URL pública va al sitio; las llaves
    secretas (`sk_live_...`, `whsec_...`) **nunca** se usan aquí.
-4. `DONACIONES_META` — meta mensual en MXN (default `150` = 3 apoyos
-   de $50; ~$135 netos tras comisión, cubren ~$103 de luz).
+4. `DONACIONES_META` — meta mensual en MXN (default `200` = 4 apoyos
+   de $50; ~$181 netos tras comisión, cubren ~$103 de luz medidos +
+   internet + el tiempo del admin).
    `DONACIONES_MES` — `YYYY-MM` (vacío = mes en curso). Solo etiquetan
    lo que se muestra junto al botón; no calculan recaudado.
 5. Opcional: en **Settings → Payment methods** activa tarjeta, OXXO y
@@ -148,7 +201,7 @@ pasa por Discord por mensaje privado a quien pida SPEI/OXXO directo).
 
 - **Local:** en `www/.env` (copia de `.env.example`):
   `STRIPE_DONATE_URL=https://buy.stripe.com/...`,
-  `DONACIONES_META=150`, `DONACIONES_MES=` (vacío = mes en curso).
+  `DONACIONES_META=200`, `DONACIONES_MES=` (vacío = mes en curso).
 - **labserv001:** mismas 3 en el entorno que lee el compose
   (`STRIPE_DONATE_URL`, `DONACIONES_META`, `DONACIONES_MES` van con
   `${VAR:-}` al servicio `www`) y redeploy solo de `www`
@@ -368,12 +421,16 @@ publicado para `www`.
   estado vacío en español, la página sigue 200.
 - Estado en vivo: se lee de la última muestra registrada por el sondeo de
   presencia (ver "Tráfico de los mundos"), **no** de un ping dentro del request:
-  abrir la página ya no espera al sondeo (antes 2.69s en frío). "En línea · N/M"
-  o "Sin respuesta" (nunca rompe la página). 0 jugadores es "En línea · 0/M",
+  abrir la página ya no espera al sondeo (antes 2.69s en frío). Cada fila lleva
+  un punto de color (verde en línea, ámbar sin respuesta) con el texto
+  ("En línea · N/M" o "Sin respuesta · pregunta en Discord") solo para
+  lectores de pantalla y como `title`; los números viven en la gráfica del
+  mundo. Nunca rompe la página. 0 jugadores es "En línea · 0/M",
   no "Sin respuesta": son cosas distintas. Sin escritor activado y sin muestras,
-  la tarjeta muestra el chip "Sin respuesta · pregunta en Discord" de siempre;
+  la fila muestra el punto ámbar con su texto de siempre;
   no se hace ningún ping en el render (haría exactamente lo que este cambio
-  quita).
+  quita). El botón de copiar es de solo icono (`aria-label` "Copiar dirección
+  de …", confirma con el glifo + anuncio accesible, sin cambiar el layout).
   Bedrock con transporte NetherNet no responde al ping RakNet por diseño:
   si el puerto TCP acepta, se muestra "En línea" sin conteo.
   Mismo backend Java + Bedrock (Paper + Geyser): el conteo SLP del Java ya
@@ -384,9 +441,10 @@ publicado para `www`.
 
 ## Tráfico de los mundos
 
-El resumen de actividad se monta **una vez por mundo**, en la línea de su
-encabezado (`ServerGrid.astro`), nunca dentro de una fila de dirección: la
-banda describe el patrón del mundo, el badge describe el endpoint de esa fila.
+El resumen de actividad se monta **una vez por mundo**, como panel de gráfica
+con los números adentro/capacidad (`ServerGrid.astro`, variante `grafica` de
+`Trafico.astro`), nunca dentro de una fila de dirección: la curva describe el
+patrón del mundo, el punto de cada fila describe el endpoint de esa fila.
 
 Un solo escritor sondea cada mundo en segundo plano y guarda **solo conteos**
 (cambio `add-presence-traffic-indicator`): nunca nicks, UUIDs ni pieles, y ningún
@@ -413,11 +471,12 @@ visible: la sección se comporta como si no existiera.
 - Niveles: `PRESENCIA_NIVELES` = mínimos de concurrencia para
   tranquilo/movido/lleno (default `1,3,6`); 0 adentro es "casi vacío".
 - Lectura: `GET /api/presencia` (JSON, `Cache-Control: public, max-age=intervalo`)
-  alimenta el componente reutilizable `src/components/Trafico.astro` y el badge
-  de la tarjeta. Estados: `ok` / `vacio` / `sin-respuesta` / `sin-datos` /
+  alimenta el componente reutilizable `src/components/Trafico.astro` (panel de
+  gráfica + números adentro/capacidad) y el punto de estado de cada fila.
+  Estados: `ok` / `vacio` / `sin-respuesta` / `sin-datos` /
   `stale` / `sin-config`.
-- El badge se refresca solo mientras la página está abierta (pausa con la
-  pestaña oculta) y muestra la edad de la muestra. El texto que cambia **no** va
+- El panel y los puntos se refrescan solos mientras la página está abierta
+  (pausa con la pestaña oculta). El texto que cambia **no** va
   en una región `aria-live`: se re-anunciaría a cada refresco.
 - Verificado en código: `src/lib/presencia.ts` + `src/pages/api/presencia.ts` +
   `test/presencia.test.mjs` + `test/presencia-api.test.mjs`.
