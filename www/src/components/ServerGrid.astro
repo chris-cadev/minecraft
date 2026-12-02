@@ -21,6 +21,8 @@ export interface GrupoServidor {
   id: string;
   titulo: string;
   descripcion: string;
+  /** Versión del mundo (insignia de la entrada Java, fallback a la primera). */
+  version: string;
   entradas: EntradaServidor[];
 }
 
@@ -49,8 +51,23 @@ interface Props {
 
 const { servidores, titulo } = Astro.props;
 
-function tituloGrupo(nombre: string): string {
-  return nombre.replace(/\s+(java|bedrock)$/i, '').trim() || nombre;
+// Etiquetas por modo de juego (clarify-worlds-section): el grupo se titula
+// por modo ("Mundo supervivencia"), no por nombre derivado del backend.
+// Mapa según backends de prod; fuera del mapa, tituloGrupo degrada al
+// derivado histórico para que ningún mundo quede sin título.
+const TITULOS_MODO: Record<string, string> = {
+  principal: 'Mundo supervivencia',
+  creativo: 'Mundo creativo',
+};
+
+function tituloGrupo(nombre: string, backend?: string): string {
+  const limpio = nombre.trim();
+  // (clarify-worlds-section) cadena de resolución: nombre ya en forma de
+  // modo ("Mundo …") gana tal cual; luego mapa backend→etiqueta; al final
+  // el derivado histórico (recorte de " java"/"bedrock").
+  if (/^mundo\s+/i.test(limpio)) return limpio;
+  if (backend && TITULOS_MODO[backend]) return TITULOS_MODO[backend];
+  return limpio.replace(/\s+(java|bedrock)$/i, '').trim() || nombre;
 }
 
 const grupos: GrupoServidor[] = [];
@@ -58,7 +75,7 @@ for (const s of servidores) {
   const id = s.backend ?? s.nombre;
   let g = grupos.find((x) => x.id === id);
   if (!g) {
-    g = { id, titulo: tituloGrupo(s.nombre), descripcion: s.descripcion, entradas: [] };
+    g = { id, titulo: tituloGrupo(s.nombre, s.backend), descripcion: s.descripcion, version: '', entradas: [] };
     grupos.push(g);
   }
   const edition = /bedrock/i.test(s.nombre) ? 'Bedrock' : /java/i.test(s.nombre) ? 'Java' : s.nombre;
@@ -69,6 +86,13 @@ for (const s of servidores) {
     visible: Boolean(s.host),
     live: s.live,
   });
+}
+// Versión por grupo (clarify-worlds-section): la insignia de la entrada Java
+// (fallback: primera entrada). El dato ya viene parseado en `insignias[1]`.
+for (const g of grupos) {
+  const del = servidores.filter((s) => (s.backend ?? s.nombre) === g.id);
+  const java = del.find((s) => !/bedrock/i.test(s.nombre));
+  g.version = (java ?? del[0])?.insignias?.[1]?.texto ?? '';
 }
 // El titular sale del mismo agrupamiento que pinta la lista: un mundo con IP
 // privada es un mundo aunque no se pueda sondear, y así el número no puede
@@ -81,15 +105,20 @@ const tituloServidores =
 ---
 <section class="seccion" id="servidores" aria-labelledby="titulo-servidores">
   <div class="contenedor">
-    <p class="kicker">Nuestros mundos</p>
+    <p class="kicker">Los mundos</p>
     <h2 id="titulo-servidores">{tituloServidores}</h2>
-    <p class="descripcion">Mundos con whitelist: pide acceso con tu nick en Discord y la banda te pasa la dirección. Si una fila dice IP por privado, esa dirección va por Discord. Java y Bedrock entran a los mismos mundos.</p>
-    <p class="version-aviso"><strong>◆ Jugamos la última estable anunciada en Discord (ahora 1.21):</strong> no actualices hasta el aviso.</p>
+    <ul class="descripcion">
+      <li>Mundos con whitelist: pide acceso con tu nick en Discord.</li>
+      <li>Si una fila dice IP por privado, esa dirección va por Discord.</li>
+      <li>Java y Bedrock entran a los mismos mundos.</li>
+    </ul>
+    <p class="version-aviso"><strong>◆ No actualices el juego hasta el aviso en Discord.</strong></p>
     {grupos.length > 0 ? (
       <div class="mundos">
         {grupos.map((g) => (
           <article class="grupo">
             <h3 class="grupo-titulo">{g.titulo}</h3>
+            {g.version && <p class="grupo-version">Versión {g.version}</p>}
             <Trafico grupo={g.id} variante="grafica" />
             <ul class="filas-server">
               {g.entradas.map((e) => {
@@ -227,6 +256,8 @@ const tituloServidores =
   .mundos{display:grid;gap:24px;margin:0 0 8px}
   .grupo{display:grid;gap:8px;border-left:2px solid var(--borde-claro);padding-left:14px;align-content:start}
   .grupo-titulo{font-family:var(--font-display);font-size:17px;margin:0;color:var(--texto)}
+  .grupo-version{margin:0;color:var(--texto-suave);font-size:14px}
+  ul.descripcion{list-style:none;margin:0 0 24px;padding:0;display:grid;gap:6px}
   .privado{color:var(--texto-suave);font-size:14px}
   .nota-conexion{
     border:1px solid var(--borde);border-radius:var(--radio);background:var(--superficie);

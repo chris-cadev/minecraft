@@ -18,9 +18,9 @@ const vacio = process.env.MUNDOS_VACIO === '1';
 process.env.SERVERS_JSON = vacio
   ? '[]'
   : JSON.stringify([
-      { name: 'Supervivencia Java', host: 'surv-java.example', port: 25565, backend: 'surv', description: 'El mundo principal.' },
+      { name: 'Supervivencia Java', host: 'surv-java.example', port: 25565, backend: 'surv', version: '1.21', description: 'El mundo principal.' },
       { name: 'Supervivencia Bedrock', host: 'surv-bedrock.example', port: 19132, edition: 'bedrock', backend: 'surv' },
-      { name: 'Creativo Java', host: 'crea-java.example', port: 25565, backend: 'crea' },
+      { name: 'Creativo Java', host: 'crea-java.example', port: 25565, backend: 'crea', version: '1.21' },
       { name: 'Creativo Bedrock', host: 'stallion-schools.tun.ply.gg', port: 19132, edition: 'bedrock', backend: 'crea' },
       { name: 'Reino Privado', backend: 'privado', description: 'Solo por privado.' },
     ]);
@@ -141,21 +141,30 @@ try {
     ok('el clic confirma sin reflow', copia.copiado === 'ok' && copia.msg === '¡Copiado!' && copia.reflow, JSON.stringify({ copiado: copia.copiado, msg: copia.msg, reflow: copia.reflow }));
     ok('el icono mide >= 44px', copia.ancho >= 44 && copia.alto >= 44, `${copia.ancho}x${copia.alto}`);
 
-    // 3.1 microcopy mínimo: corto, esencial y cláusula literal
+    // 3.1 microcopy escaneable: líneas de una idea, caption visible,
+    // versión por mundo y cláusula literal intacta
     const seccion = await ent.ev(`(() => {
       const root = document.querySelector('#servidores');
-      const paras = [...root.querySelectorAll('.descripcion, .version-aviso, .nota-conexion')].map((p) => p.textContent || '');
-      return { paras, texto: root.textContent || '' };
+      const lineas = [...root.querySelectorAll('.descripcion li')].map((li) => li.textContent || '');
+      const versiones = [...root.querySelectorAll('.grupo-version')].map((p) => p.textContent || '');
+      const aviso = ((root.querySelector('.version-aviso') || {}).textContent || '');
+      const caption = [...root.querySelectorAll('.trafico-titulo-visible')].map((p) => p.textContent || '');
+      const nota = ((root.querySelector('.nota-conexion') || {}).textContent || '');
+      return { lineas, versiones, aviso, caption, nota };
     })()`);
     ok('la cláusula de contraseña va literal en la nota', html.includes(AVISO_CORTO), 'cláusula ausente o reescrita');
-    for (const [i, p] of seccion.paras.entries()) {
-      const sinClausula = p.split(AVISO_CORTO).join('').trim();
-      ok(`párrafo ${i + 1} corto (≤240 sin la cláusula)`, sinClausula.length <= 240, `${sinClausula.length}: ${sinClausula.slice(0, 80)}…`);
+    ok('el intro son 3 líneas de una idea', seccion.lineas.length === 3, `líneas: ${seccion.lineas.length}`);
+    for (const [i, l] of seccion.lineas.entries()) {
+      ok(`línea ${i + 1} corta (≤120)`, l.trim().length <= 120, `${l.trim().length}: ${l.trim().slice(0, 80)}…`);
     }
-    const cuentaSec = (s) => (seccion.paras.join(' ').split(s).length - 1);
-    ok('whitelist por nick, una vez', cuentaSec('whitelist') === 1 && cuentaSec('nick') === 1, `whitelist: ${cuentaSec('whitelist')}, nick: ${cuentaSec('nick')}`);
-    ok('versión anunciada, una vez', cuentaSec('1.21') === 1, `1.21: ${cuentaSec('1.21')}`);
-    ok('/register, una vez', cuentaSec('/register') === 1, `/register: ${cuentaSec('/register')}`);
+    const cuentaLineas = (s) => (seccion.lineas.join(' ').split(s).length - 1);
+    ok('whitelist por nick, una vez', cuentaLineas('whitelist') === 1 && cuentaLineas('nick') === 1, `whitelist: ${cuentaLineas('whitelist')}, nick: ${cuentaLineas('nick')}`);
+    ok('la IP privada se explica en el intro', seccion.lineas.some((l) => l.includes('IP por privado')));
+    ok('un /register en la nota de conexión', (seccion.nota.split('/register').length - 1) === 1);
+    ok('una versión por mundo', seccion.versiones.length === 3, `versiones: ${seccion.versiones.length}`);
+    ok('los mundos con versión explícita la muestran', seccion.versiones.filter((v) => /1\.21/.test(v)).length === 2, seccion.versiones.join(' | ').slice(0, 120));
+    ok('el banner global ya no anuncia versión', !/1\.21/.test(seccion.aviso) && /No actualices/.test(seccion.aviso), seccion.aviso.slice(0, 120));
+    ok('cada gráfica se presenta sola', seccion.caption.length === 3 && seccion.caption.every((c) => c.trim().length > 0 && c.trim().length <= 40), seccion.caption.join(' | ').slice(0, 120));
 
     const ruido = fallos.filter((f) => /trafico|presencia|copiar|grupo/i.test(String(f)));
     ok('sin errores de JS en la sección', ruido.length === 0, ruido.join(' | ').slice(0, 200));
