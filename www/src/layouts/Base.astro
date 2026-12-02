@@ -24,6 +24,13 @@ const umamiSrc = umamiEnabled ? `${umamiHost}/script.js` : "";
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Las dos caras que pintan en el primer pliegue (Inter para el cuerpo,
+         Silkscreen 700 para h1/h2). Van antes de que el navegador descubra las
+         hojas de estilo: sin esto la fuente se descubre tras parsear el CSS, el
+         swap llega tarde y mueve el layout (spec www-asset-delivery). No se
+         precarga silkscreen-400: solo aparece debajo del pliegue. -->
+    <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/silkscreen-700-latin.woff2" as="font" type="font/woff2" crossorigin />
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
     {robots && <meta name="robots" content={robots} />}

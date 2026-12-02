@@ -19,33 +19,16 @@
   font-display: swap;
   src: url('/fonts/silkscreen-700-latin.woff2') format('woff2');
 }
+/* Inter viene como fuente variable (eje wght 100-900). Un solo archivo y un
+   solo @font-face con rango de peso: declarar 400/600/700/800 por separado
+   hacía descargar 4 copias byte-idénticas del mismo woff2 (195 KiB). El nombre
+   del archivo no lleva peso a propósito. Ver openspec www-asset-delivery. */
 @font-face {
   font-family: 'Inter';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 100 900;
   font-display: swap;
-  src: url('/fonts/inter-400-latin.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Inter';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('/fonts/inter-600-latin.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Inter';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('/fonts/inter-700-latin.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Inter';
-  font-style: normal;
-  font-weight: 800;
-  font-display: swap;
-  src: url('/fonts/inter-800-latin.woff2') format('woff2');
+  src: url('/fonts/inter-latin.woff2') format('woff2');
 }
 
 :root{

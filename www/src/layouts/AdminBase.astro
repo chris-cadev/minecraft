@@ -13,6 +13,12 @@ const { title, description } = Astro.props;
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Sin preload de fuentes aquí, a diferencia de layouts/Base.astro, y es
+         deliberado (change optimize-www-font-loading): el spec
+         www-asset-delivery pide hints en el layout público, este panel va tras
+         Basic Auth, no existe en el servicio público (PUBLIC_ONLY=1 responde
+         404) y lo usan 1-2 moderadores. Si algún día el panel se abre, repetir
+         los dos `<link rel="preload">` de Base.astro. -->
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
