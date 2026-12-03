@@ -239,14 +239,17 @@ function montaje(unidad, extra = {}) {
 }
 
 // --- 3.5 nada de lo que cambia vive en una región viva -------------------
+// El marcado vive en la isla (el .astro es solo el envoltorio client:visible).
 {
-  const archivo = path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/components/Trafico.astro');
-  const fuente = fs.readFileSync(archivo, 'utf8');
+  const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/components/');
+  const astro = fs.readFileSync(path.join(dir, 'Trafico.astro'), 'utf8');
+  const isla = fs.readFileSync(path.join(dir, 'TraficoIsland.tsx'), 'utf8');
+  assert.match(astro, /client:visible/, 'la isla hidrata al hacerse visible');
   for (const clave of ['data-trafico-estado', 'data-trafico-nivel', 'data-trafico-edad', 'data-trafico-banda']) {
-    const linea = fuente.split('\n').find((l) => l.includes(clave)) ?? '';
+    const linea = isla.split('\n').find((l) => l.includes(clave)) ?? '';
     assert.ok(!/aria-live|role="status"/.test(linea), `${clave} no debe anunciarse en cada refresco`);
   }
-  assert.match(fuente, /role="img"/, 'la curva se describe con una etiqueta estable');
+  assert.match(isla, /role="img"/, 'la curva se describe con una etiqueta estable');
 }
 
 console.log('presencia-client.test.mjs: OK (montajes independientes, pausa, fallo, hueco != cero, sin aria-live)');

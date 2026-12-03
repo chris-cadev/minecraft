@@ -1,8 +1,8 @@
 /**
- * Prueba de UI del widget de tráfico (cambio add-presence-traffic-indicator).
- * Siembra una DB temporal y levanta el sitio con ella: verifica lo que el
- * navegador ve (curva, estados, dos montajes) y lo que ve un visitante sin JS
- * (el HTML del servidor, sin ejecutar nada).
+ * Prueba de UI del widget de tráfico (cambio www-preact-lazy).
+ * Siembra una DB temporal y levanta el sitio con ella: verifica que el SSR
+ * trae shells accesibles sin afirmar conteos, que la isla hidrata al entrar
+ * al viewport (scroll) y lo que ve un visitante sin JS (shells + guía).
  *
  * Uso:  node test/presencia-ui.test.mjs
  * Solo local: en modo prod (E2E_BASE_URL remoto) se salta, porque escribir
@@ -12,7 +12,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { abrir, cerrar, URL_PAGINA } from './fixtures.mjs';
+import { abrir, cerrar, sleep, URL_PAGINA } from './fixtures.mjs';
 import { closeDb, getDb, guardarHoraPresencia, guardarPuntoTipico, registrarMuestraPresencia } from '../src/lib/db.ts';
 import { FLOTA, claveHora, configPresencia, diaHora } from '../src/lib/presencia.ts';
 
@@ -74,15 +74,22 @@ try {
   } else {
     const { ev, ok, resumen, fallos } = ent;
 
-    // --- sin JavaScript: el HTML del servidor ya trae la vista -------------
+    // --- sin JavaScript: el HTML del servidor trae shells, no datos -------
     const html = await fetch(URL_PAGINA).then((r) => r.text());
     ok('la portada responde 200', html.includes('<!DOCTYPE html>'));
-    ok('el widget viene renderizado en el servidor', html.includes('data-trafico='));
+    ok('el shell viene renderizado en el servidor', html.includes('data-trafico='));
     ok('una monta por grupo', (html.match(/data-trafico="/g) ?? []).length === 2, String((html.match(/data-trafico="/g) ?? []).length));
+    ok('islas diferidas a hacerse visibles', html.includes('client="visible"'));
+    ok('el SSR no afirma conteos', !/En línea · 4\/20/.test(html));
     ok('sin cabezas ni imágenes de jugadores', !/<img[^>]+data-trafico/i.test(html) && !/crafatar|mc-heads|minetar|ashcon/i.test(html));
-    ok('el grupo medido pinta estado', /data-trafico="surv"[^>]*data-estado="ok"/.test(html), html.match(/data-trafico="surv"[^>]*/)?.[0]?.slice(0, 120));
-    ok('el grupo nunca sondeado cae en sin-datos', /data-trafico="crea"[^>]*data-estado="sin-datos"/.test(html));
-    ok('la tarjeta y el widget no se contradicen', /En línea · 4\/20/.test(html));
+    ok('ambos grupos arrancan en shell sin-datos', /data-trafico="surv"[^>]*data-estado="sin-datos"/.test(html) && /data-trafico="crea"[^>]*data-estado="sin-datos"/.test(html));
+    ok('shell accesible en espera', html.includes('aria-busy="true"') && /Cargando actividad/.test(html));
+
+    // --- caché de edge: anónimo sí, con query jamás -------------------------
+    const cabAnonima = await fetch(URL_PAGINA).then((r) => r.headers.get('cache-control'));
+    ok('el landing anónimo es cacheable en edge', /public, s-maxage=60/.test(cabAnonima ?? ''), cabAnonima ?? '');
+    const cabError = await fetch(new URL('/?error=nombre&nombre=X', URL_PAGINA)).then((r) => r.headers.get('cache-control'));
+    ok('el landing con query no se cachea', cabError === 'private, no-store', cabError ?? '');
 
     // --- navegador: estructura de la curva --------------------------------
     const montos = await ev(`[...document.querySelectorAll('[data-trafico]')].map((n) => ({
@@ -106,10 +113,35 @@ try {
       ok(`[${m.unidad}] nada dentro vive en región aria-live`, m.vivas === 0, `vivas: ${m.vivas}`);
       ok(`[${m.unidad}] o curva de 24 horas o panel de sin datos`, (m.barras === 24 && m.bandaOk) || (m.barras === 0 && m.ayuda.length > 0), JSON.stringify(m));
     }
-    const surv = montos.find((m) => m.unidad === 'surv');
-    ok('surv medido: hay hora con hueco y hora con dato', surv.huecos >= 1 && surv.medidos >= 1, JSON.stringify({ h: surv.huecos, m: surv.medidos }));
-    ok('surv dice nivel y cuenta', /4 de 20 adentro/.test(surv.resumen) && surv.adentro === '4' && surv.capacidad === '20', JSON.stringify({ resumen: surv.resumen, adentro: surv.adentro, capacidad: surv.capacidad }));
-    ok('surv trae la banda del día', /suele estar (movido|lleno) \d\d:00–\d\d:00/.test(surv.etiqueta), surv.etiqueta);
+    const shell = montos.find((m) => m.unidad === 'surv');
+    ok('el shell no afirma conteos', shell.adentro === '—' && shell.estado === 'sin-datos', JSON.stringify({ adentro: shell.adentro, estado: shell.estado }));
+
+    // --- la isla hidrata al entrar al viewport (scroll) --------------------
+    await ev(`document.querySelector('[data-trafico="surv"]').scrollIntoView({ block: 'center' })`);
+    let hidratado = null;
+    for (let i = 0; i < 16 && !hidratado; i++) {
+      await sleep(500);
+      const lectura = await ev(`(() => {
+        const n = document.querySelector('[data-trafico="surv"]');
+        const insignia = document.querySelector('[data-badge="surv"]');
+        return {
+          estado: n.getAttribute('data-estado'),
+          adentro: n.querySelector('[data-trafico-adentro]')?.textContent,
+          resumen: n.querySelector('[data-trafico-resumen]')?.textContent,
+          etiqueta: n.querySelector('svg')?.getAttribute('aria-label'),
+          huecos: n.querySelectorAll('[data-trafico-punto][data-cubierto="no"]').length,
+          medidos: n.querySelectorAll('[data-trafico-punto][data-cubierto="si"]').length,
+          viva: insignia?.getAttribute('data-viva'),
+          titulo: insignia?.getAttribute('title'),
+        };
+      })()`);
+      if (lectura.estado === 'ok' && lectura.adentro === '4') hidratado = lectura;
+    }
+    ok('la isla hidrata al hacerse visible', hidratado !== null, JSON.stringify(hidratado));
+    ok('surv medido: hay hora con hueco y hora con dato', (hidratado?.huecos ?? 0) >= 1 && (hidratado?.medidos ?? 0) >= 1, JSON.stringify({ h: hidratado?.huecos, m: hidratado?.medidos }));
+    ok('surv dice nivel y cuenta', /4 de 20 adentro/.test(hidratado?.resumen ?? ''), hidratado?.resumen ?? '');
+    ok('surv trae la banda del día', /suele estar (movido|lleno) \d\d:00–\d\d:00/.test(hidratado?.etiqueta ?? ''), hidratado?.etiqueta ?? '');
+    ok('la tarjeta y el widget no se contradicen', hidratado?.viva === 'si' && /En línea · 4\/20/.test(hidratado?.titulo ?? ''), JSON.stringify({ viva: hidratado?.viva, titulo: hidratado?.titulo }));
 
     // --- el bucle de refresco existe y no rompe ---------------------------
     const refresco = await ev(`(() => {

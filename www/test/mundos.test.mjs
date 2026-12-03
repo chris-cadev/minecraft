@@ -69,7 +69,8 @@ try {
     ok('un widget de actividad por mundo', cuenta('data-trafico=') === 3, `montajes: ${cuenta('data-trafico=')}`);
     ok('sin chips de texto visibles', !html.includes('class="etiqueta" data-badge'));
     ok('cuatro puntos de estado, uno por dirección', cuenta('punto-viva') === 4, `puntos: ${cuenta('punto-viva')}`);
-    ok('el estado vive en el sr-only del punto', html.includes('>Sin respuesta · pregunta en Discord<'), 'sin sr-only con el estado');
+    ok('el estado arranca como shell, no como veredicto', html.includes('>Cargando estado del mundo…<'), 'sin shell de espera en el punto');
+    ok('el SSR no falla mundos con dirección', !/>Sin respuesta · pregunta en Discord</.test(html), 'veredicto prematuro en el SSR');
     ok('la descripción del mundo no llena la lista', !html.includes('El mundo principal.') && !html.includes('Solo por privado.'));
     ok('la fila privada es corta', html.includes('IP por privado en Discord.'));
 
