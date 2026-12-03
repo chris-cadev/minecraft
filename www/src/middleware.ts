@@ -46,6 +46,22 @@ function credencialesValidas(req: Request): boolean {
   );
 }
 
+// Caché de edge solo para el landing anónimo (cambio www-preact-lazy): el
+// primero tras el silencio recibe snapshot mientras el edge revalida en
+// fondo. Con query (?error=… refleja input del visitante) jamás se cachea:
+// sería filtrar el nick/contacto de uno al siguiente.
+function conCacheDelLanding(context: { url: URL; request: Request }, respuesta: Response): Response {
+  const { pathname } = context.url;
+  if ((context.request.method === 'GET' || context.request.method === 'HEAD') && pathname === '/') {
+    if ([...context.url.searchParams.keys()].length === 0) {
+      respuesta.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+    } else {
+      respuesta.headers.set('Cache-Control', 'private, no-store');
+    }
+  }
+  return respuesta;
+}
+
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url;
   // POSTs a /api/* solo mismo-origen: bloquea forms cross-site sin romper
@@ -70,7 +86,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
   const esAdmin = pathname === '/admin' || pathname.startsWith('/admin/') || pathname.startsWith('/api/admin/');
-  if (!esAdmin) return next();
+  if (!esAdmin) return conCacheDelLanding(context, await next());
   // Servicio público (compose `www` con PUBLIC_ONLY=1): el panel no existe
   // aquí: 404 sin reto de auth para no revelar nada.
   if (PUBLIC_ONLY === '1') {
@@ -98,5 +114,6 @@ export const onRequest = defineMiddleware(async (context, next) => {
       return new Response('Token inválido. Recarga el panel e intenta de nuevo.', { status: 403 });
     }
   }
-  return next();
+  const respuesta = await next();
+  return conCacheDelLanding(context, respuesta);
 });

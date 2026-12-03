@@ -328,6 +328,22 @@ Luego `mise run www:deploy`; el edge de Cloudflare sirve
 `https://mc.chrislabs.net` vía el túnel y ningún puerto host queda
 publicado para `www`.
 
+### Calentador del landing (warmer público)
+
+El healthcheck de Docker pega a `/salud` dentro del contenedor: mantiene
+tibio el origen, pero jamás atraviesa edge + túnel. Para que el primer
+visitante tras el silencio no pague el camino frío, un cron en labserv001
+pide la URL pública cada 5 minutos (atraviesa edge → túnel → SSR real):
+
+```cron
+*/5 * * * * curl -fsS -o /dev/null https://mc.chrislabs.net/
+```
+
+Verificado: `curl -w "HTTP %{http_code} · TTFB %{time_starttransfer}s\n"`
+contra el dominio responde 200. Es best-effort (la corrección no depende
+de él: el edge cachea el snapshot anónimo con `s-maxage=60`); si el cron
+falla, nadie se entera salvo en el TTFB del primer visitante.
+
 ## Whitelist y SQLite
 
 - Formulario público (`POST /api/whitelist`, sección `#whitelist`):
