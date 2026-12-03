@@ -1,43 +1,28 @@
 ---
 import { nuevoTokenDonacion } from '../lib/donaciones';
-
-interface DonadorBarra {
-  nick: string;
-  monto: number | null;
-  mensaje: string;
-  fecha: string;
-}
+import DonarIsland from './DonarIsland.tsx';
 
 interface Props {
   meta: number;
   mes: string;
-  recaudado: number;
-  donadores: DonadorBarra[];
   errores?: { nick?: string; mensaje?: string };
   valores?: { nick?: string; mensaje?: string };
 }
 
-const { meta, mes, recaudado, donadores, errores = {}, valores = {} } = Astro.props;
+const { meta, mes, errores = {}, valores = {} } = Astro.props;
 
 // Llave de idempotencia por render: el POST la reusa como client_reference_id.
 // Sin llave (clientes viejos) el endpoint crea una nueva como hoy.
 const llave = nuevoTokenDonacion();
 
-// Ticket base de Stripe ($50/$100/$200): la meta se comunica en apoyos de $50
-// para que la cuenta cierre sin decimales. 200 = 4 apoyos.
+// Ticket base de Stripe ($50/$100/$200, solo etiqueta del dialog).
 const TICKET = 50;
-const apoyos = Math.max(1, Math.ceil(meta / TICKET));
 
 // HCI: fecha legible (match with real world). `mes` viene como YYYY-MM.
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 let mesBonito = mes;
 const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(mes);
 if (m) mesBonito = `${MESES[Number(m[2]) - 1]} de ${m[1]}`;
-
-const estado = recaudado <= 0 ? 'vacio' : recaudado >= meta ? 'cubierto' : 'parcial';
-const porcentaje = Math.min(100, Math.round((recaudado / meta) * 100));
-const faltan = Math.max(0, meta - recaudado);
-const apoyosFaltan = Math.max(1, Math.ceil(faltan / TICKET));
 ---
 <section class="seccion" id="donar" aria-labelledby="titulo-donar">
   <div class="contenedor">
@@ -45,14 +30,7 @@ const apoyosFaltan = Math.max(1, Math.ceil(faltan / TICKET));
       <div>
         <p class="kicker">Cooperacha mensual · {mesBonito}</p>
         <h2 id="titulo-donar">Échale $50 pa' que sigan prendidos</h2>
-        <div class="barra-wrap">
-          <div class="barra" role="progressbar" aria-valuenow={recaudado} aria-valuemin="0" aria-valuemax={meta} aria-label={`Recaudado ${recaudado} de ${meta}`}>
-            <div class="relleno" style={`width:${porcentaje}%`}></div>
-          </div>
-          {estado === 'vacio' && <p class="barra-estado">Aún $0 de ${meta}. Faltan {apoyos} {apoyos === 1 ? 'apoyo' : 'apoyos'} de ${TICKET}, sé el primero.</p>}
-          {estado === 'parcial' && <p class="barra-estado">${recaudado} de ${meta} ({porcentaje}%). {apoyosFaltan === 1 ? 'Falta 1 apoyo' : `Faltan ${apoyosFaltan} apoyos`} de ${TICKET}.</p>}
-          {estado === 'cubierto' && <p class="barra-estado">Meta cubierta. Gracias, todo prendido.</p>}
-        </div>
+        <DonarIsland client:idle />
         <p class="transparencia">Tu apoyo va a la luz y el internet del admin que mantiene el SMP y el CMP prendidos 24/7: ~$103 medidos de CFE, más la comisión del pago. Sí, de ahí también sale su sándwich, no te voy a mentir.</p>
         <div class="donar-acciones">
           <a
@@ -64,24 +42,7 @@ const apoyosFaltan = Math.max(1, Math.ceil(faltan / TICKET));
           >Donar ${TICKET} para {mesBonito}</a>
           <a class="btn btn-fantasma" href="/discord" target="_blank" rel="noopener">Prefiero transferencia</a>
         </div>
-        {donadores.length > 0 && (
-          <ul class="fila-donadores">
-            {donadores.map((d) => (
-              <li title={d.monto !== null ? `${d.nick} donó $${d.monto}` : `${d.nick} donó`}>
-                <img
-                  src={`https://minotar.net/helm/${encodeURIComponent(d.nick)}/64.png`}
-                  onerror="this.onerror=null;this.src='https://minotar.net/helm/MHF_Steve/64.png'"
-                  width="32"
-                  height="32"
-                  loading="lazy"
-                  decoding="async"
-                  alt={`Cara de ${d.nick}`}
-                />
-                {d.monto !== null ? <span class="donador-monto">${d.monto}</span> : <span class="visually-hidden">donó</span>}
-              </li>
-            ))}
-          </ul>
-        )}
+        {/* La lista de donadores la pinta la isla (client:idle) desde /api/donaciones/resumen. */}
         <p class="confianza">Voluntario, sin ventajas en juego. Sin cuenta: te toma 1 minuto.</p>
         <p class="ayuda">Pago seguro por Stripe en pestaña nueva, no guardamos tu tarjeta. <a href="/terms-of-service">Ver términos</a>.</p>
       </div>
@@ -140,16 +101,7 @@ const apoyosFaltan = Math.max(1, Math.ceil(faltan / TICKET));
 
 <style>
   .donar-marco{background:var(--superficie);border:1px solid var(--borde);border-radius:var(--radio);padding:24px;display:grid;gap:16px}
-  .barra-wrap{margin:4px 0 0}
-  .barra{background:#0e130e;border:1px solid var(--borde-claro);border-radius:20px;height:16px;overflow:hidden}
-  .relleno{height:100%;background:var(--verde);border-radius:20px;transition:width 300ms ease-out}
-  .barra-estado{margin:8px 0 0;font-size:15px;color:var(--texto-suave)}
   .transparencia{margin:0;font-size:15px;color:var(--texto);max-width:72ch}
-  .fila-donadores{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-  .fila-donadores li{display:flex;gap:6px;align-items:center;background:#0e130e;border:1px solid var(--borde-claro);border-radius:20px;padding:4px 10px 4px 4px}
-  .fila-donadores img{width:32px;height:32px;border-radius:8px;flex:none;image-rendering:pixelated;background:#141b14}
-  .donador-monto{font-size:13px;color:var(--verde-suave);font-weight:700}
-  .visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
   .confianza{margin:0;font-size:15px;color:var(--texto-suave)}
   .donar-acciones{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0 0}
   .donar-acciones .btn{flex:1 1 220px}

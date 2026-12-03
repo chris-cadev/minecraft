@@ -1,0 +1,12 @@
+/* Barra de cooperacha: la pintan el shell SSR y la isla Preact hidratada.
+   Una sola copia, sin scope (los nombres ya son específicos). */
+.barra-wrap{margin:4px 0 0}
+.barra{background:#0e130e;border:1px solid var(--borde-claro);border-radius:20px;height:16px;overflow:hidden}
+.relleno{height:100%;background:var(--verde);border-radius:20px;transition:width 300ms ease-out}
+.relleno-fantasma{width:38%;opacity:.45;animation:donar-pulso 1.6s ease-in-out infinite}
+@keyframes donar-pulso{0%,100%{opacity:.65}50%{opacity:.25}}
+.barra-estado{margin:8px 0 0;font-size:15px;color:var(--texto-suave)}
+.fila-donadores{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.fila-donadores li{display:flex;gap:6px;align-items:center;background:#0e130e;border:1px solid var(--borde-claro);border-radius:20px;padding:4px 10px 4px 4px}
+.fila-donadores img{width:32px;height:32px;border-radius:8px;flex:none;image-rendering:pixelated;background:#141b14}
+.donador-monto{font-size:13px;color:var(--verde-suave);font-weight:700}

@@ -101,7 +101,7 @@ const tituloServidores =
   titulo ??
   (grupos.length === 0
     ? 'Aún no hay mundos visibles'
-    : `Tenemos ${grupos.length} ${grupos.length === 1 ? 'mundo' : 'mundos'} entre amigos`);
+    : `Tenemos ${grupos.length} ${grupos.length === 1 ? 'mundo privado' : 'mundos privados'}`);
 ---
 <section class="seccion" id="servidores" aria-labelledby="titulo-servidores">
   <div class="contenedor">
@@ -122,10 +122,18 @@ const tituloServidores =
             <Trafico grupo={g.id} variante="grafica" />
             <ul class="filas-server">
               {g.entradas.map((e) => {
+                // Cero-DB: `live` ya no se resuelve en el SSR (la isla lo
+                // hidrata). Sin dato, shell neutral: jamás un "Sin respuesta"
+                // prematuro y jamás un 0 por falta de medición.
+                const enLinea = e.live != null && e.live.online;
+                const conConteo =
+                  e.live != null && typeof e.live.players === 'number' && typeof e.live.max === 'number';
                 const textoEstado =
-                  e.live && e.live.online
-                    ? `En línea${e.live.players !== undefined && e.live.max !== undefined ? ` · ${e.live.players}/${e.live.max}` : ''}`
-                    : 'Sin respuesta · pregunta en Discord';
+                  e.live == null
+                    ? 'Cargando estado del mundo…'
+                    : enLinea
+                      ? `En línea${conConteo ? ` · ${e.live.players}/${e.live.max}` : ''}`
+                      : 'Sin respuesta · pregunta en Discord';
                 return (
                   <li class="fila-server">
                     <span class="etiqueta">{e.edition}</span>
@@ -135,7 +143,7 @@ const tituloServidores =
                         <span
                           class="punto-viva"
                           data-badge={e.unidad}
-                          data-viva={e.live && e.live.online ? 'si' : 'no'}
+                          data-viva={e.live == null ? 'cargando' : enLinea ? 'si' : 'no'}
                           title={textoEstado}
                         >
                           <span class="sr-only">{textoEstado}</span>
@@ -209,12 +217,8 @@ const tituloServidores =
   </div>
 </section>
 
+<!-- Solo copiar: el refresco de presencia lo hace la isla (client:visible). -->
 <script>
-  // El chip "En línea" se refresca solo mientras la página está abierta
-  // (mismo bucle que el widget de tráfico: uno por página).
-  import { asegurarRefresco } from '../lib/presencia-client.ts';
-  asegurarRefresco(document);
-
   // Botones copiar (mejora progresiva: sin JS la dirección se selecciona a mano).
   // Solo icono: el feedback es el glifo + un anuncio accesible, sin tocar el
   // layout de la fila (reescribir textContent borraría los SVG).
@@ -274,6 +278,8 @@ const tituloServidores =
   .punto-viva{width:10px;height:10px;border-radius:50%;flex:none;background:var(--texto-tenue)}
   .punto-viva[data-viva="si"]{background:var(--verde)}
   .punto-viva[data-viva="no"]{background:var(--ambar)}
+  .punto-viva[data-viva="cargando"]{background:var(--texto-tenue);animation:trafico-pulso 1.6s ease-in-out infinite}
+  @keyframes trafico-pulso{0%,100%{opacity:1}50%{opacity:.35}}
   .direccion-chip{
     font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
     font-size:14px;color:#fff;user-select:all;min-width:0;overflow-wrap:anywhere;

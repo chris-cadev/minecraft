@@ -12,26 +12,19 @@ import WhitelistForm from '../components/WhitelistForm.astro';
 import Donar from '../components/Donar.astro';
 import Footer from '../components/Footer.astro';
 import { loadServidores } from '../lib/servidores';
-import { aplicarMuestras } from '../lib/presencia';
 import { loadCanal } from '../lib/stream';
-import { loadDonaciones, resumenMesDonaciones } from '../lib/donaciones';
+import { loadDonaciones } from '../lib/donaciones';
 import { SERVERS_JSON, TWITCH_CHANNEL, STRIPE_DONATE_URL, DONACIONES_META, DONACIONES_MES } from 'astro:env/server';
 
 // Donación vía Stripe Payment Link. Sin URL válida → sin sección, página 200.
-// La barra lee SQLite por request (igual que la whitelist): solo paid+visible.
+// Cero-DB: la barra la hidrata la isla (client:idle); el SSR solo decide si
+// la sección existe a partir del env.
 const donar = loadDonaciones({ url: STRIPE_DONATE_URL, meta: DONACIONES_META, mes: DONACIONES_MES });
-const barra = resumenMesDonaciones(donar.mes, donar.meta);
-const donadoresBarra = barra.donadores.map((d) => ({
-  nick: d.nick,
-  monto: d.monto_visible ? d.monto_pagado : null,
-  mensaje: d.mensaje,
-  fecha: (d.paid_at ?? d.created_at).slice(0, 10),
-}));
 
 // Servidores desde env por request (tarea 2.3). Sin SERVERS_JSON → estado vacío.
-// El badge sale de la última muestra del sondeo: abrir la página no espera al ping.
+// Cero-DB: el badge y la curva los hidrata la isla en el navegador; el SSR
+// solo agrupa por backend con datos estáticos del env.
 const servidores = loadServidores(SERVERS_JSON);
-aplicarMuestras(servidores);
 // Canal de Twitch por request. Vacío → sin sección de directo (empty state).
 const canal = loadCanal(TWITCH_CHANNEL);
 
@@ -60,8 +53,8 @@ const wlValores = {
 const hayErrorWl = Object.keys(wlErrores).length > 0;
 ---
 <Base
-  title="Entra a Otro Server de Minecraft · Guía para amigos"
-  description="Guía para amigos de Otro Server de Minecraft: cómo entrar paso a paso a los mundos con whitelist."
+  title="Entra a Otro Server de Minecraft · Guía paso a paso"
+  description="Guía en español de Otro Server de Minecraft: cómo entrar paso a paso a los mundos con whitelist."
 >
   <a class="saltar" href="#contenido">Saltar al contenido</a>
   <Header />
@@ -69,7 +62,7 @@ const hayErrorWl = Object.keys(wlErrores).length > 0;
     <Hero donarVisible={donar.visible} />
     {canal && <Directo canal={canal} />}
     <ServerGrid servidores={servidores} />
-    {donar.visible && <Donar meta={donar.meta} mes={donar.mes} recaudado={barra.recaudado} donadores={donadoresBarra} />}
+    {donar.visible && <Donar meta={donar.meta} mes={donar.mes} />}
     <Discord />
     <Tutorial />
     <PluginsTeaser />

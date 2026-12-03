@@ -1,5 +1,6 @@
 import { defineConfig, envField } from 'astro/config';
 import node from '@astrojs/node';
+import preact from '@astrojs/preact';
 import dotenv from 'dotenv';
 
 // .env solo para desarrollo local (dev/build). En producción (labserv001)
@@ -132,6 +133,7 @@ export default defineConfig({
       entrypoint: 'astro/assets/services/noop',
     },
   },
+  integrations: [preact()],
   adapter: node({
     mode: 'standalone',
   }),
