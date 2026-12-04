@@ -1,0 +1,35 @@
+# AGENTS.md — channel/ (YouTube "Otro Server de Minecraft")
+
+Kit operativo del canal. Tono: español, Tijuana casual (igual que la web).
+
+## Mapa
+
+- `README.md` — orden de uso para humanos (alta → identidad → copy → videos).
+- `brand/` — identidad lista para subir + fuentes regenerables:
+  - `brand/profile/profile-800.png` (+ `README.md`) — foto de perfil 800×800.
+  - `brand/banner/banner-2560x1440.png` (+ `README.md`, `preview-tv/desktop/mobile.jpg`) — banner, zona segura 1235×338 centrada.
+  - `brand/thumbnails/thumb-<recopilacion|gameplay|tutorial>-1280x720.png` (+ `README.md`, `ejemplo-recopilacion.png`) — plantillas; logo solo como watermark pequeño (128px, 40%) abajo-derecha.
+  - `brand/elementos/` — piezas sueltas para editores: logo original + escalado, `colores.txt`, `fuentes.md`.
+  - `brand/generate.py` — **fuente de verdad**: regenera profile, banner, previews y thumbnails. Uso: `python3 channel/brand/generate.py` (requiere Pillow; fuentes NotoSans-Bold del sistema, en web Silkscreen/Inter).
+- `copy/` — textos listos para pegar en YouTube Studio:
+  - `channel-info.md` (nombre, handle propuesto + 2 alternos), `about-es.md` (≤1000 caracteres), `links.md` (web confirmada `https://mc.chrislabs.net`; Discord/Twitch desde env vars de producción, nunca inventar), `keywords.txt`, `upload-defaults.md`.
+- `checklists/` — `alta-canal.md` (crear → verificar teléfono → identidad → About/links → video privado de prueba), `naming.md` (patrón `YYYY-MM-DD_serie_titulo`, series `recopilacion|gameplay|tutorial`).
+- `videos` — **symlink** a `/mnt/Persist/0_Projects/3_iTube/otro-server/` (`raw/`, `projects/`, `exports/` + README). Acceso rápido al video sin ocupar el disco del repo.
+
+## Reglas
+
+- Solo video va al disco externo (`videos/`). Todo lo demás vive aquí y se commitea.
+- Presupuestos: banner ≤6MB, thumbnails <2MB c/u, `channel/brand/` total ≤15MB.
+- YouTube: fotos 800×800, banner 2560×1440, thumbnails 1280×720. Títulos 2–4 palabras.
+- Fuente visual base: `www/public/logo.png` (bloque hierba pixel-art 64×58) + paleta de la web (`#0e130e`, `#121713`, `#1d2a18`, verde `#9fd08a`).
+- Si cambias medidas/colores/layout, edita `brand/generate.py`, re-ejecuta, revisa visualmente y actualiza el `README.md` de la carpeta tocada.
+
+## Comandos
+
+```bash
+readlink channel/videos && ls channel/videos/   # disco montado y accesible
+python3 channel/brand/generate.py                # regenerar brand
+file channel/brand/profile/profile-800.png channel/brand/banner/banner-2560x1440.png channel/brand/thumbnails/thumb-*.png
+du -sh channel/brand/                            # debe ser ≤15MB
+git status --porcelain                           # nunca debe listar video
+```

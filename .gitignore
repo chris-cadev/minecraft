@@ -13,3 +13,9 @@ www/dist/
 www/.astro/
 # Cloudflare tunnel credentials (host-only, never commit nor bake)
 www/.cloudflare/
+# YouTube channel — videos live on external disk, symlink target never committed
+channel/videos/
+channel/**/*.mp4
+channel/**/*.mov
+channel/**/*.braw
+channel/**/*.mts
