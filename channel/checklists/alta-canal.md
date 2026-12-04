@@ -15,6 +15,6 @@ Hacer en orden. Lo que es en Google/YouTube lo hace un humano con su cuenta.
 
 ## Resultado
 
-- URL del canal: _(llenar al crear)_
-- Handle final: _(llenar al crear)_
-- Fecha de alta: _(llenar)_
+- URL del canal: https://www.youtube.com/@OtroServerMC
+- Handle final: @OtroServerMC
+- Fecha de alta: 2026-12-04

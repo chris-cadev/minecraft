@@ -2,7 +2,7 @@
 
 - **Nombre:** Otro Server de Minecraft
 - **Handle propuesto:** `@OtroServerMinecraft`
-  - Alterno 1: `@OtroServerMC`
+  - Alterno 1: `@OtroServerMC` ← **elegido (canal creado 2026-12-04: https://www.youtube.com/@OtroServerMC)**
   - Alterno 2: `@OtroServerDeMinecraft`
   - Verificar disponibilidad al crear; si el propuesto está ocupado, probar alternos en orden.
 - **Idioma:** Español (México)
