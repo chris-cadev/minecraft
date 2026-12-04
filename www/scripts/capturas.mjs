@@ -19,17 +19,22 @@
  *   - Foto 3A · Menú      → public/capturas/paso3-menu-multijugador.png
  *   - Foto 3B · Añadir     → public/capturas/paso3-anadir-servidor.png
  *   - Foto 3C · Dirección  → public/capturas/paso3-pegar-direccion.png
+ *   - Foto 3D · Entrar     → public/capturas/paso3-error-whitelist.png
+ *     (pantalla “No estás en la whitelist de este servidor”; sin IP visible)
  *
- * Huecos que SE MANTIENEN como caja de placeholder (aún sin foto real) —
- * no fabricar nada:
- *   - Foto 1B · Versión, Foto 1C · Launcher, Foto 1D · Nick, Foto 3D · Entrar
+ * Aporte manual publicado (Paso 1, foto de la banda en
+ * `public/capturas/paso1-version-marcada.png`):
+ *   - Foto 1B · Versión   → public/capturas/paso1-version-marcada.png
+ *     (launcher oficial con Latest release 1.21.9 marcada; la leyenda
+ *     remite a Discord para la estable vigente)
+ *
  *
  * Después de regenerar o reemplazar cualquier PNG de esta carpeta, ejecutar
  * `npm run capturas:webp` (scripts/comprime-capturas.mjs): el sitio sirve los
  * .webp comprimidos y los .png quedan como fuente versionada.
  *
- * El launcher/in-game necesita una captura real de quien tenga el juego;
- * hasta entonces Tutorial.astro conserva el `.captura-marco` con su leyenda.
+ * Foto 3D · Entrar ya publicada en ayuda.astro (`paso3-error-whitelist.png`):
+ * no fabricar nada más; futuras fotos de la banda van como PNG + webp.
  *
  * Salida: viewport 1920×1080, deviceScaleFactor 1, locale es-ES (igual que
  * las capturas del Paso 4). Código de salida ≠ 0 si alguna captura falla.

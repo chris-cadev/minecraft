@@ -15,7 +15,7 @@
  *
  * Puertas duras (fallan con código ≠ 0):
  *   - cada .webp <= 500 KB
- *   - total de los 7 .webp <= 2 MB
+ *   - total de los .webp <= 2 MB
  * Tras regenerar un PNG, volver a correr este script y revisar en el navegador
  * que las flechas rojas de anotación siguen siendo legibles (subir -quality
  * por archivo si hace falta, sin pasar de las puertas).
