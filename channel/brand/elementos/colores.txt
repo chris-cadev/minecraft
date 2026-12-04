@@ -1,0 +1,11 @@
+# Paleta — Otro Server de Minecraft (misma que la web)
+
+- `#0e130e` — fondo base (banner, thumbnails)
+- `#121713` — fondo panel / profile
+- `#141b14` — retícula sutil / texto suave bg
+- `#1d2a18` — panel, marcos (verde profundo)
+- `#9fd08a` — verde suave (serie recopilación, subtítulos banner)
+- `#ffc460` — cálido (serie gameplay)
+- `#8cc8ff` — azul (serie tutorial)
+- `#ffffff` — títulos
+- `#b7c4b7` — texto muteado (subtítulos, descripciones)
