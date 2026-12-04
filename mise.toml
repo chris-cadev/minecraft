@@ -208,3 +208,16 @@ run = "bash www/scripts/bonito-release.sh"
 [tasks."www:admin-tunnel-stop"]
 description = "Close the background SSH tunnel to the admin panel"
 run = "bash www/scripts/www-admin.sh tunnel-stop"
+
+# YouTube channel ops (Ink TUI + python Data API v3, secrets host-only)
+[tasks."channel:auth"]
+description = "Login OAuth de YouTube una vez (scope youtube, token en channel/.secrets/)"
+run = "python3 channel/scripts/auth.py"
+
+[tasks."channel:pick"]
+description = "TUI del canal: elegir de exports/ para subir, o gestionar lo publicado"
+run = "bash channel/scripts/pick.sh"
+
+[tasks."channel:upload"]
+description = "Alias de channel:pick (flujo de subida)"
+run = "bash channel/scripts/pick.sh upload"

@@ -15,6 +15,10 @@ Kit operativo del canal. Tono: español, Tijuana casual (igual que la web).
   - `channel-info.md` (nombre, handle propuesto + 2 alternos), `about-es.md` (≤1000 caracteres), `links.md` (web confirmada `https://mc.chrislabs.net`; Discord/Twitch desde env vars de producción, nunca inventar), `keywords.txt`, `upload-defaults.md`.
 - `checklists/` — `alta-canal.md` (crear → verificar teléfono → identidad → About/links → video privado de prueba), `naming.md` (patrón `YYYY-MM-DD_serie_titulo`, series `recopilacion|gameplay|tutorial`).
 - `videos` — **symlink** a `/mnt/Persist/0_Projects/3_iTube/otro-server/` (`raw/`, `projects/`, `exports/` + README). Acceso rápido al video sin ocupar el disco del repo.
+- `scripts/` — backend python de YouTube Data API v3 (scope `youtube`): `auth.py` (login una vez), `upload.py` (resumable + URL final), `manage.py` (`list/get/privacy/metadata/thumbnail/delete`), `local_list.py` (metadata ffprobe en JSON), `prefill.py` (título/descripción/tags desde `naming.md` + `copy/`, sin hardcode), `pick.sh` (lanza la TUI).
+- `tui/` — TUI Ink + bun (`src/index.tsx`, `src/components.tsx`; `node_modules/` gitignored): vista local (lista `exports/` + formulario + confirmación + progreso) y vista remota (lista del canal + privacidad/metadata/thumbnail/borrar con doble confirmación). Corre con `bun run src/index.tsx` o `mise run channel:pick`.
+- `checklists/api-setup.md` — guía Google Cloud (proyecto → habilitar API → consentimiento → client Desktop → login). Sin esto nada de subida/gestión funciona.
+- `.secrets/` — `client_secrets.json` + `token.json`. Host-only, gitignored, nunca se commitea ni se imprime.
 
 ## Reglas
 
@@ -31,5 +35,7 @@ readlink channel/videos && ls channel/videos/   # disco montado y accesible
 python3 channel/brand/generate.py                # regenerar brand
 file channel/brand/profile/profile-800.png channel/brand/banner/banner-2560x1440.png channel/brand/thumbnails/thumb-*.png
 du -sh channel/brand/                            # debe ser ≤15MB
-git status --porcelain                           # nunca debe listar video
+git status --porcelain                           # nunca debe listar video ni .secrets/
+mise run channel:auth                            # login OAuth (una vez, abre browser)
+mise run channel:pick                            # TUI: subir de exports/ o gestionar canal
 ```

@@ -19,3 +19,9 @@ channel/**/*.mp4
 channel/**/*.mov
 channel/**/*.braw
 channel/**/*.mts
+# YouTube API secrets (host-only, OAuth client + token, never commit)
+channel/.secrets/
+*.token.json
+# bun/Node del TUI (deps reproducibles vía bun install)
+channel/tui/node_modules/
+channel/tui/dist/
