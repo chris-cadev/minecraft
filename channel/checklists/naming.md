@@ -7,6 +7,9 @@
 - Fecha = día de grabación, no de subida.
 - Serie una de: `recopilacion`, `gameplay`, `tutorial`.
 - Título corto, sin espacios (guiones), sin caracteres raros.
+- El pipeline (`mise run channel:process -- RAW --serie S --titulo T`)
+  genera este nombre solo desde `--fecha` (default: mtime del raw),
+  `--serie` y `--titulo`; el nombre del raw no importa.
 
 ## Ejemplos
 
