@@ -111,7 +111,7 @@ function UploadForm({file, go}: {file: LocalItem; go: (s: string) => void}) {
 
   if (step === 'load') return <Text>Generando prefill desde naming.md + copy/…</Text>;
   if (step === 'title') return (<Box flexDirection="column"><Text bold>Título</Text><TextInput initial={form.title} onSubmit={v => { setForm(f => ({...f, title: v})); setStep('desc'); }} onBack={() => go('local')} /></Box>);
-  if (step === 'desc') return (<Box flexDirection="column"><Text bold>Descripción (una línea; Enter para seguir)</Text><TextInput initial={form.description.slice(0, 200)} onSubmit={v => { setForm(f => ({...f, description: v || f.description})); setStep('tags'); }} onBack={() => setStep('title')} /></Box>);
+  if (step === 'desc') return (<Box flexDirection="column"><Text bold>Descripción (Enter = salto de línea; Alt+Enter para seguir)</Text><TextInput multiline initial={form.description} onSubmit={v => { setForm(f => ({...f, description: v || f.description})); setStep('tags'); }} onBack={() => setStep('title')} /></Box>);
   if (step === 'tags') return (<Box flexDirection="column"><Text bold>Tags (separados por coma)</Text><TextInput initial={form.tags} onSubmit={v => { setForm(f => ({...f, tags: v})); setStep('privacy'); }} onBack={() => setStep('desc')} /></Box>);
   if (step === 'privacy') return (<Box flexDirection="column"><Text bold>Privacidad</Text><Select items={['private', 'unlisted', 'public'].map(p => ({label: p, value: p}))} onSelect={v => { setForm(f => ({...f, privacy: v})); setStep('confirm'); }} onBack={() => setStep('tags')} /></Box>);
   if (step === 'confirm')
@@ -119,6 +119,8 @@ function UploadForm({file, go}: {file: LocalItem; go: (s: string) => void}) {
       <Box flexDirection="column">
         <Text>Archivo: {file.name} ({file.size_mb}MB)</Text>
         <Text>Título: {form.title}</Text>
+        <Text>Descripción:</Text>
+        <Text>{form.description || '(vacía)'}</Text>
         <Text>Privacidad: {form.privacy}</Text>
         <Select
           items={[{label: `Subir a YouTube como ${form.privacy}`, value: 'go'}, {label: 'Volver', value: 'back'}]}
@@ -300,11 +302,14 @@ function MetaAction({video, done, back}: {video: RemoteItem; done: (m: {text: st
     done({text: r.code === 0 ? r.out : (r.err || r.out), ok: r.code === 0});
   };
   if (step === 1) return (<Box flexDirection="column"><Text bold>Título</Text><TextInput initial={f.title} onSubmit={v => { setF(s => ({...s, title: v})); setStep(2); }} onBack={back} /></Box>);
-  if (step === 2) return (<Box flexDirection="column"><Text bold>Descripción</Text><TextInput initial={f.description.slice(0, 200)} onSubmit={v => { setF(s => ({...s, description: v})); setStep(3); }} onBack={() => setStep(1)} /></Box>);
+  if (step === 2) return (<Box flexDirection="column"><Text bold>Descripción (Enter = salto de línea; Alt+Enter para seguir)</Text><TextInput multiline initial={f.description} onSubmit={v => { setF(s => ({...s, description: v})); setStep(3); }} onBack={() => setStep(1)} /></Box>);
   if (step === 3) return (<Box flexDirection="column"><Text bold>Tags</Text><TextInput initial={f.tags} onSubmit={v => { setF(s => ({...s, tags: v})); setStep(4); }} onBack={() => setStep(2)} /></Box>);
   return (
     <Box flexDirection="column">
       <Text>Se re-envía el snippet COMPLETO (la API no acepta parcial).</Text>
+      <Text>Título: {f.title}</Text>
+      <Text>Descripción:</Text>
+      <Text>{f.description || '(vacía)'}</Text>
       <Select items={[{label: 'Guardar cambios', value: 'go'}, {label: 'Cancelar', value: 'no'}]} onSelect={v => (v === 'go' ? run() : back())} />
     </Box>
   );
