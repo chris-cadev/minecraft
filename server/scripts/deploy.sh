@@ -105,7 +105,7 @@ fetch_skinsrestorer "$SKINSRESTORER_VERSION" "$REPO_ROOT/server/plugins/skinsres
 # excludes the jars from the sync (spec: plugin-curation / Survival-only
 # delivery). slug:ENV_VAR pairs — the env var pins the Modrinth version.
 GAMEPLAY_PLUGINS="${GAMEPLAY_PLUGINS:-true}"
-GAMEPLAY_PLUGIN_PAIRS="luckperms:LUCKPERMS_VERSION simpletp:SIMPLETP_VERSION blockprot-reloaded:BLOCKPROT_VERSION simpletrading:SIMPLETRADING_VERSION server_waypoint:WAYPOINTS_VERSION all-in-one-veinminer:VEINMINER_VERSION timberella:TIMBERELLA_VERSION custom-join-messages:CUSTOMJOINMESSAGES_VERSION gravesx:GRAVESX_VERSION bettersort:BETTERSORT_VERSION"
+GAMEPLAY_PLUGIN_PAIRS="luckperms:LUCKPERMS_VERSION simpletp:SIMPLETP_VERSION blockprot-reloaded:BLOCKPROT_VERSION simpletrading:SIMPLETRADING_VERSION server_waypoint:WAYPOINTS_VERSION all-in-one-veinminer:VEINMINER_VERSION timberella:TIMBERELLA_VERSION custom-join-messages:CUSTOMJOINMESSAGES_VERSION gravesx:GRAVESX_VERSION bettersort:BETTERSORT_VERSION worldedit:WORLDEDIT_VERSION worldguard:WORLDGUARD_VERSION"
 
 fetch_modrinth_plugin() { # <slug> <pin> <dest-jar>
   local slug="$1" want="$2" dest="$3" resolved version url marker
