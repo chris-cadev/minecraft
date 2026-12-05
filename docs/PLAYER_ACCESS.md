@@ -100,6 +100,34 @@ Nuevos en `add-gameplay-plugins`. Igual para Java y Bedrock, sin mods.
 - Todos (incluido Bedrock móvil/consola): `/sort` ordena **tu inventario**; los cofres se ordenan solos al abrirlos.
 - Los cofres con candado (BlockProt) no se ordenan si no eres amigo: un extraño recibe rechazo y el contenido queda intacto.
 
+## Eventos mexicanos (calendario)
+
+Nuevos en `add-mx-events-spawn-loot`. Solo survival, Java y Bedrock igual.
+
+**La plaza y cómo llegar**
+
+- La plaza del evento está en el **spawn del survival** (construcción ~7x7 con el cofre del evento en **3, 47, 0**).
+- `/spawn` — te lleva a la plaza desde donde estés (también en Bedrock). Hay un punto público `Spawn` en el mapa con las mismas coordenadas.
+
+**Reclamar tu lote (1x por jugador y evento)**
+
+- En la plaza: abre el cofre del evento en **3, 47, 0** y toma tu copia (lote base + pilón presencial). La primera persona **no lo vacía**: cada quien ve su propio lote completo.
+- Desde donde estés: `/reclamo` — te da el mismo lote base, sin viajar.
+- ¿Cuándo es lo próximo? `/proxevento` — te dice el siguiente evento, la fecha y cuánto falta; `/proxevento lista` muestra los que vienen.
+- Si llegaste tarde: el **último día de la ventana es repesca** — aún alcanzas tu 1x.
+- Segunda reclamada en la misma ventana: se rechaza y te dice que ya lo tienes.
+
+**Avisos**
+
+- Al entrar durante una ventana verás un mensaje privado con qué reclamar y cómo.
+- Hay recordatorios periódicos solo mientras la ventana está abierta. Fuera de ventanas, silencio.
+
+**Calendario (America/Tijuana)**
+
+- Grandes (lote completo 1x + placa coleccionable del año): Reyes 5–7 ene, Amor 13–15 feb, Niño 29 abr–1 may, Madres 9–11 may, Grito 14–17 sep, Muertos 31 oct–3 nov, Posadas 16–26 dic, Año Nuevo 30 dic–2 ene.
+- Chicas (aviso + mini-detalle temático): Guadalupe 12 dic, Constitución 2–5 feb, Bandera 24 feb, Petrolera 18 mar, Juárez 21 mar, Semana Santa (movible), Trabajo 1 may, Puebla 5 may, Maestro 15 may, Padre/Corpus jun, Raza 12 oct, Revolución 20 nov.
+- El loot es de hierro para abajo (nada de diamante/netherita/elytra/tótem): útil en survival, temático de la fecha y con el año en nombre y lore.
+
 Notes:
 
 - The server's Bedrock listener is the playit **NetherNet** tunnel type with

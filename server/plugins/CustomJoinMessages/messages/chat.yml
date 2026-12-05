@@ -1,0 +1,164 @@
+# CustomJoinMessages chat.yml — add-mx-events-spawn-loot.
+# Fuente de verdad en repo: editar aquí + redeploy + `cjm reload` en consola.
+# Private/Join 2..21 = recordatorios de evento con permiso mxevent.<kit>;
+# el cron otorga/revoca ese permiso al abrir/cerrar cada ventana, así fuera
+# de ventana no sale ningún mensaje de evento. El 1 (cjm.default) queda neutro.
+Enabled: true
+
+Public:
+  # Whether public chat messages should be sent to the server's console.
+  Send-To-Console: true
+  First-Join:
+    1:
+      Permission: cjm.default
+      Radius: -1
+      Max-Players: -1
+      Messages:
+        1:
+          - "&a%name% &7has joined the server for the first time! &8(&a#%uniquejoins%&8)"
+  Join:
+    1:
+      Permission: cjm.default
+      Messages:
+        1:
+          - "&a%name% &7has joined!"
+  Quit:
+    1:
+      Permission: cjm.default
+      Messages:
+        1:
+          - "&a%name% &7has left!"
+
+Private:
+  First-Join:
+    1:
+      Permission: cjm.default
+      Messages:
+        1:
+          - "&7Welcome to our server!"
+  Join:
+    1:
+      Permission: cjm.default
+      Messages:
+        1:
+          - "&7Welcome back!"
+    2:
+      Permission: mxevent.guadalupe-2026
+      Messages:
+        1:
+          - "&6¡Guadalupe! &fReclama tu detalle 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
+          - "&71x por jugador."
+    3:
+      Permission: mxevent.posada-2026
+      Messages:
+        1:
+          - "&6¡Posada! &fReclama tu lote 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
+          - "&71x por jugador. En la plaza hay pilón."
+    4:
+      Permission: mxevent.anonuevo-2027
+      Messages:
+        1:
+          - "&6¡Año Nuevo! &fReclama tu lote 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
+          - "&71x por jugador. En la plaza hay pilón."
+    5:
+      Permission: mxevent.reyes-2027
+      Messages:
+        1:
+          - "&6¡Reyes! &fReclama tu lote 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
+          - "&71x por jugador. En la plaza hay pilón."
+    6:
+      Permission: mxevent.constitucion-2027
+      Messages:
+        1:
+          - "&6¡Constitución! &fReclama tu detalle 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
+          - "&71x por jugador."
+    7:
+      Permission: mxevent.bandera-2027
+      Messages:
+        1:
+          - "&6¡Día de la Bandera! &fReclama tu detalle 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
+          - "&71x por jugador."
+    8:
+      Permission: mxevent.amor-2027
+      Messages:
+        1:
+          - "&6¡Día del Amor! &fReclama tu lote 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
+          - "&71x por jugador. En la plaza hay pilón."
+    9:
+      Permission: mxevent.petrolera-2027
+      Messages:
+        1:
+          - "&6¡Expropiación Petrolera! &fReclama tu detalle 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
+          - "&71x por jugador."
+    10:
+      Permission: mxevent.juarez-2027
+      Messages:
+        1:
+          - "&6¡Natalicio de Juárez! &fReclama tu detalle 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
+          - "&71x por jugador."
+    11:
+      Permission: mxevent.semanasanta-2027
+      Messages:
+        1:
+          - "&6¡Semana Santa! &fReclama tu detalle 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
+          - "&71x por jugador."
+    12:
+      Permission: mxevent.nino-2027
+      Messages:
+        1:
+          - "&6¡Día del Niño! &fReclama tu lote 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
+          - "&71x por jugador. En la plaza hay pilón."
+    13:
+      Permission: mxevent.trabajo-2027
+      Messages:
+        1:
+          - "&6¡Día del Trabajo! &fReclama tu detalle 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
+          - "&71x por jugador."
+    14:
+      Permission: mxevent.puebla-2027
+      Messages:
+        1:
+          - "&6¡5 de Mayo! &fReclama tu detalle 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
+          - "&71x por jugador."
+    15:
+      Permission: mxevent.madres-2027
+      Messages:
+        1:
+          - "&6¡Día de las Madres! &fReclama tu lote 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
+          - "&71x por jugador. En la plaza hay pilón."
+    16:
+      Permission: mxevent.maestro-2027
+      Messages:
+        1:
+          - "&6¡Día del Maestro! &fReclama tu detalle 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
+          - "&71x por jugador."
+    17:
+      Permission: mxevent.padrecorpus-2027
+      Messages:
+        1:
+          - "&6¡Padre y Corpus! &fReclama tu detalle 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
+          - "&71x por jugador."
+    18:
+      Permission: mxevent.grito-2027
+      Messages:
+        1:
+          - "&6¡Grito de Independencia! &fReclama tu lote 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
+          - "&71x por jugador. En la plaza hay pilón."
+    19:
+      Permission: mxevent.raza-2027
+      Messages:
+        1:
+          - "&6¡Día de la Raza! &fReclama tu detalle 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
+          - "&71x por jugador."
+    20:
+      Permission: mxevent.muertos-2027
+      Messages:
+        1:
+          - "&6¡Día de Muertos! &fReclama tu lote 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
+          - "&71x por jugador. En la plaza hay pilón."
+    21:
+      Permission: mxevent.revolucion-2027
+      Messages:
+        1:
+          - "&6¡Revolución! &fReclama tu detalle 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
+          - "&71x por jugador."

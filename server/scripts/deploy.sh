@@ -105,7 +105,7 @@ fetch_skinsrestorer "$SKINSRESTORER_VERSION" "$REPO_ROOT/server/plugins/skinsres
 # excludes the jars from the sync (spec: plugin-curation / Survival-only
 # delivery). slug:ENV_VAR pairs — the env var pins the Modrinth version.
 GAMEPLAY_PLUGINS="${GAMEPLAY_PLUGINS:-true}"
-GAMEPLAY_PLUGIN_PAIRS="luckperms:LUCKPERMS_VERSION simpletp:SIMPLETP_VERSION blockprot-reloaded:BLOCKPROT_VERSION simpletrading:SIMPLETRADING_VERSION server_waypoint:WAYPOINTS_VERSION all-in-one-veinminer:VEINMINER_VERSION timberella:TIMBERELLA_VERSION gravesx:GRAVESX_VERSION bettersort:BETTERSORT_VERSION"
+GAMEPLAY_PLUGIN_PAIRS="luckperms:LUCKPERMS_VERSION simpletp:SIMPLETP_VERSION blockprot-reloaded:BLOCKPROT_VERSION simpletrading:SIMPLETRADING_VERSION server_waypoint:WAYPOINTS_VERSION all-in-one-veinminer:VEINMINER_VERSION timberella:TIMBERELLA_VERSION custom-join-messages:CUSTOMJOINMESSAGES_VERSION gravesx:GRAVESX_VERSION bettersort:BETTERSORT_VERSION"
 
 fetch_modrinth_plugin() { # <slug> <pin> <dest-jar>
   local slug="$1" want="$2" dest="$3" resolved version url marker
@@ -158,8 +158,15 @@ if [ "$GAMEPLAY_PLUGINS" = "false" ]; then
     GAMEPLAY_RSYNC_EXCLUDES+=(--exclude "$_slug.jar" --exclude "$_slug.jar.version")
   done
   unset _pair _slug
+  # Event-stack data is survival-only too (no jars read it on creative):
+  # keep creative pristine. Retired PlayerKits2 entries stay excluded so the
+  # orphaned remote files are never re-synced (rsync never deletes).
+  GAMEPLAY_RSYNC_EXCLUDES+=(--exclude 'MxEventChest/' --exclude 'mx-event-chest.jar' --exclude 'mx-event-chest.jar.version' --exclude 'CustomJoinMessages/' --exclude 'mx-events/' --exclude '/commands.yml' --exclude 'playerkits-2.jar' --exclude 'playerkits-2.jar.version' --exclude 'PlayerKits2/')
 fi
-rsync -avz --exclude 'world*' --exclude 'logs/' --exclude '.tunnel/' --exclude 'work/' --exclude 'templates/' --exclude 'whitelist*.json' --exclude 'plugins/AuthMe/*.db*' --exclude 'plugins/AuthMe/*.sqlite*' "${GAMEPLAY_RSYNC_EXCLUDES[@]}" \
+# NOTE: `world*` is anchored (`/world*`) so it only matches the top-level
+# world data dirs — an unanchored pattern would also exclude any plugin jar
+# starting with "world" (e.g. worldedit.jar, worldguard.jar).
+rsync -avz --exclude '/world*' --exclude 'logs/' --exclude '.tunnel/' --exclude 'work/' --exclude 'templates/' --exclude 'whitelist*.json' --exclude 'plugins/AuthMe/*.db*' --exclude 'plugins/AuthMe/*.sqlite*' --exclude 'plugins-src/*/build/' --exclude 'plugins-src/*/libs/' --exclude 'plugins-src/*/*.jar' "${GAMEPLAY_RSYNC_EXCLUDES[@]}" \
   -e "ssh -p $LABSERV_PORT -i $RSYNC_KEY -o BatchMode=yes" \
   "$REPO_ROOT/server/" "$LABSERV_USER@$LABSERV_HOST:$REMOTE_DIR/"
 ssh_remote "chmod +x '$REMOTE_DIR/scripts/'*.sh"

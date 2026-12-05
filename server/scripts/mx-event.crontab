@@ -1,0 +1,90 @@
+# Crontab de eventos mexicanos — add-mx-events-spawn-loot.
+# Fuente de verdad en repo: editar aquí y reinstalar en labserv001 con:
+#   ssh ... "cat > /tmp/mx-event.crontab" < server/scripts/mx-event.crontab
+#   ssh ... "(crontab -l 2>/dev/null | grep -v mx-event.sh; cat /tmp/mx-event.crontab) | crontab -"
+# (o ver RUNBOOK). Zona America/Tijuana: la apertura/cierre caen a medianoche local.
+CRON_TZ=America/Tijuana
+# Guadalupe 2026 (12 dic)
+1 0 12 12 * /home/chris/services/minecraft/scripts/mx-event.sh open guadalupe-2026
+0 9,13,17,20 12 12 * /home/chris/services/minecraft/scripts/mx-event.sh remind guadalupe-2026
+1 0 13 12 * /home/chris/services/minecraft/scripts/mx-event.sh close guadalupe-2026
+# Posada 2026 (16–26 dic)
+1 0 16 12 * /home/chris/services/minecraft/scripts/mx-event.sh open posada-2026
+0 9,13,17,20 16-26 12 * /home/chris/services/minecraft/scripts/mx-event.sh remind posada-2026
+1 0 27 12 * /home/chris/services/minecraft/scripts/mx-event.sh close posada-2026
+# Año Nuevo 2027 (30 dic – 2 ene)
+1 0 30 12 * /home/chris/services/minecraft/scripts/mx-event.sh open anonuevo-2027
+0 9,13,17,20 30,31 12 * /home/chris/services/minecraft/scripts/mx-event.sh remind anonuevo-2027
+0 9,13,17,20 1,2 1 * /home/chris/services/minecraft/scripts/mx-event.sh remind anonuevo-2027
+1 0 3 1 * /home/chris/services/minecraft/scripts/mx-event.sh close anonuevo-2027
+# Reyes 2027 (5–7 ene)
+1 0 5 1 * /home/chris/services/minecraft/scripts/mx-event.sh open reyes-2027
+0 9,13,17,20 5-7 1 * /home/chris/services/minecraft/scripts/mx-event.sh remind reyes-2027
+1 0 8 1 * /home/chris/services/minecraft/scripts/mx-event.sh close reyes-2027
+# Constitución/Candelaria 2027 (2–5 feb)
+1 0 2 2 * /home/chris/services/minecraft/scripts/mx-event.sh open constitucion-2027
+0 9,13,17,20 2-5 2 * /home/chris/services/minecraft/scripts/mx-event.sh remind constitucion-2027
+1 0 6 2 * /home/chris/services/minecraft/scripts/mx-event.sh close constitucion-2027
+# Amor 2027 (13–15 feb)
+1 0 13 2 * /home/chris/services/minecraft/scripts/mx-event.sh open amor-2027
+0 9,13,17,20 13-15 2 * /home/chris/services/minecraft/scripts/mx-event.sh remind amor-2027
+1 0 16 2 * /home/chris/services/minecraft/scripts/mx-event.sh close amor-2027
+# Bandera 2027 (24 feb)
+1 0 24 2 * /home/chris/services/minecraft/scripts/mx-event.sh open bandera-2027
+0 9,13,17,20 24 2 * /home/chris/services/minecraft/scripts/mx-event.sh remind bandera-2027
+1 0 25 2 * /home/chris/services/minecraft/scripts/mx-event.sh close bandera-2027
+# Petrolera 2027 (18 mar)
+1 0 18 3 * /home/chris/services/minecraft/scripts/mx-event.sh open petrolera-2027
+0 9,13,17,20 18 3 * /home/chris/services/minecraft/scripts/mx-event.sh remind petrolera-2027
+1 0 19 3 * /home/chris/services/minecraft/scripts/mx-event.sh close petrolera-2027
+# Juárez 2027 (21 mar)
+1 0 21 3 * /home/chris/services/minecraft/scripts/mx-event.sh open juarez-2027
+0 9,13,17,20 21 3 * /home/chris/services/minecraft/scripts/mx-event.sh remind juarez-2027
+1 0 22 3 * /home/chris/services/minecraft/scripts/mx-event.sh close juarez-2027
+# Semana Santa 2027 (28 mar – 4 abr; MOVIBLE: reconfirmar cada año, ver RUNBOOK)
+1 0 28 3 * /home/chris/services/minecraft/scripts/mx-event.sh open semanasanta-2027
+0 9,13,17,20 28-31 3 * /home/chris/services/minecraft/scripts/mx-event.sh remind semanasanta-2027
+0 9,13,17,20 1-4 4 * /home/chris/services/minecraft/scripts/mx-event.sh remind semanasanta-2027
+1 0 5 4 * /home/chris/services/minecraft/scripts/mx-event.sh close semanasanta-2027
+# Niño 2027 (29 abr – 1 may)
+1 0 29 4 * /home/chris/services/minecraft/scripts/mx-event.sh open nino-2027
+0 9,13,17,20 29,30 4 * /home/chris/services/minecraft/scripts/mx-event.sh remind nino-2027
+0 9,13,17,20 1 5 * /home/chris/services/minecraft/scripts/mx-event.sh remind nino-2027
+1 0 2 5 * /home/chris/services/minecraft/scripts/mx-event.sh close nino-2027
+# Trabajo 2027 (1 may)
+1 0 1 5 * /home/chris/services/minecraft/scripts/mx-event.sh open trabajo-2027
+0 9,13,17,20 1 5 * /home/chris/services/minecraft/scripts/mx-event.sh remind trabajo-2027
+1 0 2 5 * /home/chris/services/minecraft/scripts/mx-event.sh close trabajo-2027
+# Puebla 2027 (5 may)
+1 0 5 5 * /home/chris/services/minecraft/scripts/mx-event.sh open puebla-2027
+0 9,13,17,20 5 5 * /home/chris/services/minecraft/scripts/mx-event.sh remind puebla-2027
+1 0 6 5 * /home/chris/services/minecraft/scripts/mx-event.sh close puebla-2027
+# Madres 2027 (9–11 may)
+1 0 9 5 * /home/chris/services/minecraft/scripts/mx-event.sh open madres-2027
+0 9,13,17,20 9-11 5 * /home/chris/services/minecraft/scripts/mx-event.sh remind madres-2027
+1 0 12 5 * /home/chris/services/minecraft/scripts/mx-event.sh close madres-2027
+# Maestro 2027 (15 may)
+1 0 15 5 * /home/chris/services/minecraft/scripts/mx-event.sh open maestro-2027
+0 9,13,17,20 15 5 * /home/chris/services/minecraft/scripts/mx-event.sh remind maestro-2027
+1 0 16 5 * /home/chris/services/minecraft/scripts/mx-event.sh close maestro-2027
+# Padre/Corpus 2027 (3–20 jun: Corpus 3 jun, Padre 20 jun)
+1 0 3 6 * /home/chris/services/minecraft/scripts/mx-event.sh open padrecorpus-2027
+0 9,13,17,20 3-20 6 * /home/chris/services/minecraft/scripts/mx-event.sh remind padrecorpus-2027
+1 0 21 6 * /home/chris/services/minecraft/scripts/mx-event.sh close padrecorpus-2027
+# Grito 2027 (14–17 sep)
+1 0 14 9 * /home/chris/services/minecraft/scripts/mx-event.sh open grito-2027
+0 9,13,17,20 14-17 9 * /home/chris/services/minecraft/scripts/mx-event.sh remind grito-2027
+1 0 18 9 * /home/chris/services/minecraft/scripts/mx-event.sh close grito-2027
+# Raza 2027 (12 oct)
+1 0 12 10 * /home/chris/services/minecraft/scripts/mx-event.sh open raza-2027
+0 9,13,17,20 12 10 * /home/chris/services/minecraft/scripts/mx-event.sh remind raza-2027
+1 0 13 10 * /home/chris/services/minecraft/scripts/mx-event.sh close raza-2027
+# Muertos 2027 (31 oct – 3 nov)
+1 0 31 10 * /home/chris/services/minecraft/scripts/mx-event.sh open muertos-2027
+0 9,13,17,20 31 10 * /home/chris/services/minecraft/scripts/mx-event.sh remind muertos-2027
+0 9,13,17,20 1-3 11 * /home/chris/services/minecraft/scripts/mx-event.sh remind muertos-2027
+1 0 4 11 * /home/chris/services/minecraft/scripts/mx-event.sh close muertos-2027
+# Revolución 2027 (20 nov)
+1 0 20 11 * /home/chris/services/minecraft/scripts/mx-event.sh open revolucion-2027
+0 9,13,17,20 20 11 * /home/chris/services/minecraft/scripts/mx-event.sh remind revolucion-2027
+1 0 21 11 * /home/chris/services/minecraft/scripts/mx-event.sh close revolucion-2027

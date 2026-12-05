@@ -147,6 +147,99 @@ Death/back/sort tuning (add-death-back-sort, survival only):
   exists yet (`ServerWaypoint/waypoints` is empty); when creating one, point
   it at the world spawn so `/spawn` and the waypoint cannot drift.
 
+## Eventos mexicanos (add-mx-events-spawn-loot)
+
+Calendario de fechas MX como datos (survival only): kits 1x por jugador
+(PlayerKits2), aviso al entrar (Custom Join Messages, privado), `/spawn` a la
+plaza (SimpleTP, ya instalado) y `/reclamo` como alias al kit vigente. El
+disparo por fecha lo hace el **cron del host** (el scheduler TimerCommand se
+evaluó y se retiró: su `MONTHLY_DAY` dispara cada mes, no sirve para fechas
+exactas; ver design D1 del change).
+
+| Pin (`.env`) | Plugin (Modrinth) | Para |
+|---|---|---|
+| `PLAYERKITS_VERSION` | `playerkits-2` | kits 1x (`permission_required` + `one_time`), claim por comando y GUI |
+| `CUSTOMJOINMESSAGES_VERSION` | `custom-join-messages` | aviso privado al entrar, por permiso `mxevent.<kit>` |
+
+Fuentes de verdad (todo en repo, se sincroniza con `mise run deploy`):
+
+- `server/plugins/PlayerKits2/kits/<evento>-<año>.yml` — loot + placa por evento.
+- `server/plugins/mx-events/calendar.tsv` — mensajes de apertura/recordatorio/cierre.
+- `server/plugins/CustomJoinMessages/messages/chat.yml` — aviso privado por evento.
+- `server/commands.yml` — alias `reclamo` → kit vigente (ver procedimiento).
+- `server/scripts/mx-event.sh` + `server/scripts/mx-event.crontab` — transiciones.
+
+Ventanas (America/Tijuana, apertura 00:01 día 1, cierre 00:01 día siguiente):
+
+| Kit | Ventana |
+|---|---|
+| `guadalupe-2026` | 12 dic 2026 (chica) |
+| `posada-2026` | 16–26 dic 2026 (grande; 26 = repesca) |
+| `anonuevo-2027` | 30 dic 2026 – 2 ene 2027 (grande) |
+| `reyes-2027` | 5–7 ene 2027 (grande) |
+| `constitucion-2027` | 2–5 feb 2027 (chica) |
+| `amor-2027` | 13–15 feb 2027 (grande) |
+| `bandera-2027` | 24 feb 2027 (chica) |
+| `petrolera-2027` | 18 mar 2027 (chica) |
+| `juarez-2027` | 21 mar 2027 (chica) |
+| `semanasanta-2027` | 28 mar – 4 abr 2027 (chica, MOVIBLE: reconfirmar cada año) |
+| `nino-2027` | 29 abr – 1 may 2027 (grande) |
+| `trabajo-2027` | 1 may 2027 (chica) |
+| `puebla-2027` | 5 may 2027 (chica) |
+| `madres-2027` | 9–11 may 2027 (grande) |
+| `maestro-2027` | 15 may 2027 (chica) |
+| `padrecorpus-2027` | 3–20 jun 2027 (chica: Corpus 3 jun + Padre 20 jun) |
+| `grito-2027` | 14–17 sep 2027 (grande) |
+| `raza-2027` | 12 oct 2027 (chica) |
+| `muertos-2027` | 31 oct – 3 nov 2027 (grande) |
+| `revolucion-2027` | 20 nov 2027 (chica) |
+
+Procedimiento por ventana (manual; el cron abre/cierra grants, evento activo y avisos solo):
+
+```sh
+# 1. Nada que re-apuntar: /reclamo lo sirve el plugin leyendo el evento activo.
+#    Solo redeploy si cambió loot/config:
+mise run deploy
+# 2. En juego: redecorar 2–4 bloques de la fecha en la plaza (el cofre en
+#    3, 47, 0 ya no se surte: vende solo desde configuración).
+# 3. Verificar tras la apertura del cron: `mxevent status` en consola y
+#    `lp group default permission info` muestra mxevent.<kit>.
+```
+
+Pilón presencial por grande (lo añade el cofre al lote base; `/reclamo` no lo da):
+
+| Kit | Pilón a depositar |
+|---|---|
+| `posada-2026` | 16 cohetes + 8 galletas |
+| `anonuevo-2027` | 16 cohetes + 16 galletas |
+| `reyes-2027` | 16 pan |
+| `amor-2027` | 16 galletas |
+| `nino-2027` | 16 galletas + 1 pastel |
+| `madres-2027` | 16 polvo de hueso + 4 flores |
+| `grito-2027` | 16 cohetes tricolor |
+| `muertos-2027` | 8 pan + 2 veladoras |
+
+Las chicas no llevan pilón (solo su mini-detalle vía kit).
+
+Crontab (labserv001, `CRON_TZ=America/Tijuana`; reinstalar tras editar
+`server/scripts/mx-event.crontab`):
+
+```sh
+scp -P 42069 -i ~/.ssh/id_ed25519 server/scripts/mx-event.crontab chris@labserv001:/tmp/mx-event.crontab
+ssh -p 42069 -i ~/.ssh/id_ed25519 chris@labserv001 "(crontab -l 2>/dev/null | grep -v 'mx-event.sh'; grep -v '^#' /tmp/mx-event.crontab | grep -v '^$') | crontab -"
+```
+
+Rollback (quitar el stack de eventos; rsync nunca borra, limpiar a mano):
+
+```sh
+# Local: quitar par/pin (git revert) y crontab del host:
+ssh -p "$LABSERV_PORT" "$LABSERV_USER@$LABSERV_HOST" "cd '$REMOTE_DIR/plugins' && rm -rf mx-event-chest.jar* MxEventChest custom-join-messages.jar* CustomJoinMessages mx-events"
+ssh -p "$LABSERV_PORT" "$LABSERV_USER@$LABSERV_HOST" "(crontab -l 2>/dev/null | grep -v 'mx-event.sh') | crontab -"
+# Revocar grants de ventana si quedó alguna abierta (consola survival):
+#   lp group default permission unset mxevent.<kit>
+# Y: mise run deploy && mise run restart
+```
+
 ## World backups (Backuper, both instances)
 
 Hourly local backups via the Backuper plugin (Modrinth `backuper`, pinned by
