@@ -62,19 +62,21 @@ Todo llega como loopback vía playit; AuthMe no distingue IPs. Java podría recu
 
 ## Gameplay plugins (add-gameplay-plugins)
 
-Five gameplay plugins on **survival only**, pinned in `.env` and fetched by
+Survival-only gameplay plugins, pinned in `.env` and fetched by
 `deploy.sh` from Modrinth into `server/plugins/` (each with a `.jar.version`
 marker; jars are gitignored):
 
 | Pin (`.env`) | Plugin | Provides |
 |---|---|---|
 | `LUCKPERMS_VERSION` | LuckPerms | permissions (sole provider) |
-| `SIMPLETP_VERSION` | SimpleTP | unlimited homes + `/tpa` |
+| `SIMPLETP_VERSION` | SimpleTP | unlimited homes + `/tpa` + `/back` + `/spawn` |
 | `BLOCKPROT_VERSION` | BlockProt Reloaded | chest/door GUI locks + friends |
 | `SIMPLETRADING_VERSION` | SimpleTrading | `/trade` GUI (both sides confirm) |
 | `WAYPOINTS_VERSION` | Server Waypoint | shared waypoints + in-game indicators |
 | `VEINMINER_VERSION` | All-in-One VeinMiner & TreeFeller | Shift+hold ore-vein mining + shovel clearing (tree mode off) |
 | `TIMBERELLA_VERSION` | Timberella | sneak+axe tree felling + auto-replant of the felled species |
+| `GRAVESX_VERSION` | GravesX | death chests (cap 7 FIFO, XP levels, owner-only, coords) |
+| `BETTERSORT_VERSION` | BetterSort | chest/inventory sort (double-click + wheel, `/sort`, lock-respect) |
 
 ```sh
 bash server/scripts/deploy.sh --fetch-only   # resolve + download jars locally, no sync
@@ -106,12 +108,44 @@ Rollback (remove the gameplay set; rsync never deletes, so the remote must be
 cleaned explicitly):
 
 ```sh
-# Local jars + markers (globs must match the seven installed jars):
-rm -f server/plugins/{luckperms,simpletp,blockprot-reloaded,simpletrading,server_waypoint,all-in-one-veinminer,timberella}.jar*
+# Local jars + markers (globs must match the installed jars):
+rm -f server/plugins/{luckperms,simpletp,blockprot-reloaded,simpletrading,server_waypoint,all-in-one-veinminer,timberella,gravesx,bettersort}.jar*
 # Remote survival jars (same names), then restart:
-ssh -p "$LABSERV_PORT" "$LABSERV_USER@$LABSERV_HOST" "cd '$REMOTE_DIR/plugins' && rm -f luckperms.jar* simpletp.jar* blockprot-reloaded.jar* simpletrading.jar* server_waypoint.jar* all-in-one-veinminer.jar* timberella.jar*"
+ssh -p "$LABSERV_PORT" "$LABSERV_USER@$LABSERV_HOST" "cd '$REMOTE_DIR/plugins' && rm -f luckperms.jar* simpletp.jar* blockprot-reloaded.jar* simpletrading.jar* server_waypoint.jar* all-in-one-veinminer.jar* timberella.jar* gravesx.jar* bettersort.jar*"
+# Revoke the LuckPerms grants (death-chest, back, sort; /spawn rides SimpleTP):
+#   tmux send-keys -t minecraft "lp group default permission unset graves.place" C-m  # + graves.open/break/autoloot/experience/protection/teleport
+#   tmux send-keys -t minecraft "lp group default permission unset simpletp.back" C-m  # + simpletp.back.death
+#   tmux send-keys -t minecraft "lp group default permission unset bettersort.sort" C-m
 # Finally revert the pins + fetch block (git revert) and: mise run deploy && mise run restart
 ```
+
+Death/back/sort tuning (add-death-back-sort, survival only):
+
+- SimpleTP `config.yml`: `commands.back.cooldown: 15` (warmup +
+  `teleport.warmup.cancel-on-damage: true` is the combat guard; no dedicated
+  combat-tag block), `back.save-death-location: true`, safe landing covers
+  `back` via `teleport.safe.apply-to`. No jar — `/back` (`simpletp.back` +
+  `simpletp.back.death`) and `/spawn` (`simpletp.spawn`, `fallback-to-world-spawn`)
+  reuse SimpleTP 2.0.0. Apply with `simpletp reload` (no restart).
+- GravesX `config/grave.yml`: `time: -1` (permanent), `max: 7`,
+  `replace-oldest: true` (FIFO + `grave-oldest-replaced` warning), protection
+  `enabled: true`, `time: -1`, `open.killer: false` (owner-only),
+  `experience.store-in-grave: true`, `store: 1.0` (whole levels), placement
+  `safe-location/void/lava-top/lava-smart: true`. Coords message
+  (`grave.block`) + void/lava fallback included. Apply with `graves reload`.
+- BetterSort `config.yml`: `double_click_empty_slot: true`,
+  `middle_click: true`, `sneak_left_click: false` (Shift stays with
+  VeinMiner/BlockProt/vanilla), `sort_on_open: false`,
+  `bedrock.sort_on_open: true` (Bedrock open-chest path; `/sort` sorts the
+  player's own inventory, gestures sort the open container). Known deviation:
+  `/sort` with a chest open sorts the player's inventory, not the chest —
+  see spec `inventory-sort`. Apply with `sort reload`.
+- Spawn point (2026-12-05): world spawn is `0, 47, 0` (`setworldspawn 0 47 0`,
+  plaza build), vanilla `spawn-protection=16` (33×33, full height — cannot be
+  capped at y45 without a region plugin; decision: vanilla). Set SimpleTP
+  target with `/setnewspawn` standing on the plaza. No `Spawn` waypoint
+  exists yet (`ServerWaypoint/waypoints` is empty); when creating one, point
+  it at the world spawn so `/spawn` and the waypoint cannot drift.
 
 ## World backups (Backuper, both instances)
 
@@ -150,6 +184,7 @@ mise run stop   # or creative:stop
 #   data/                     -> plugins/BlockProtReloaded/data/
 #   waypoints/                -> plugins/ServerWaypoint/waypoints/
 #   homes.mv.db               -> plugins/SimpleTP/homes.mv.db
+#   data/ (graves H2)         -> plugins/GravesX/data/
 #   world/                    -> ./world/ (replace whole dir)
 ssh -p "$LABSERV_PORT" "$LABSERV_USER@$LABSERV_HOST" "cd /home/chris/services/minecraft/plugins/Backuper/Backups && unzip -l '<name>.zip'"
 mise run start  # then sleep:apply (gamerule lives in the world, see above)
@@ -157,8 +192,8 @@ mise run start  # then sleep:apply (gamerule lives in the world, see above)
 
 Notes:
 
-- Creative logs five harmless `addDirectoryToBackup ... does not exist!` WARNs
-  per backup (LuckPerms/BlockProt/waypoints/SimpleTP are survival-only); the
+- Creative logs harmless `addDirectoryToBackup ... does not exist!` WARNs
+  per backup (LuckPerms/BlockProt/waypoints/SimpleTP/GravesX are survival-only); the
   zip still contains its world + whitelist + AuthMe.
 - Every `deploy` re-pushes the versioned `config.yml`, resetting Backuper's
   `lastBackup`/`lastChange` → the next cycle after a deploy backs up

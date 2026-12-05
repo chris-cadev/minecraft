@@ -80,6 +80,26 @@ Nuevos en `add-gameplay-plugins`. Igual para Java y Bedrock, sin mods.
 
 - En survival, cuando el 20% de los jugadores conectados está durmiendo, la noche salta sola hasta la mañana. No hay comando: solo duerme.
 
+**Morir sin perderlo todo (cofres de muerte)**
+
+- Al morir con cosas, tus drops + niveles de XP quedan en un **cofre protegido** en (o cerca de) donde moriste. Solo tú puedes abrirlo.
+- El chat te dice las **coordenadas** del cofre. Vuelve a pie o con `/back` y **rompe el cofre** para recuperar todo (items + XP).
+- Máximo **7 cofres vivos** por jugador: el 8.º libera el más viejo y te avisa.
+- Si mueres en el vacío o lava, el cofre aparece en el punto seguro más cercano. Vale igual en Bedrock.
+
+**Volver con `/back` y `/spawn`**
+
+- `/back` — regresa a donde moriste **o** a donde estabas antes de tu último teletransporte (`/home`, `/tpa`).
+- Cuesta nada, con **~15s de espera** entre usos (si lo intentas antes, te dice cuánto falta). No funciona en combate.
+- Si el punto quedó tapado o peligroso, aterrizas en el punto seguro más cercano.
+- `/spawn` — te lleva al **spawn del survival** (la plaza). Mismo destino que el punto público `Spawn` del mapa.
+
+**Ordenar cofres e inventario**
+
+- Java (PC): **doble clic** en un espacio vacío del cofre o inventario lo ordena; **clic de rueda** (botón central) también.
+- Todos (incluido Bedrock móvil/consola): `/sort` ordena **tu inventario**; los cofres se ordenan solos al abrirlos.
+- Los cofres con candado (BlockProt) no se ordenan si no eres amigo: un extraño recibe rechazo y el contenido queda intacto.
+
 Notes:
 
 - The server's Bedrock listener is the playit **NetherNet** tunnel type with

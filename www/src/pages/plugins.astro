@@ -15,7 +15,7 @@ import '../styles/guias.css';
       <div class="contenedor">
         <p class="kicker">Guía de plugins</p>
         <h1 id="titulo-plugins">Lo que le sumamos <span class="bloque-verde">a los mundos</span> para que sea más fácil.</h1>
-        <p class="descripcion">El juego base ya lo conoces. Aquí instalamos complementos (plugins) que te facilitan jugar: casas sin límite, cofres que solo abren las personas que autorices, intercambios sin estafas y puntos del mapa compartidos. Aquí te explicamos qué hace cada uno y qué comandos existen.</p>
+        <p class="descripcion">El juego base ya lo conoces. Aquí instalamos complementos (plugins) que te facilitan jugar: casas sin límite, cofres que solo abren las personas que autorices, intercambios sin estafas, puntos del mapa compartidos, cofres que guardan tus cosas al morir, <code>/back</code> para volver y ordenado de cofres con un clic. Aquí te explicamos qué hace cada uno y qué comandos existen.</p>
         <div class="acciones">
           <a class="btn btn-primario" href="#extras">Ver los extras</a>
           <a class="btn btn-fantasma" href="/">Volver a la guía</a>
@@ -28,7 +28,7 @@ import '../styles/guias.css';
       <div class="contenedor">
         <p class="kicker">Extras de los mundos</p>
         <h2 id="titulo-extras">Qué encontrarás al entrar</h2>
-        <p class="descripcion">Seis cosas que usas desde el chat o con un par de clics, más el talar y minar en cadena. Si alguna no te funciona, casi siempre son los permisos: pregunta a un admin.</p>
+        <p class="descripcion">Nueve cosas que usas desde el chat o con un par de clics, más el talar y minar en cadena. Si alguna no te funciona, casi siempre son los permisos: pregunta a un admin.</p>
 
         <div class="divisor">Casas y teletransportes</div>
         <div class="rejilla-guias">
@@ -49,6 +49,15 @@ import '../styles/guias.css';
               <li><code>/tpa &lt;jugador&gt;</code> pide teletransportarte a esa persona; <code>/tpahere &lt;jugador&gt;</code> pide que venga a ti.</li>
               <li>El otro acepta con <code>/tpaccept</code> (o con los botones del chat) o rechaza con <code>/tpdeny</code>.</li>
               <li>Si no responde, la petición caduca sola. Nadie se teletransporta sin que el otro diga que sí.</li>
+            </ul>
+          </article>
+          <article class="guia" aria-labelledby="g-back">
+            <p class="guia-numero">SimpleTP</p>
+            <h3 id="g-back">Volver con /back y /spawn</h3>
+            <ul>
+              <li><code>/back</code> regresa a donde moriste o a donde estabas antes de tu último teletransporte.</li>
+              <li>Gratis, con ~15 segundos de espera y sin funcionar en combate. Si el punto quedó tapado, aterrizas al lado.</li>
+              <li><code>/spawn</code> te lleva a la plaza del survival. Mismo lugar que el punto <code>Spawn</code> del mapa.</li>
             </ul>
           </article>
         </div>
@@ -72,6 +81,19 @@ import '../styles/guias.css';
               <li><code>/trade &lt;jugador&gt;</code> abre una ventana común: cada uno pone lo suyo.</li>
               <li><strong>Los dos tienen que confirmar</strong> antes de que cambie nada.</li>
               <li>Si alguien cancela o se desconecta, todo vuelve a su dueño. Hay que estar cerca (10 bloques).</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="divisor">Morir y ordenar</div>
+        <div class="rejilla-guias">
+          <article class="guia" aria-labelledby="g-muerte">
+            <p class="guia-numero">GravesX</p>
+            <h3 id="g-muerte">Morir sin perderlo todo</h3>
+            <ul>
+              <li>Al morir, tus cosas y niveles quedan en un <strong>cofre protegido</strong> donde caíste. Solo tú lo abres.</li>
+              <li>El chat te da las <strong>coordenadas</strong>: regresa a pie o con <code>/back</code> y <strong>rompe el cofre</strong> para recuperar todo.</li>
+              <li>Máximo <strong>7 cofres</strong>: el octavo libera el más viejo y te avisa. En vacío o lava aparece al punto seguro más cercano.</li>
             </ul>
           </article>
         </div>
