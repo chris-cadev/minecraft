@@ -132,6 +132,22 @@ run = "REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft
 description = "Stop enforcing creative whitelist"
 run = "REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative bash server/scripts/whitelist.sh off"
 
+[tasks."op:add"]
+description = "Op a player on survival (hot, no restart; Bedrock: use in-game spelling): op:add <player>"
+run = "bash server/scripts/op.sh add"
+
+[tasks."op:remove"]
+description = "Deop a player on survival (hot, no restart): op:remove <player>"
+run = "bash server/scripts/op.sh remove"
+
+[tasks."creative:op:add"]
+description = "Op a player on creative (hot, no restart; Bedrock: use in-game spelling)"
+run = "REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative bash server/scripts/op.sh add"
+
+[tasks."creative:op:remove"]
+description = "Deop a player on creative (hot, no restart)"
+run = "REMOTE_DIR=/home/chris/services/minecraft-creative TMUX_SESSION=minecraft-creative bash server/scripts/op.sh remove"
+
 [tasks."sleep:apply"]
 description = "Set survival players_sleeping_percentage=20 (20% asleep skips night; idempotent, survival only)"
 run = "bash server/scripts/sleep.sh"
