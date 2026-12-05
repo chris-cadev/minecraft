@@ -4,6 +4,11 @@ server/work/*
 # Downloaded at deploy time (never commit jars)
 server/plugins/*.jar
 server/plugins/*.version
+# Local micro-plugin build outputs (sources in server/plugins-src are committed;
+# jars, compiled classes and fetched paper-api/libs are rebuilt via build.sh)
+server/plugins-src/*/build/
+server/plugins-src/*/libs/
+server/plugins-src/*/*.jar
 # Bytecode from local syntax checks (applier has no test deps)
 server/scripts/__pycache__/
 *.pyc
@@ -25,3 +30,6 @@ channel/.secrets/
 # bun/Node del TUI (deps reproducibles vía bun install)
 channel/tui/node_modules/
 channel/tui/dist/
+# Affinity/Editor lock files (transient, never commit)
+*.af~lock~
+*~lock~
