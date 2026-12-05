@@ -117,15 +117,17 @@ def probe(path):
     }
 
 
-def detect_silences(path, noise_db, min_d):
+def detect_silences(path, noise_db, min_d, duration=0):
     which_or_die("ffmpeg", "Instala ffmpeg.")
-    cmd = ["ffmpeg", "-hide_banner", "-nostats", "-i", str(path),
+    cmd = ["ffmpeg", "-hide_banner", "-progress", "pipe:2", "-nostats", "-i", str(path),
            "-af", f"silencedetect=noise={noise_db}dB:d={min_d}",
            "-vn", "-sn", "-dn", "-f", "null", "-"]
-    r = subprocess.run(cmd, capture_output=True, text=True)
-    starts = [float(m.group(1)) for m in re.finditer(r"silence_start:\s*([0-9.]+)", r.stderr)]
+    rc, err = run_ffmpeg_with_progress(cmd, duration, phase="detectando silencios", keep_all=True)
+    if rc != 0:
+        die(f"ffmpeg fallo en deteccion de silencios (codigo {rc}).")
+    starts = [float(m.group(1)) for m in re.finditer(r"silence_start:\s*([0-9.]+)", err)]
     ends = []
-    for m in re.finditer(r"silence_end:\s*([0-9.]+)\s*\|\s*silence_duration:\s*([0-9.]+)", r.stderr):
+    for m in re.finditer(r"silence_end:\s*([0-9.]+)\s*\|\s*silence_duration:\s*([0-9.]+)", err):
         ends.append((float(m.group(1)), float(m.group(2))))
     intervals = []
     # empareja start/end por orden; ffmpeg emite start luego end
@@ -140,15 +142,17 @@ def detect_silences(path, noise_db, min_d):
     return intervals
 
 
-def detect_freezes(path, noise, min_d):
+def detect_freezes(path, noise, min_d, duration=0):
     which_or_die("ffmpeg", "Instala ffmpeg.")
-    cmd = ["ffmpeg", "-hide_banner", "-nostats", "-i", str(path),
+    cmd = ["ffmpeg", "-hide_banner", "-progress", "pipe:2", "-nostats", "-i", str(path),
            "-vf", f"freezedetect=noise={noise}:d={min_d}",
            "-an", "-sn", "-dn", "-f", "null", "-"]
-    r = subprocess.run(cmd, capture_output=True, text=True)
-    starts = [float(m.group(1)) for m in re.finditer(r"freeze_start:\s*([0-9.]+)", r.stderr)]
+    rc, err = run_ffmpeg_with_progress(cmd, duration, phase="detectando congelados", keep_all=True)
+    if rc != 0:
+        die(f"ffmpeg fallo en deteccion de congelados (codigo {rc}).")
+    starts = [float(m.group(1)) for m in re.finditer(r"freeze_start:\s*([0-9.]+)", err)]
     ends = []
-    for m in re.finditer(r"freeze_end:\s*([0-9.]+)\s*\|\s*freeze_duration:\s*([0-9.]+)", r.stderr):
+    for m in re.finditer(r"freeze_end:\s*([0-9.]+)\s*\|\s*freeze_duration:\s*([0-9.]+)", err):
         ends.append((float(m.group(1)), float(m.group(2))))
     intervals = []
     end_idx = 0
@@ -230,28 +234,31 @@ def build_filter(keeps, full_duration, meta, args):
     return filt, "", True
 
 
-def run_ffmpeg_with_progress(cmd, total_dur):
+def run_ffmpeg_with_progress(cmd, total_dur, phase="", keep_all=False):
     p = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, bufsize=1)
     pct = 0
     time_re = re.compile(r"out_time_ms=(\d+)")
     last = -1
-    tail = []
+    chunks = []
     assert p.stderr is not None
+    if phase:
+        print(f"progreso: {phase} 0%", file=sys.stderr, flush=True)
     for line in p.stderr:
-        tail.append(line)
-        if len(tail) > 20:
-            tail.pop(0)
+        chunks.append(line)
         m = time_re.search(line)
         if m and total_dur > 0:
             ms = int(m.group(1))
             pct = min(99, int(ms / 1000.0 / total_dur * 100))
             if pct != last:
-                print(f"progreso: {pct}%", file=sys.stderr, flush=True)
+                label = f"progreso: {phase} {pct}%" if phase else f"progreso: {pct}%"
+                print(label, file=sys.stderr, flush=True)
                 last = pct
     rc = p.wait()
     if last != 100 and rc == 0:
-        print("progreso: 100%", file=sys.stderr, flush=True)
-    return rc, "".join(tail)
+        label = f"progreso: {phase} 100%" if phase else "progreso: 100%"
+        print(label, file=sys.stderr, flush=True)
+    err = "".join(chunks)
+    return rc, (err if keep_all else err[-4000:])
 
 
 def main(argv=None):
@@ -279,8 +286,8 @@ def main(argv=None):
     if not args.dry_run:
         out_path.parent.mkdir(parents=True, exist_ok=True)
 
-    sil = detect_silences(raw, args.silence_db, args.silence_d)
-    frz = detect_freezes(raw, args.still_noise, args.still_d)
+    sil = detect_silences(raw, args.silence_db, args.silence_d, meta["duration"])
+    frz = detect_freezes(raw, args.still_noise, args.still_d, meta["duration"])
     cuts = pad_and_join(union_or(sil, frz, args.min_cut), meta["duration"], args.padding)
     keeps = complement(cuts, meta["duration"])
     cut_dur = sum(b - a for a, b in cuts)
