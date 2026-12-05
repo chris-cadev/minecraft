@@ -1,0 +1,64 @@
+# Ventanas del calendario MX (America/Tijuana) — add-mx-event-chest-plugin.
+# Fuente para /proxevento. Fechas entre comillas (YAML las lee como texto).
+# Debe coincidir con mx-event.crontab y la tabla del RUNBOOK; el refresh anual
+# (fechas movibles) actualiza los tres juntos.
+guadalupe-2026:
+  start: "2026-12-12"
+  end: "2026-12-12"
+posada-2026:
+  start: "2026-12-16"
+  end: "2026-12-26"
+anonuevo-2027:
+  start: "2026-12-30"
+  end: "2027-01-02"
+reyes-2027:
+  start: "2027-01-05"
+  end: "2027-01-07"
+constitucion-2027:
+  start: "2027-02-02"
+  end: "2027-02-05"
+amor-2027:
+  start: "2027-02-13"
+  end: "2027-02-15"
+bandera-2027:
+  start: "2027-02-24"
+  end: "2027-02-24"
+petrolera-2027:
+  start: "2027-03-18"
+  end: "2027-03-18"
+juarez-2027:
+  start: "2027-03-21"
+  end: "2027-03-21"
+semanasanta-2027:
+  start: "2027-03-28"
+  end: "2027-04-04"
+nino-2027:
+  start: "2027-04-29"
+  end: "2027-05-01"
+trabajo-2027:
+  start: "2027-05-01"
+  end: "2027-05-01"
+puebla-2027:
+  start: "2027-05-05"
+  end: "2027-05-05"
+madres-2027:
+  start: "2027-05-09"
+  end: "2027-05-11"
+maestro-2027:
+  start: "2027-05-15"
+  end: "2027-05-15"
+padrecorpus-2027:
+  start: "2027-06-03"
+  end: "2027-06-20"
+grito-2027:
+  start: "2027-09-14"
+  end: "2027-09-17"
+raza-2027:
+  start: "2027-10-12"
+  end: "2027-10-12"
+muertos-2027:
+  start: "2027-10-31"
+  end: "2027-11-03"
+revolucion-2027:
+  start: "2027-11-20"
+  end: "2027-11-20"

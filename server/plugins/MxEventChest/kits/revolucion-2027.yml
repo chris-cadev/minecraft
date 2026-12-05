@@ -1,0 +1,41 @@
+# Revolución 2027 (20 nov 2027) — chica. add-mx-events-spawn-loot.
+permission_required: true
+one_time: true
+cooldown: 0
+items:
+  1:
+    id: SADDLE
+    amount: 1
+    name: "&6Montura Revolucion &e2027"
+    lore:
+      - "&7Del 20 de noviembre, a caballo."
+  2:
+    id: COOKED_BEEF
+    amount: 2
+    name: "&6Carne de Campana"
+    lore:
+      - "&7Racion del 20 de noviembre."
+display:
+  default:
+    id: SADDLE
+    name: "&6&lRevolucion &e&l2027"
+    lore:
+      - "&fDetalle: montura de la Revolucion."
+      - ""
+      - "&71x por jugador. &aClick para reclamar!"
+    item_flags:
+      - HIDE_ATTRIBUTES
+  cooldown:
+    id: SADDLE
+    name: "&6&lRevolucion &e&l2027"
+    lore:
+      - "&cYa reclamaste este evento."
+    item_flags:
+      - HIDE_ATTRIBUTES
+actions:
+  claim:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;2"
+  error:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;0.1"

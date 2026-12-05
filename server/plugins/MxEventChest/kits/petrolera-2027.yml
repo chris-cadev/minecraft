@@ -1,0 +1,41 @@
+# Petrolera 2027 (18 mar 2027, Expropiación) — chica. add-mx-events-spawn-loot.
+permission_required: true
+one_time: true
+cooldown: 0
+items:
+  1:
+    id: LANTERN
+    amount: 1
+    name: "&eLampara Petrolera &62027"
+    lore:
+      - "&7Del 18 de marzo, la Expropiacion."
+  2:
+    id: TORCH
+    amount: 2
+    name: "&eAntorchas"
+    lore:
+      - "&7Luz del 18 de marzo."
+display:
+  default:
+    id: LANTERN
+    name: "&e&lPetrolera &6&l2027"
+    lore:
+      - "&fDetalle: lampara y antorchas."
+      - ""
+      - "&71x por jugador. &aClick para reclamar!"
+    item_flags:
+      - HIDE_ATTRIBUTES
+  cooldown:
+    id: LANTERN
+    name: "&e&lPetrolera &6&l2027"
+    lore:
+      - "&cYa reclamaste este evento."
+    item_flags:
+      - HIDE_ATTRIBUTES
+actions:
+  claim:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;2"
+  error:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;0.1"

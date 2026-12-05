@@ -1,0 +1,68 @@
+# Grito 2027 / 15–16 sep (ventana 14–17 sep 2027) — add-mx-events-spawn-loot.
+# Fuente de verdad en repo: editar aquí + redeploy. 1x por jugador.
+permission_required: true
+one_time: true
+cooldown: 0
+items:
+  1:
+    id: IRON_SWORD
+    amount: 1
+    name: "&aEspada Grito &e2027"
+    lore:
+      - "&7La del 15 de septiembre, util en survival."
+    enchants:
+      - "DURABILITY;1"
+    item_flags:
+      - HIDE_ATTRIBUTES
+  2:
+    id: FIREWORK_ROCKET
+    amount: 16
+    name: "&eCohetes Tricolor"
+    lore:
+      - "&716 cohetes del Grito."
+    firework_data:
+      rocket_effects:
+        - "BALL;65280,16777215,16711680;16777215;false;true"
+      power: 1
+  3:
+    id: WHITE_BANNER
+    amount: 1
+    name: "&aBandera Grito &e2027"
+    lore:
+      - "&7Verde, blanco y rojo del 16 de septiembre."
+    banner_data:
+      patterns:
+        - "GREEN;STRIPE_LEFT"
+        - "RED;STRIPE_RIGHT"
+  4:
+    id: PAPER
+    amount: 1
+    name: "&e&lPlaca Grito &6&l2027"
+    lore:
+      - "&7Coleccionable: la noche del 15 de septiembre"
+      - "&7se da el Grito de Independencia."
+      - "&8Guarda tu placa cada ano."
+display:
+  default:
+    id: IRON_SWORD
+    name: "&a&lGrito &e&l2027"
+    lore:
+      - "&fLote 1x: espada, cohetes y bandera."
+      - ""
+      - "&71x por jugador. &aClick para reclamar!"
+    item_flags:
+      - HIDE_ATTRIBUTES
+  cooldown:
+    id: IRON_SWORD
+    name: "&a&lGrito &e&l2027"
+    lore:
+      - "&cYa reclamaste este evento."
+    item_flags:
+      - HIDE_ATTRIBUTES
+actions:
+  claim:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;2"
+  error:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;0.1"

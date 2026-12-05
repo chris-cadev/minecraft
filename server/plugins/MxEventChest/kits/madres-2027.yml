@@ -1,0 +1,66 @@
+# Madres 2027 / Día de las Madres (ventana 9–11 may 2027) — add-mx-events-spawn-loot.
+# Fuente de verdad en repo: editar aquí + redeploy. 1x por jugador.
+permission_required: true
+one_time: true
+cooldown: 0
+items:
+  1:
+    id: ALLIUM
+    amount: 4
+    name: "&dFlores para Mama"
+    lore:
+      - "&7Del 10 de mayo."
+  2:
+    id: OXEYE_DAISY
+    amount: 4
+    name: "&fMargaritas para Mama"
+    lore:
+      - "&7Del 10 de mayo."
+  3:
+    id: IRON_HOE
+    amount: 1
+    name: "&aAzadon Jardin &e2027"
+    lore:
+      - "&7Para el jardin de mama, util en survival."
+    enchants:
+      - "DURABILITY;1"
+    item_flags:
+      - HIDE_ATTRIBUTES
+  4:
+    id: BONE_MEAL
+    amount: 16
+    name: "&fFertilizante"
+    lore:
+      - "&7Para que crezca el jardin."
+  5:
+    id: PAPER
+    amount: 1
+    name: "&e&lPlaca Madres &6&l2027"
+    lore:
+      - "&7Coleccionable: 10 de mayo,"
+      - "&7Dia de las Madres."
+      - "&8Guarda tu placa cada ano."
+display:
+  default:
+    id: ALLIUM
+    name: "&d&lMadres &e&l2027"
+    lore:
+      - "&fLote 1x: flores, azadon y fertilizante."
+      - ""
+      - "&71x por jugador. &aClick para reclamar!"
+    item_flags:
+      - HIDE_ATTRIBUTES
+  cooldown:
+    id: ALLIUM
+    name: "&d&lMadres &e&l2027"
+    lore:
+      - "&cYa reclamaste este evento."
+    item_flags:
+      - HIDE_ATTRIBUTES
+actions:
+  claim:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;2"
+  error:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;0.1"

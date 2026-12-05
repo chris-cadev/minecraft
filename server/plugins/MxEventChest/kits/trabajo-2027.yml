@@ -1,0 +1,35 @@
+# Trabajo 2027 (1 may 2027) — chica. add-mx-events-spawn-loot.
+permission_required: true
+one_time: true
+cooldown: 0
+items:
+  1:
+    id: STONE_PICKAXE
+    amount: 1
+    name: "&7Pico del Trabajo &e2027"
+    lore:
+      - "&7Herramienta basica del 1 de mayo."
+display:
+  default:
+    id: STONE_PICKAXE
+    name: "&7&lTrabajo &e&l2027"
+    lore:
+      - "&fDetalle: herramienta basica."
+      - ""
+      - "&71x por jugador. &aClick para reclamar!"
+    item_flags:
+      - HIDE_ATTRIBUTES
+  cooldown:
+    id: STONE_PICKAXE
+    name: "&7&lTrabajo &e&l2027"
+    lore:
+      - "&cYa reclamaste este evento."
+    item_flags:
+      - HIDE_ATTRIBUTES
+actions:
+  claim:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;2"
+  error:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;0.1"

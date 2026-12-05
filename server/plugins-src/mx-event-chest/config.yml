@@ -1,0 +1,25 @@
+# MxEventChest — config versionada (fuente de verdad en repo; deploy la sincroniza).
+# Mundo + coords del cofre del evento (fijo por decisión de diseño D4).
+world: world
+x: 3
+y: 47
+z: 0
+messages:
+  no-active: "&7No hay evento activo ahora mismo."
+  already-claimed: "&cYa reclamaste <kit>: 1x por jugador y evento."
+  claimed-chest: "&aLote del evento reclamado. Revisa tu inventario."
+  claimed-remote: "&aLote reclamado con /reclamo. Revisa tu inventario."
+  misconfigured: "&cEl evento activo no esta bien configurado. Avisa a un admin."
+  inventory-title: "&6Evento: <kit>"
+  active-set: "&aEvento activo: <kit>."
+  active-cleared: "&7Evento activo limpiado (sin ventana)."
+  active-status: "&7Evento activo: <kit>."
+  kit-missing: "&cKit inexistente: <kit>."
+  prox-next: "&6Próximo: &e<kit> &7— <fecha> (<falta>)."
+  prox-hint: "&7Reclama con /reclamo o en la plaza (/spawn). 1x por jugador."
+  prox-active: "&6¡<kit> en curso! <cuando>."
+  prox-active-unknown: "&e<kit> está marcado activo pero no está en el calendario."
+  prox-active-past: "&e<kit> sigue marcado activo pero su ventana ya pasó."
+  prox-empty: "&7No hay próximos eventos en el calendario. Pide a un admin que lo actualice."
+  prox-list-header: "&6Próximos eventos:"
+  prox-list-item: "&e<kit> &7— <fecha> (<falta>)."

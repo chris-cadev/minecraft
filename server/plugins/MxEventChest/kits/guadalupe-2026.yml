@@ -1,0 +1,41 @@
+# Guadalupe 2026 (12 dic 2026) — chica: mini-detalle. add-mx-events-spawn-loot.
+permission_required: true
+one_time: true
+cooldown: 0
+items:
+  1:
+    id: WHITE_TULIP
+    amount: 4
+    name: "&fFlores Guadalupe &e2026"
+    lore:
+      - "&7Del 12 de diciembre."
+  2:
+    id: CANDLE
+    amount: 2
+    name: "&eVelas Guadalupe"
+    lore:
+      - "&7Luz del 12 de diciembre."
+display:
+  default:
+    id: WHITE_TULIP
+    name: "&f&lGuadalupe &e&l2026"
+    lore:
+      - "&fDetalle: flores y velas."
+      - ""
+      - "&71x por jugador. &aClick para reclamar!"
+    item_flags:
+      - HIDE_ATTRIBUTES
+  cooldown:
+    id: WHITE_TULIP
+    name: "&f&lGuadalupe &e&l2026"
+    lore:
+      - "&cYa reclamaste este evento."
+    item_flags:
+      - HIDE_ATTRIBUTES
+actions:
+  claim:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;2"
+  error:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;0.1"

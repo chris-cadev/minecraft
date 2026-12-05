@@ -1,0 +1,80 @@
+# Bonus presencial por grande — add-mx-event-chest-plugin.
+# Fuente de verdad en repo. El cofre da base + bonus; /reclamo solo la base.
+# Solo consumibles/decorativos, nunca mejor tier. Mismo esquema de items que los kits.
+posada-2026:
+  - id: FIREWORK_ROCKET
+    amount: 16
+    name: "&eCohetes de Pilon"
+    lore:
+      - "&7Pilon presencial de Posada."
+  - id: COOKIE
+    amount: 8
+    name: "&6Galletas de Pilon"
+    lore:
+      - "&7Pilon presencial de Posada."
+anonuevo-2027:
+  - id: FIREWORK_ROCKET
+    amount: 16
+    name: "&eCohetes de Pilon"
+    lore:
+      - "&7Pilon presencial de Ano Nuevo."
+  - id: COOKIE
+    amount: 16
+    name: "&6Galletas de Pilon"
+    lore:
+      - "&7Pilon presencial de Ano Nuevo."
+reyes-2027:
+  - id: BREAD
+    amount: 16
+    name: "&6Pan de Pilon"
+    lore:
+      - "&7Pilon presencial de Reyes."
+amor-2027:
+  - id: COOKIE
+    amount: 16
+    name: "&6Galletas de Pilon"
+    lore:
+      - "&7Pilon presencial del Amor."
+nino-2027:
+  - id: COOKIE
+    amount: 16
+    name: "&6Galletas de Pilon"
+    lore:
+      - "&7Pilon presencial del Nino."
+  - id: CAKE
+    amount: 1
+    name: "&6Pastel de Pilon"
+    lore:
+      - "&7Pilon presencial del Nino."
+madres-2027:
+  - id: BONE_MEAL
+    amount: 16
+    name: "&fPolvo de Pilon"
+    lore:
+      - "&7Pilon presencial de Madres."
+  - id: OXEYE_DAISY
+    amount: 4
+    name: "&fFlores de Pilon"
+    lore:
+      - "&7Pilon presencial de Madres."
+grito-2027:
+  - id: FIREWORK_ROCKET
+    amount: 16
+    name: "&eCohetes Tricolor de Pilon"
+    lore:
+      - "&7Pilon presencial del Grito."
+    firework_data:
+      rocket_effects:
+        - "BALL;65280,16777215,16711680;16777215;false;true"
+      power: 1
+muertos-2027:
+  - id: BREAD
+    amount: 8
+    name: "&6Pan de Pilon"
+    lore:
+      - "&7Pilon presencial de Muertos."
+  - id: CANDLE
+    amount: 2
+    name: "&eVeladoras de Pilon"
+    lore:
+      - "&7Pilon presencial de Muertos."

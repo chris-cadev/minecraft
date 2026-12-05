@@ -25,6 +25,8 @@ backup:
   - 'plugins/ServerWaypoint/waypoints'
   - 'plugins/SimpleTP/homes.mv.db'
   - 'plugins/GravesX/data'
+  - 'plugins/MxEventChest/claims'
+  - 'plugins/MxEventChest/active.txt'
   excludeDirectoryFromBackup:
   - 'logs'
   - 'plugins/Backuper/logs'

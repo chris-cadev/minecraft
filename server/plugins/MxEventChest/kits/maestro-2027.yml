@@ -1,0 +1,41 @@
+# Maestro 2027 (15 may 2027) — chica. add-mx-events-spawn-loot.
+permission_required: true
+one_time: true
+cooldown: 0
+items:
+  1:
+    id: BOOK
+    amount: 1
+    name: "&eLibro del Maestro &62027"
+    lore:
+      - "&7Del 15 de mayo."
+  2:
+    id: APPLE
+    amount: 2
+    name: "&cManzanas del Maestro"
+    lore:
+      - "&7La clasica del 15 de mayo."
+display:
+  default:
+    id: BOOK
+    name: "&e&lMaestro &6&l2027"
+    lore:
+      - "&fDetalle: libro y manzanas."
+      - ""
+      - "&71x por jugador. &aClick para reclamar!"
+    item_flags:
+      - HIDE_ATTRIBUTES
+  cooldown:
+    id: BOOK
+    name: "&e&lMaestro &6&l2027"
+    lore:
+      - "&cYa reclamaste este evento."
+    item_flags:
+      - HIDE_ATTRIBUTES
+actions:
+  claim:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;2"
+  error:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;0.1"

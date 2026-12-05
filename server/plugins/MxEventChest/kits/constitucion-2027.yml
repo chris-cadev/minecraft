@@ -1,0 +1,47 @@
+# Constitución 2027 (ventana 2–5 feb 2027, Candelaria el 2) — chica. add-mx-events-spawn-loot.
+permission_required: true
+one_time: true
+cooldown: 0
+items:
+  1:
+    id: BOOK
+    amount: 1
+    name: "&eConstitucion &62027"
+    lore:
+      - "&7Del 5 de febrero, la Carta Magna."
+  2:
+    id: TORCH
+    amount: 4
+    name: "&eAntorcha de la Candelaria"
+    lore:
+      - "&7Luz del 2 de febrero."
+  3:
+    id: BREAD
+    amount: 2
+    name: "&6Tamales"
+    lore:
+      - "&7Los del 2 de febrero se pagan."
+display:
+  default:
+    id: BOOK
+    name: "&e&lConstitucion &6&l2027"
+    lore:
+      - "&fDetalle: libro, antorchas y tamales."
+      - ""
+      - "&71x por jugador. &aClick para reclamar!"
+    item_flags:
+      - HIDE_ATTRIBUTES
+  cooldown:
+    id: BOOK
+    name: "&e&lConstitucion &6&l2027"
+    lore:
+      - "&cYa reclamaste este evento."
+    item_flags:
+      - HIDE_ATTRIBUTES
+actions:
+  claim:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;2"
+  error:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;0.1"

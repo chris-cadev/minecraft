@@ -1,0 +1,39 @@
+# Bandera 2027 (24 feb 2027) — chica. add-mx-events-spawn-loot.
+permission_required: true
+one_time: true
+cooldown: 0
+items:
+  1:
+    id: WHITE_BANNER
+    amount: 1
+    name: "&aBandera &f24Feb &e2027"
+    lore:
+      - "&7Verde, blanco y rojo."
+    banner_data:
+      patterns:
+        - "GREEN;STRIPE_LEFT"
+        - "RED;STRIPE_RIGHT"
+display:
+  default:
+    id: WHITE_BANNER
+    name: "&a&lBandera &f&l24Feb &e&l2027"
+    lore:
+      - "&fDetalle: la bandera tricolor."
+      - ""
+      - "&71x por jugador. &aClick para reclamar!"
+    item_flags:
+      - HIDE_ATTRIBUTES
+  cooldown:
+    id: WHITE_BANNER
+    name: "&a&lBandera &f&l24Feb &e&l2027"
+    lore:
+      - "&cYa reclamaste este evento."
+    item_flags:
+      - HIDE_ATTRIBUTES
+actions:
+  claim:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;2"
+  error:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;0.1"

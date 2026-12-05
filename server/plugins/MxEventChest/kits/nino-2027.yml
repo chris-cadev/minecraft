@@ -1,0 +1,62 @@
+# Niño 2027 / Día del Niño (ventana 29 abr – 1 may 2027) — add-mx-events-spawn-loot.
+# Fuente de verdad en repo: editar aquí + redeploy. 1x por jugador.
+permission_required: true
+one_time: true
+cooldown: 0
+items:
+  1:
+    id: SHIELD
+    amount: 1
+    name: "&bEscudo Nino &e2027"
+    lore:
+      - "&7Para los juegos del 30 de abril."
+  2:
+    id: CAKE
+    amount: 1
+    name: "&6Pastel del Nino"
+    lore:
+      - "&7El pastel no falta el 30 de abril."
+  3:
+    id: WHITE_WOOL
+    amount: 2
+    name: "&fGlobos de Lana"
+    lore:
+      - "&7Globos blancos del festival."
+  4:
+    id: RED_WOOL
+    amount: 2
+    name: "&cGlobos de Lana"
+    lore:
+      - "&7Globos rojos del festival."
+  5:
+    id: PAPER
+    amount: 1
+    name: "&e&lPlaca Nino &6&l2027"
+    lore:
+      - "&7Coleccionable: 30 de abril,"
+      - "&7Dia del Nino."
+      - "&8Guarda tu placa cada ano."
+display:
+  default:
+    id: SHIELD
+    name: "&b&lNino &e&l2027"
+    lore:
+      - "&fLote 1x: escudo, pastel y globos."
+      - ""
+      - "&71x por jugador. &aClick para reclamar!"
+    item_flags:
+      - HIDE_ATTRIBUTES
+  cooldown:
+    id: SHIELD
+    name: "&b&lNino &e&l2027"
+    lore:
+      - "&cYa reclamaste este evento."
+    item_flags:
+      - HIDE_ATTRIBUTES
+actions:
+  claim:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;2"
+  error:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;0.1"

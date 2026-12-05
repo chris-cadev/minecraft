@@ -1,0 +1,60 @@
+# Reyes 2027 (ventana 5–7 ene 2027) — add-mx-events-spawn-loot.
+# Fuente de verdad en repo: editar aquí + redeploy. 1x por jugador.
+permission_required: true
+one_time: true
+cooldown: 0
+items:
+  1:
+    id: BREAD
+    amount: 8
+    name: "&6Rosca de Reyes"
+    lore:
+      - "&7Pan de la Rosca del 6 de enero."
+  2:
+    id: CAKE
+    amount: 1
+    name: "&6Pastel de Reyes"
+    lore:
+      - "&7Para compartir en la partida."
+  3:
+    id: IRON_SHOVEL
+    amount: 1
+    name: "&6Pala Rosca &e2027"
+    lore:
+      - "&7Pala de la Rosca 2027, util en survival."
+    enchants:
+      - "DURABILITY;1"
+    item_flags:
+      - HIDE_ATTRIBUTES
+  4:
+    id: PAPER
+    amount: 1
+    name: "&e&lPlaca Reyes &6&l2027"
+    lore:
+      - "&7Coleccionable: el 6 de enero llegan"
+      - "&7Melchor, Gaspar y Baltasar."
+      - "&8Guarda tu placa cada ano."
+display:
+  default:
+    id: BREAD
+    name: "&6&lReyes &e&l2027"
+    lore:
+      - "&fLote 1x: rosca, pastel y pala."
+      - ""
+      - "&71x por jugador. &aClick para reclamar!"
+    item_flags:
+      - HIDE_ATTRIBUTES
+  cooldown:
+    id: BREAD
+    name: "&6&lReyes &e&l2027"
+    lore:
+      - "&cYa reclamaste este evento."
+    item_flags:
+      - HIDE_ATTRIBUTES
+actions:
+  claim:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;2"
+  error:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;0.1"

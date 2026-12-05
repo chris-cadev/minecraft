@@ -1,0 +1,41 @@
+# Semana Santa 2027 (ventana 28 mar – 4 abr 2027, TENTATIVA: reconfirmar cada ano) — chica. add-mx-events-spawn-loot.
+permission_required: true
+one_time: true
+cooldown: 0
+items:
+  1:
+    id: BREAD
+    amount: 4
+    name: "&6Pan de Vigilia"
+    lore:
+      - "&7De la Semana Santa."
+  2:
+    id: COOKED_COD
+    amount: 4
+    name: "&bPescado de Vigilia"
+    lore:
+      - "&7De la Semana Santa."
+display:
+  default:
+    id: BREAD
+    name: "&b&lSemana Santa &e&l2027"
+    lore:
+      - "&fDetalle: pan y pescado."
+      - ""
+      - "&71x por jugador. &aClick para reclamar!"
+    item_flags:
+      - HIDE_ATTRIBUTES
+  cooldown:
+    id: BREAD
+    name: "&b&lSemana Santa &e&l2027"
+    lore:
+      - "&cYa reclamaste este evento."
+    item_flags:
+      - HIDE_ATTRIBUTES
+actions:
+  claim:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;2"
+  error:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;0.1"

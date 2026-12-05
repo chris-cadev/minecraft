@@ -139,6 +139,25 @@ else
     fetch_modrinth_plugin "$_slug" "${!_var}" "$REPO_ROOT/server/plugins/$_slug.jar"
   done
   unset _pair _slug _var
+  # MxEventChest (add-mx-event-chest-plugin): micro-plugin propio, se compila
+  # localmente con server/plugins-src/mx-event-chest/build.sh (javac + paper-api).
+  # El marker incluye el hash de las fuentes: rebuildea solo si cambió algo.
+  require_var "MXEVENTCHEST_VERSION"
+  _mxsrc="$REPO_ROOT/server/plugins-src/mx-event-chest"
+  _mxjar="$REPO_ROOT/server/plugins/mx-event-chest.jar"
+  _mxmarker="$_mxjar.version"
+  _mxhash="$(cd "$_mxsrc" && cat build.sh plugin.yml config.yml $(find src -name '*.java' | sort) | sha256sum | cut -d' ' -f1)"
+  _mxwant="local/mx-event-chest/$MXEVENTCHEST_VERSION/$_mxhash"
+  if [ -f "$_mxmarker" ] && [ "$(cat "$_mxmarker")" = "$_mxwant" ] && [ -f "$_mxjar" ]; then
+    echo "mx-event-chest already at $MXEVENTCHEST_VERSION"
+  else
+    echo "building mx-event-chest $MXEVENTCHEST_VERSION ..."
+    bash "$_mxsrc/build.sh"
+    cp "$_mxsrc/mx-event-chest.jar" "$_mxjar.tmp"
+    mv "$_mxjar.tmp" "$_mxjar"
+    echo "$_mxwant" > "$_mxmarker"
+  fi
+  unset _mxsrc _mxjar _mxmarker _mxhash _mxwant
 fi
 
 if [ "$FETCH_ONLY" = true ]; then

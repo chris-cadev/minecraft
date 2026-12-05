@@ -1,0 +1,32 @@
+name: MxEventChest
+version: 1.0.0
+main: mx.cadev.eventchest.MxEventChest
+api-version: '1.13'
+author: chris-cadev
+description: Cofre de eventos 1x por jugador en coords fijas + /reclamo con estado compartido.
+commands:
+  reclamo:
+    description: Reclama el lote base del evento activo donde estes.
+    usage: /reclamo
+    permission: mxevent.reclamo
+    permission-message: §cNo tienes permiso para reclamar.
+  mxevent:
+    description: Administra el evento activo (cron/ops).
+    usage: /mxevent <set <kit>|clear|status>
+    permission: mxevent.admin
+  proxevento:
+    description: Dice cuál es el próximo evento y cuánto falta.
+    usage: /proxevento [lista]
+    permission: mxevent.proxevento
+    permission-message: §cNo tienes permiso.
+permissions:
+  mxevent.proxevento:
+    description: Permite consultar el próximo evento.
+    default: true
+permissions:
+  mxevent.reclamo:
+    description: Permite usar /reclamo durante la ventana activa.
+    default: true
+  mxevent.admin:
+    description: Permite fijar/limpiar el evento activo.
+    default: op

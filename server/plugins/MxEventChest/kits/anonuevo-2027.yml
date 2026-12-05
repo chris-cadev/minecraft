@@ -1,0 +1,62 @@
+# Año Nuevo 2027 (ventana 30 dic 2026 – 2 ene 2027) — add-mx-events-spawn-loot.
+# Fuente de verdad en repo: editar aquí + redeploy. 1x por jugador.
+permission_required: true
+one_time: true
+cooldown: 0
+items:
+  1:
+    id: FIREWORK_ROCKET
+    amount: 16
+    name: "&eCohetes Ano Nuevo &62027"
+    lore:
+      - "&7Pirotecnia tricolor para recibir el ano."
+    firework_data:
+      rocket_effects:
+        - "BALL;16711680,16777215,65280;16777215;false;true"
+      power: 1
+  2:
+    id: FIREWORK_STAR
+    amount: 2
+    name: "&eEstrella &62027"
+    lore:
+      - "&7Para fabricar tus propios cohetes."
+    firework_data:
+      star_effect: "BALL;16711680;16777215;false;true"
+  3:
+    id: CAKE
+    amount: 1
+    name: "&6Pastel de Ano Nuevo"
+    lore:
+      - "&7El brindis tambien se come."
+  4:
+    id: PAPER
+    amount: 1
+    name: "&e&lPlaca Ano Nuevo &6&l2027"
+    lore:
+      - "&7Coleccionable: la noche del 31 de diciembre"
+      - "&7despedimos el 2026 y entra el 2027."
+      - "&8Guarda tu placa cada ano."
+display:
+  default:
+    id: FIREWORK_ROCKET
+    name: "&e&lAno Nuevo &6&l2027"
+    lore:
+      - "&fLote 1x: pirotecnia, pastel y placa."
+      - ""
+      - "&71x por jugador. &aClick para reclamar!"
+    item_flags:
+      - HIDE_ATTRIBUTES
+  cooldown:
+    id: FIREWORK_ROCKET
+    name: "&e&lAno Nuevo &6&l2027"
+    lore:
+      - "&cYa reclamaste este evento."
+    item_flags:
+      - HIDE_ATTRIBUTES
+actions:
+  claim:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;2"
+  error:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;0.1"

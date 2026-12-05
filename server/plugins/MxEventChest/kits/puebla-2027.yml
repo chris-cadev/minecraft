@@ -1,0 +1,43 @@
+# Puebla 2027 (5 may 2027, Batalla de Puebla) — chica. add-mx-events-spawn-loot.
+permission_required: true
+one_time: true
+cooldown: 0
+items:
+  1:
+    id: COOKED_BEEF
+    amount: 4
+    name: "&6Comida de Batalla"
+    lore:
+      - "&7Racion del 5 de mayo."
+  2:
+    id: BREAD
+    amount: 2
+    name: "&6Pan de Batalla"
+    lore:
+      - "&7Racion del 5 de mayo."
+display:
+  default:
+    id: COOKED_BEEF
+    name: "&6&lPuebla &e&l2027"
+    lore:
+      - "&fDetalle: comida de batalla."
+      - ""
+      - "&71x por jugador. &aClick para reclamar!"
+    item_flags:
+      - HIDE_ATTRIBUTES
+  cooldown:
+    id: COOKED_BEEF
+    name: "&6&lPuebla &e&l2027"
+    lore:
+      - "&fDetalle: comida de batalla."
+      - ""
+      - "&cYa reclamaste este evento."
+    item_flags:
+      - HIDE_ATTRIBUTES
+actions:
+  claim:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;2"
+  error:
+    1:
+      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;0.1"
