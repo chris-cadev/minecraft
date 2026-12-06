@@ -9,6 +9,8 @@ server/plugins/*.version
 server/plugins-src/*/build/
 server/plugins-src/*/libs/
 server/plugins-src/*/*.jar
+# Paper/Bukkit generated server root config (default, no custom aliases)
+server/commands.yml
 # Bytecode from local syntax checks (applier has no test deps)
 server/scripts/__pycache__/
 *.pyc
