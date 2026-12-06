@@ -33,6 +33,26 @@ services:
     ports:
       - "127.0.0.1:8081:4321"
 
+  # Ingress único (add-bluemap-mapa): sin puertos host (el túnel apunta a
+  # http://caddy:80); ve a www por mcweb y al BlueMap del host por gateway.
+  caddy:
+    image: caddy:2-alpine
+    ports: !reset []
+    networks:
+      - default
+      - mcweb
+
+  # Capturas diarias (add-bluemap-mapa): lee el MC por bind ro del host,
+  # captura contra Caddy en red interna, guarda en el volumen mapa-archivo.
+  snapshot-svc:
+    image: ${WWW_REGISTRY:-registry:5000}/mc-snapshot:${WWW_TAG:-latest}
+    volumes:
+      - /home/chris/services/minecraft:/mc:ro
+    networks:
+      - default
+      - mcweb
+    restart: "no"
+
   applier:
     image: registry:5000/mc-applier:${WWW_TAG:-latest}
     volumes:

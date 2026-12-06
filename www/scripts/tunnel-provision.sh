@@ -104,12 +104,14 @@ else
 fi
 
 # 4. Ingress config (0600; secrets never echoed; sudo: el bind es 65532:700).
+# add-bluemap-mapa: el túnel apunta a Caddy (único ingress: `/` → www,
+# `/mapa/*` → BlueMap). Rollback: volver a http://www:4321 y rerun.
 sudo -n tee "\$TARGET/.cloudflare/config.yml" > /dev/null <<YML
 tunnel: \$ID
 credentials-file: /home/nonroot/.cloudflared/\$ID.json
 ingress:
   - hostname: \$HOSTNAME
-    service: http://www:4321
+    service: http://caddy:80
   - service: http_status:404
 YML
 # Propiedad 65532 en todo el bind: 'tunnel run' (mismo uid) lee config+creds.

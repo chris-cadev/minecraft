@@ -1,0 +1,22 @@
+# Caddy — único ingress del stack (add-bluemap-mapa).
+# :80 interno (sin puertos host en labserv: el túnel apunta a http://caddy:80).
+# `/` → www (Astro); `/mapa/*` → BlueMap en el host MC (strip del prefijo con
+# handle_path, receta oficial BlueMap) vía host-gateway (mismo patrón que applier).
+{
+	admin off
+}
+
+:80 {
+	# /mapa sin barra -> canónica con barra (handle_path solo cubre /mapa/*).
+	# OJO: `redir` con 2 args trata el primero como matcher; el `*`
+	# explícito evita que trague el destino (bug que dejaba /mapa en 404).
+	handle /mapa {
+		redir * /mapa/ permanent
+	}
+
+	handle_path /mapa/* {
+		reverse_proxy host.docker.internal:8100
+	}
+
+	reverse_proxy www:4321
+}
