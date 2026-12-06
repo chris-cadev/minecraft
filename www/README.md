@@ -252,11 +252,13 @@ Servicios e imágenes (`WWW_REGISTRY` por defecto `registry:5000`,
 
 | Servicio | Imagen | labserv001 | Notas |
 |---|---|---|---|
-| `www` | `registry:5000/mc-www` | sin puertos host (`expose: 4321` en red `mcweb`) | `PUBLIC_ONLY=1`, `UMAMI_*`; ingress solo por el túnel |
+| `www` | `registry:5000/mc-www` | sin puertos host (`expose: 4321` en red `mcweb`) | `PUBLIC_ONLY=1`, `UMAMI_*`; ingress por Caddy (ver abajo) |
+| `caddy` | `caddy:2-alpine` | sin puertos host (el túnel apunta a `http://caddy:80`) | único ingress: `/` → `www:4321`, `/mapa/*` → BlueMap del host MC (`host.docker.internal:8100`, `Caddyfile` versionado) |
 | `admin` | `registry:5000/mc-admin` | `127.0.0.1:8081:4321` (interno) | Basic Auth, `APPLIER_URL=http://applier:18080` |
 | `applier` | `registry:5000/mc-applier` | sin publicar | `RCON_HOST=host.docker.internal`, `rcon.env` montado `:ro` |
 | `cloudflare` | `cloudflare/cloudflared:2026.10.7` | efímero (`run --rm`) | provisioning: `login` / `create` / `route dns`; bind `./.cloudflare:/home/nonroot/.cloudflared` |
-| `www_cloudflare` | `cloudflare/cloudflared:2026.10.7` | persistente (`tunnel run ${WWW_TUNNEL:-mc_www}`, red `mcweb`) | ingress `mc.chrislabs.net -> http://www:4321`; mismo bind que `cloudflare` |
+| `www_cloudflare` | `cloudflare/cloudflared:2026.10.7` | persistente (`tunnel run ${WWW_TUNNEL:-mc_www}`, red `mcweb`) | ingress `mc.chrislabs.net -> http://caddy:80`; mismo bind que `cloudflare` |
+| `snapshot-svc` | `registry:5000/mc-snapshot` | bajo demanda (`run --rm`, red `mcweb`, sin puertos) | lee el MC por bind ro, captura contra Caddy, guarda en volumen `mapa-archivo` |
 
 ```sh
 mise run www:build             # docker compose build (3 imágenes, sin secretos horneados)
@@ -320,13 +322,78 @@ tunnel: <ID del tunnel mc_www>
 credentials-file: /home/nonroot/.cloudflared/<ID>.json
 ingress:
   - hostname: mc.chrislabs.net
-    service: http://www:4321
+    service: http://caddy:80
   - service: http_status:404
 ```
 
+(`http://caddy:80` desde add-bluemap-mapa: Caddy es el único ingress y
+reparte `/` → www y `/mapa/*` → BlueMap. Si `route dns` reclama
+`record with that host already exists` (restos de un túnel anterior),
+reintentar con `--overwrite-dns` antes de `route dns`.)
+
 Luego `mise run www:deploy`; el edge de Cloudflare sirve
 `https://mc.chrislabs.net` vía el túnel y ningún puerto host queda
-publicado para `www`.
+publicado (tampoco para Caddy ni BlueMap: el 8100 solo lo consume Caddy
+por `host-gateway`).
+
+### Rollback del ingress (volver a www directo)
+
+Si Caddy/BlueMap dan problemas, el sitio vuelve a servirse sin ellos:
+
+```sh
+# 1. En labserv001, re-apuntar el túnel a www (sudo: el bind es 65532:700):
+sudo tee ~/services/net.chrislabs/mc/www/.cloudflare/config.yml > /dev/null <<YML
+tunnel: <ID del tunnel mc_www>
+credentials-file: /home/nonroot/.cloudflared/<ID>.json
+ingress:
+  - hostname: mc.chrislabs.net
+    service: http://www:4321
+  - service: http_status:404
+YML
+# 2. Reiniciar el sidecar para que tome la config:
+cd ~/services/net.chrislabs/mc/www && docker compose -f docker-compose.yml -f docker-compose.labserv001.yml up -d --force-recreate www_cloudflare
+# 3. Verificar: https://mc.chrislabs.net/ → 200 (y `/mapa/` deja de existir)
+```
+
+Comandos verificados tal cual: `tee` + `up -d --force-recreate www_cloudflare`
+y `curl -s -o /dev/null -w "%{http_code}" https://mc.chrislabs.net/`.
+
+### Mapa del survival (`/mapa/`) y archivo diario
+
+Caddy reparte: `/` → www, `/mapa/*` → BlueMap del host Paper
+(`host.docker.internal:8100`, receta oficial con `handle_path`).
+BlueMap renderiza solo el overworld (`maps/world.conf`, radio ±5000,
+`Supervivencia`) y su scheduler interno lo mantiene al día
+(`full-update-interval: 1440` + watcher); no hay cron de render.
+
+El archivo diario lo hace `snapshot-svc` (imagen `mc-snapshot`,
+`www/snapshots/`): lee todos los homes de SimpleTP
+(`homes.mv.db` vía el H2 del propio plugin, sobre una copia — nunca el
+vivo), fallback a `world/players/data/*.dat` para whitelisteados sin
+homes, y por cada punto captura cenital (`flat` 300) + vista
+(`perspective` 150 con rotación/tilt del yaw/pitch) a
+`mapa-archivo:/archivo/<fecha>/<jugador>[-<home>]-{cenital,vista}.png`.
+
+```sh
+mise run www:build             # incluye mc-snapshot
+mise run www:push               # incluye mc-snapshot
+mise run www:deploy             # sync compose + Caddyfile + snapshot-run.sh, pull, up
+```
+
+Cron diario (una vez, en labserv001; genera `snapshot-cron.log` en el target):
+
+```sh
+(crontab -l 2>/dev/null; echo "30 3 * * * $HOME/services/net.chrislabs/mc/www/snapshot-run.sh >> $HOME/services/net.chrislabs/mc/www/snapshot-cron.log 2>&1") | crontab -
+```
+
+Verificar un run manual (en labserv001, dentro del target):
+
+```sh
+SNAPSHOT_FECHA=$(date +%F) docker compose -f docker-compose.yml -f docker-compose.labserv001.yml run --rm snapshot-svc
+docker compose -f docker-compose.yml -f docker-compose.labserv001.yml run --rm --entrypoint sh snapshot-svc -c "ls /archivo/$(date +%F)/"
+```
+Nether/End fuera en v1; `ffmpeg`/timelapse explícitamente fuera
+(se retoma con los PNG ya archivados).
 
 ### Calentador del landing (warmer público)
 
