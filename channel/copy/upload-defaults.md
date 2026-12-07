@@ -13,18 +13,26 @@
 - Series: `RECOPILACIÓN`, `GAMEPLAY`, `TUTORIAL`.
 - Ejemplo: `[RECOPILACIÓN] La caída del puente | Otro Server`
 
-## Plantilla de descripción
+## Plantilla de descripción (sin redes por ahora)
 
 ```
 <Título del video> — Otro Server de Minecraft 🌵
 
-Juega con nosotros 👉 https://mc.chrislabs.net
-Discord del grupo 👉 https://mc.chrislabs.net/discord
+En este video: <qué pasa en ESTE video, 1–3 líneas>
 
 Serie: <RECOPILACIÓN/GAMEPLAY/TUTORIAL> · Fecha: <YYYY-MM-DD>
 
 #minecraft #otroserver #minecraftespañol
 ```
+
+La descripción de cada video vive en `videos/exports/<nombre>.meta.toml`,
+generada desde `channel/copy/templates/` (base + hijo por serie).
+Si un día vuelven las redes, se agregan al template, no al código.
+
+Convención de voz para capítulos: primera persona del presente, verbo de acción
+al inicio (`Reviso los cofres`, `Cruzo el lago`, `Las encierro`) — legibles y
+certeros sobre la acción del video, sin clickbait. El autogenerado propone;
+la voz final se pule en la revisión.
 
 ## Tags base
 
@@ -33,5 +41,5 @@ Serie: <RECOPILACIÓN/GAMEPLAY/TUTORIAL> · Fecha: <YYYY-MM-DD>
 ## Reglas
 
 - No prometer monetización, premios ni fechas que no existan.
-- Todo link de la descripción sale de `channel/copy/links.md`, no de memoria.
+- Sin redes en la descripción por ahora (ni web ni Discord/Twitch).
 - El archivo final sale de `videos/exports/` con nombre `YYYY-MM-DD_serie_titulo`.

@@ -38,6 +38,7 @@ def main(argv=None):
         fmt, streams = info.get("format", {}), info.get("streams", [])
         video = next((s for s in streams if s.get("codec_type") == "video"), {})
         st = f.stat()
+        meta = f.parent / f"{f.stem}.meta.toml"
         items.append({
             "name": f.name,
             "path": str(f),
@@ -46,6 +47,8 @@ def main(argv=None):
             "duration_s": round(float(fmt.get("duration", 0) or 0)),
             "width": video.get("width", 0),
             "height": video.get("height", 0),
+            "has_meta": meta.exists(),
+            "meta_path": str(meta),
         })
     print(json.dumps({"items": items}, ensure_ascii=False))
 

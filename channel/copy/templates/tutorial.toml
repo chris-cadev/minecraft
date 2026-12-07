@@ -1,0 +1,13 @@
+inherits = "base"
+
+[video]
+tags = ["como jugar minecraft", "tutorial minecraft español", "servidor minecraft", "minecraft para principiantes"]
+
+[description]
+header = """Qué onda gente, hoy te explico paso a paso 🌵"""
+body = """{{description}}
+
+Capítulos:
+00:00 [ESCRIBE AQUÍ de qué trata]
+01:00 [ESCRIBE AQUÍ el primer paso]
+05:00 [ESCRIBE AQUÍ el resultado]"""

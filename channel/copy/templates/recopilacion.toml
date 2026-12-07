@@ -1,0 +1,13 @@
+inherits = "base"
+
+[video]
+tags = ["mejores momentos minecraft", "recopilación minecraft español", "otro server minecraft", "minecraft clips español"]
+
+[description]
+header = """Qué onda gente, lo mejor de estos días en Otro Server 🌵"""
+body = """{{description}}
+
+Capítulos:
+00:00 [ESCRIBE AQUÍ el mejor momento]
+01:00 [ESCRIBE AQUÍ el segundo clip]
+05:00 [ESCRIBE AQUÍ el cierre]"""

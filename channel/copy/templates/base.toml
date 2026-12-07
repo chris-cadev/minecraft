@@ -1,0 +1,19 @@
+[video]
+title = "[{{serie_label}}] {{titulo}} | Otro Server"
+tags = ["otro server", "minecraft español", "servidor minecraft", "whitelist", "java bedrock"]
+privacy = "private"
+category = "20"
+
+[description]
+header = """Qué onda gente, nuevo video en Otro Server 🌵"""
+body = """{{description}}
+
+Capítulos:
+00:00 [ESCRIBE AQUÍ el primer momento]
+01:00 [ESCRIBE AQUÍ el segundo momento]
+05:00 [ESCRIBE AQUÍ el cierre]"""
+footer = """Si te gustó deja tu like, comenta y suscríbete para los que siguen.
+
+Juego: Minecraft / Server: Otro Server / Grabado el {{fecha_corta}}
+
+#minecraft #otroserver #minecraftespañol"""

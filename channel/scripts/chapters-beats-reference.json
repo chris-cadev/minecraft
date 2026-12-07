@@ -1,0 +1,25 @@
+{
+  "video": "Capturando Vacas (2026-12-04)",
+  "nota": "Capítulos manuales publicados a mano. Referencia para evaluar cobertura narrativa del auto.",
+  "manual": [
+    ["00:00", "Ando por el campo"],
+    ["01:02", "Reviso los cofres de la base"],
+    ["01:24", "Exploro el terreno y subo a lo alto"],
+    ["02:14", "Bajo a excavar y encuentro la cueva"],
+    ["03:34", "Reviso mi inventario y crafteo"],
+    ["05:08", "Construyo con piedra"],
+    ["07:04", "Llego a la orilla y me meto al agua"],
+    ["09:17", "Cruzo las plataformas de madera"],
+    ["10:39", "Entro a la cueva y saco la cuerda"],
+    ["12:12", "Veo que las vacas se acercan"],
+    ["13:54", "Las encierro en la cerca de piedra"]
+  ],
+  "beats": {
+    "enderman": ["enderman"],
+    "cofres": ["cofre", "cofres", "inventario", "crafteo", "recursos", "herramientas"],
+    "terreno": ["terreno", "campo", "explorando", "excavar", "excavación"],
+    "cueva": ["cueva", "cuevas", "túnel", "fondo", "minando"],
+    "corral": ["corral", "cerca", "encierro", "patio", "granja"],
+    "cruce": ["cruce", "cruzo", "bote", "agua", "lago", "orilla", "nado", "plataformas"]
+  }
+}

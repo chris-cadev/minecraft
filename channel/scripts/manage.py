@@ -41,6 +41,8 @@ def parse_args(argv=None):
     s.add_argument("--title")
     s.add_argument("--description")
     s.add_argument("--tags")
+    s.add_argument("--from-file", dest="from_file", default="",
+                   help=".meta.toml generado por prefill.py --write")
 
     s = sub.add_parser("thumbnail")
     s.add_argument("video_id")
@@ -117,12 +119,24 @@ def cmd_privacy(service, args):
 def cmd_metadata(service, args):
     item = full_snippet(service, args.video_id)
     sn = dict(item["snippet"])
-    if args.title is not None:
-        sn["title"] = args.title
-    if args.description is not None:
-        sn["description"] = args.description
-    if args.tags is not None:
-        sn["tags"] = [t.strip() for t in args.tags.split(",") if t.strip()]
+    if args.from_file:
+        from meta import check_metadata, load_sidecar
+        meta = load_sidecar(Path(args.from_file))
+        missing = check_metadata(meta)
+        if missing:
+            die(f"{args.from_file} trae placeholders sin resolver: {', '.join(missing)} (edítalo primero)")
+        sn["title"] = meta["title"]
+        sn["description"] = meta["description"]
+        sn["tags"] = meta["tags"]
+        if meta.get("category"):
+            sn["categoryId"] = meta["category"]
+    else:
+        if args.title is not None:
+            sn["title"] = args.title
+        if args.description is not None:
+            sn["description"] = args.description
+        if args.tags is not None:
+            sn["tags"] = [t.strip() for t in args.tags.split(",") if t.strip()]
     api_call(service.videos().update, part="snippet",
              body={"id": args.video_id, "snippet": sn})
     print(f"OK: metadata de {args.video_id} actualizada (snippet completo re-enviado)")
