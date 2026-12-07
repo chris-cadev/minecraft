@@ -22,6 +22,7 @@ maqueta de referencia (no editar):
 | `index.html` whitelist `#whitelist` (`.tarjeta-form` + `.confirmacion`) | `src/components/WhitelistForm.astro` + `src/pages/api/whitelist.ts` (POST) | pendiente (2.1/3.2) |
 | `index.html` pie (`.pie`) | `src/components/Footer.astro` | pendiente (2.1) |
 | `index.html` → página | `src/pages/index.astro` (compone todo lo anterior) | pendiente (2.1) |
+| (fuera de referencia: canal YouTube) | `src/lib/videos.ts` (catálogo) + `src/components/VideoYoutube.astro` (fachada youtube-nocookie) + `src/components/VideosTeaser.astro` (`#videos` en portada) + `src/pages/videos.astro` (lista scrolleable) | hecho (add-videos-seccion) |
 | `admin.html` tabla `#tabla` + pills/acciones | `src/pages/admin/` (layout propio + tabla + acciones) | pendiente (4.1/4.2) |
 | `styles.css` `:root` + base | `src/styles/tokens.css` + `src/styles/global.css` | hecho (1.2) |
 | `styles.css` por sección | estilos por componente (mismo dueño que el markup) | pendiente (2.1/4.1) |
@@ -55,6 +56,14 @@ npm run test:ui   # UI en Chromium real: Lightbox + reproductor de vídeo
   vídeo, clic real que alterna reproducción y nombre accesible, vuelta al
   badge al terminar, ninguna duración en el control ni en los pies, y el
   token de radio aplicado a vídeo, tarjeta y botón.
+- `test/video-youtube.test.mjs` — embeds de YouTube (`/videos` y teaser):
+  fachadas con UTM, clic real que inyecta el iframe nocookie y regresión
+  del cuadrito (el iframe llena el marco 16/9 ±2px, nunca 300×150).
+
+Regla de embeds: todo estilo de nodos que crea JS (botones e iframes
+inyectados) vive en `src/styles/embeds.css` global, nunca en un `<style>`
+con alcance de Astro — Astro no propaga `data-astro-cid` a esos nodos y la
+regla con alcance jamás les aplica (ese fue el bug del cuadrito).
 
 Ambas usan las fixtures compartidas `test/fixtures.mjs` (Chromium + CDP, sin
 dependencias de npm). Necesitan `chromium` en el PATH
