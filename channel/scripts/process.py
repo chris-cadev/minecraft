@@ -60,8 +60,8 @@ def parse_args(argv=None):
     p.add_argument("--min-cut", type=float, default=2.0, help="corte minimo en s (default 2)")
     p.add_argument("--padding", type=float, default=0.3, help="padding conservado en bordes de corte en s (default 0.3)")
     p.add_argument("--preset", default="medium", help="preset x264 (default medium)")
-    p.add_argument("--dry-run", action="store_true", help="reporta cortes sin escribir nada en exports/")
-    p.add_argument("--force", action="store_true", help="sobreescribe el MP4 destino si ya existe")
+    p.add_argument("--dry-run", action="store_true", help="vista previa: reporta cortes sin escribir nada en exports/")
+    p.add_argument("--force", action="store_true", help="sobrescribe el MP4 destino si ya existe")
     return p.parse_args(argv)
 
 
@@ -282,7 +282,7 @@ def main(argv=None):
     out_name = f"{fecha}_{args.serie}_{titulo}.mp4"
     out_path = (DEFAULT_EXPORTS_DIR / out_name).resolve()
     if out_path.exists() and not args.force and not args.dry_run:
-        die(f"ya existe {out_path}. Re-corre con --force para reemplazarlo.")
+        die(f"ya existe {out_path}. Re-corre con --force para sobrescribirlo.")
     if not args.dry_run:
         out_path.parent.mkdir(parents=True, exist_ok=True)
 

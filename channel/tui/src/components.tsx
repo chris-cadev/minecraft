@@ -1,37 +1,162 @@
 import React, {useState} from 'react';
 import {Box, Text, useInput, usePaste} from 'ink';
 
-export type Item = {label: string; value: string};
+export type Item = {label: string; value: string; detail?: string; badge?: 'toml' | 'notoml' | 'private' | 'unlisted' | 'public'};
 
-export function Select({items, onSelect, onBack}: {
-  items: Item[];
-  onSelect: (value: string) => void;
-  onBack?: () => void;
-}) {
-  const [i, setI] = useState(0);
-  useInput((input, key) => {
-    if (key.upArrow) setI(v => (v + items.length - 1) % items.length);
-    else if (key.downArrow) setI(v => (v + 1) % items.length);
-    else if (key.return) onSelect(items[i].value);
-    else if (key.escape && onBack) onBack();
-  });
+export const BRAND = {accent: '#9fd08a', warn: 'yellow' as const, danger: 'red' as const};
+
+export function truncate(s: string, w: number): string {
+  const width = Math.max(20, w);
+  if (s.length <= width) return s;
+  return s.slice(0, width - 1) + '…';
+}
+
+export function termWidth(): number {
+  return Math.max(60, process.stdout.columns ?? 80);
+}
+
+export function Badge({kind}: {kind: NonNullable<Item['badge']>}) {
+  if (kind === 'toml') return <Text color="green">[toml] </Text>;
+  if (kind === 'notoml') return <Text color="yellow">[sin toml] </Text>;
+  if (kind === 'private') return <Text color="yellow">[privado] </Text>;
+  if (kind === 'unlisted') return <Text color="blue">[no listado] </Text>;
+  return <Text color="green">[público] </Text>;
+}
+
+export function Header({crumb, title}: {crumb: string; title: string}) {
   return (
     <Box flexDirection="column">
-      {items.map((it, n) => (
-        <Text key={it.value + n} color={n === i ? 'green' : undefined}>
-          {n === i ? '❯ ' : '  '}{it.label}
-        </Text>
-      ))}
-      <Text dimColor>↑↓ elegir · Enter confirmar · Esc volver</Text>
+      <Text dimColor>{crumb}</Text>
+      <Text bold color={BRAND.accent}>{title}</Text>
+      <Text dimColor>{'─'.repeat(Math.min(48, Math.max(20, termWidth() - 8)))}</Text>
     </Box>
   );
 }
 
-export function TextInput({initial = '', onSubmit, onBack, multiline = false}: {
+export function HelpLine({text}: {text?: string}) {
+  return <Text dimColor>{text ?? '↑↓ elegir · 1-9 atajo · / filtrar · Enter confirmar · Esc volver'}</Text>;
+}
+
+export function ProgressBar({pct, label}: {pct: number; label?: string}) {
+  const p = Math.max(0, Math.min(100, Math.round(pct)));
+  const cells = 20;
+  const full = Math.round((p / 100) * cells);
+  const bar = '█'.repeat(full) + '░'.repeat(cells - full);
+  return <Text color="green">{`${bar} ${p}%${label ? ` ${label}` : ''}`}</Text>;
+}
+
+export function parseProgress(line: string): number | null {
+  const m = line.match(/progreso:\s*(\d+)%/i);
+  if (!m) return null;
+  return Math.max(0, Math.min(100, parseInt(m[1], 10)));
+}
+
+// Límites YouTube (documentados en channel/copy/upload-defaults.md)
+export const YT_LIMITS = {title: 100, description: 5000, tags: 500};
+
+export function lenLimit(s: string, lim: number): string {
+  return `${s.length}/${lim}`;
+}
+
+export function validateTitle(t: string): string | null {
+  if (t.length > YT_LIMITS.title)
+    return `Título ${t.length}/${YT_LIMITS.title}: recorta ${t.length - YT_LIMITS.title} caracteres`;
+  if (!t.trim()) return 'Título vacío: escribe 2–4 palabras';
+  return null;
+}
+
+export function validateTags(tags: string): string | null {
+  if (tags.length > YT_LIMITS.tags)
+    return `Tags ${tags.length}/${YT_LIMITS.tags}: quita ${tags.length - YT_LIMITS.tags} caracteres`;
+  return null;
+}
+
+export function validateDescription(d: string): string | null {
+  if (d.length > YT_LIMITS.description)
+    return `Descripción ${d.length}/${YT_LIMITS.description}: recorta ${d.length - YT_LIMITS.description} caracteres`;
+  return null;
+}
+
+const JARGON = ['difusa', 'vlm', 'overwrite', 'dry-run', '--force'];
+export function titleWarning(title: string, slugWords: number): string | null {
+  const low = title.toLowerCase();
+  const hit = JARGON.find(j => low.includes(j));
+  if (hit) return `El título trae jerga interna (${hit}): quítala antes de subir`;
+  if (slugWords > 6) return `Título largo (${slugWords} palabras en el archivo): apunta a 2–4 palabras`;
+  return null;
+}
+
+export function Select({items, onSelect, onBack, filterable = false, crumb, title}: {
+  items: Item[];
+  onSelect: (value: string) => void;
+  onBack?: () => void;
+  filterable?: boolean;
+  crumb?: string;
+  title?: string;
+}) {
+  const [i, setI] = useState(0);
+  const [query, setQuery] = useState('');
+  const [filtering, setFiltering] = useState(false);
+  const visible = query
+    ? items.filter(it => (it.label + ' ' + (it.detail ?? '')).toLowerCase().includes(query.toLowerCase()))
+    : items;
+  // Ventana por alto de terminal (paginación simple)
+  const maxRows = Math.max(5, (process.stdout.rows ?? 24) - 10);
+  const capped = visible.slice(0, Math.max(maxRows, 10));
+  const shownCount = capped.length;
+  const sel = Math.min(i, Math.max(0, shownCount - 1));
+
+  useInput((input, key) => {
+    if (filtering) {
+      if (key.return) { setFiltering(false); return; }
+      if (key.escape) { setQuery(''); setFiltering(false); setI(0); return; }
+      if (key.backspace || key.delete) { setQuery(q => q.slice(0, -1)); setI(0); return; }
+      if (input && !key.ctrl && !key.meta) { setQuery(q => q + input); setI(0); return; }
+      return;
+    }
+    if (filterable && input === '/') { setFiltering(true); return; }
+    if (/^[1-9]$/.test(input ?? '') && !key.ctrl && !key.meta) {
+      const n = parseInt(input, 10) - 1;
+      if (n < shownCount) onSelect(capped[n].value);
+      return;
+    }
+    if (key.escape && query) { setQuery(''); setI(0); return; }
+    if (key.upArrow) setI(v => (v + shownCount - 1) % Math.max(1, shownCount));
+    else if (key.downArrow) setI(v => (v + 1) % Math.max(1, shownCount));
+    else if (key.return && shownCount > 0) onSelect(capped[sel].value);
+    else if (key.escape && onBack) onBack();
+  });
+  const w = termWidth() - 6;
+  return (
+    <Box flexDirection="column">
+      {crumb && title && <Header crumb={crumb} title={title} />}
+      {filterable && (filtering || query) && (
+        <Text color="cyan">{filtering ? `filtrar: ${query}█ (Enter listo, Esc limpiar)` : `filtro: ${query} (Esc limpiar)`}</Text>
+      )}
+      {capped.map((it, n) => (
+        <Box key={it.value + n} flexDirection="column">
+          <Text color={n === sel ? 'green' : undefined}>
+            {n === sel ? '❯ ' : '  '}{it.badge && <Badge kind={it.badge} />}{truncate(it.label, w)}
+          </Text>
+          {it.detail && <Text dimColor>    {truncate(it.detail, w)}</Text>}
+        </Box>
+      ))}
+      {visible.length > shownCount && (
+        <Text dimColor>… {visible.length - shownCount} más (filtra con / para acotar)</Text>
+      )}
+      {visible.length === 0 && <Text color="yellow">Sin resultados para "{query}" (Esc limpia)</Text>}
+      <HelpLine />
+    </Box>
+  );
+}
+
+export function TextInput({initial = '', onSubmit, onBack, multiline = false, limit, warn}: {
   initial?: string;
   onSubmit: (value: string) => void;
   onBack?: () => void;
   multiline?: boolean;
+  limit?: number;
+  warn?: string | null;
 }) {
   const [text, setText] = useState(initial);
   const [cursor, setCursor] = useState(initial.length);
@@ -69,7 +194,7 @@ export function TextInput({initial = '', onSubmit, onBack, multiline = false}: {
     if (target < 0 || target >= lines.length) return pos;
     const want = goalCol ?? colOf(pos);
     let tacc = 0;
-    for (let l = 0; l < target; l++) tacc += lines[l].length + 1;
+    for (let l = 0; l < target; tacc += lines[l].length + 1, l++) {}
     setGoalCol(want);
     return tacc + Math.min(want, lines[target].length);
   };
@@ -119,6 +244,10 @@ export function TextInput({initial = '', onSubmit, onBack, multiline = false}: {
   return (
     <Box flexDirection="column" width="100%">
       <Text wrap="wrap">❯ {display}</Text>
+      {typeof limit === 'number' && (
+        <Text color={text.length > limit ? 'red' : 'green'}>{lenLimit(text, limit)}</Text>
+      )}
+      {warn && <Text color="yellow">{warn}</Text>}
       <Text dimColor>{hint}</Text>
     </Box>
   );
