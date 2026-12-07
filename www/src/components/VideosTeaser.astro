@@ -1,0 +1,27 @@
+---
+import VideoYoutube from './VideoYoutube.astro';
+import { VIDEOS } from '../lib/videos';
+import '../styles/guias.css';
+
+const ultimo = VIDEOS[0];
+---
+{ultimo && (
+<section class="seccion" id="videos" aria-labelledby="titulo-videos">
+  <div class="contenedor">
+    <p class="kicker">Videos del server</p>
+    <h2 id="titulo-videos">Mira cómo se juega acá</h2>
+    <p class="descripcion">Tutoriales y gameplays del canal: qué hacer ya adentro de los mundos. El más reciente primero.</p>
+    <div class="rejilla-guias">
+      <article class="guia" aria-labelledby={`video-${ultimo.id}`}>
+        <p class="guia-numero">Lo último del canal</p>
+        <h3 id={`video-${ultimo.id}`}>{ultimo.titulo}</h3>
+        <figure class="captura">
+          <VideoYoutube youtubeId={ultimo.youtubeId} titulo={ultimo.titulo} />
+          <figcaption>{ultimo.descripcion}</figcaption>
+        </figure>
+      </article>
+    </div>
+    <p style="margin:16px 0 0"><a class="btn btn-fantasma" href="/videos">Ver todos los videos</a></p>
+  </div>
+</section>
+)}

@@ -1,0 +1,65 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import VideoYoutube from '../components/VideoYoutube.astro';
+import { VIDEOS, videoUrl } from '../lib/videos';
+import '../styles/guias.css';
+---
+<Base
+  title="Videos del server · Otro Server de Minecraft"
+  description="Tutoriales y gameplays de Otro Server de Minecraft: random teleport, granjas y vida en los mundos con whitelist."
+>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <Header />
+  <main id="contenido">
+    <section class="portada" aria-labelledby="titulo-videos">
+      <div class="contenedor">
+        <p class="kicker">Canal del server</p>
+        <h1 id="titulo-videos">Videos <span class="bloque-verde">del server,</span> para ver a tu ritmo.</h1>
+        <p class="descripcion">Tutoriales cortos y gameplays de los mundos: qué hacer ya adentro. Los más recientes primero. Los videos solo cargan de YouTube cuando les das reproducir.</p>
+        <div class="acciones">
+          <a class="btn btn-primario" href="#lista">Ver los videos</a>
+          <a class="btn btn-fantasma" href="/">Volver a la guía</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion" id="lista" aria-labelledby="titulo-lista">
+      <div class="contenedor">
+        <p class="kicker">{VIDEOS.length} videos</p>
+        <h2 id="titulo-lista">Todos los videos</h2>
+        <div class="pasos">
+          {VIDEOS.map((v) => (
+            <article class="guia paso" aria-labelledby={`video-${v.id}`}>
+              <p class="guia-numero">Del canal</p>
+              <h3 id={`video-${v.id}`}>{v.titulo}</h3>
+              <p style="color:var(--texto-suave);margin:0 0 12px">{v.descripcion}</p>
+              <figure class="captura">
+                <VideoYoutube youtubeId={v.youtubeId} titulo={v.titulo} />
+                <figcaption>
+                  <a href={videoUrl(v)} target="_blank" rel="noopener">Ver en YouTube</a>
+                </figcaption>
+              </figure>
+            </article>
+          ))}
+        </div>
+        <p class="aviso">¿Aún no entras? Pide acceso desde <a href="/#whitelist">el formulario de la guía</a>.</p>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .portada{padding:56px 0 40px;border-bottom:1px solid var(--borde)}
+  .portada h1{
+    font-family:var(--font-display);
+    font-size:clamp(26px,4.4vw,42px);
+    line-height:1.15;letter-spacing:-.01em;
+    margin:0 0 16px;color:#fff;
+  }
+  .portada h1 .bloque-verde{color:var(--verde)}
+  .acciones{display:flex;flex-wrap:wrap;gap:16px;margin:0 0 16px}
+  #lista{scroll-margin-top:80px}
+</style>

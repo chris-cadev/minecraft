@@ -1,0 +1,49 @@
+---
+/**
+ * Fachada liviana de YouTube con mejora progresiva.
+ * SSR: enlace a youtu.be con thumbnail (cero bytes de YouTube hasta el clic).
+ * Con JS: el clic reemplaza la fachada por el iframe youtube-nocookie con autoplay.
+ * Sin JS: queda el enlace, que sí sirve.
+ *
+ * Los estilos viven en `src/styles/embeds.css` (global, importado en
+ * Base.astro): Astro no propaga `data-astro-cid` a los nodos que crea el
+ * script (el iframe), así que un <style> con alcance jamás les aplicaría.
+ */
+interface Props {
+  youtubeId: string;
+  titulo: string;
+}
+
+import { VIDEO_UTM } from '../lib/videos';
+
+const { youtubeId, titulo } = Astro.props;
+const url = `https://youtu.be/${youtubeId}?${VIDEO_UTM}`;
+const thumb = `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`;
+---
+
+<div class="video-youtube" data-youtube={youtubeId} data-titulo={titulo}>
+  <a class="video-fachada" href={url} target="_blank" rel="noopener" aria-label={`Ver ${titulo} en video (abre YouTube)`}>
+    <img src={thumb} alt={`Miniatura del video: ${titulo}`} width="480" height="360" loading="lazy" />
+    <span class="video-play" aria-hidden="true"><span class="video-tri"></span></span>
+  </a>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-youtube]').forEach((caja) => {
+    const id = caja.dataset.youtube ?? '';
+    const titulo = caja.dataset.titulo ?? 'video';
+    if (!id || caja.dataset.activo) return;
+    caja.dataset.activo = '1';
+    const enlace = caja.querySelector('a.video-fachada');
+    enlace?.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      const marco = document.createElement('iframe');
+      marco.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0`;
+      marco.title = titulo;
+      marco.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
+      marco.setAttribute('allowfullscreen', '');
+      caja.replaceChildren(marco);
+      (marco as HTMLElement).focus?.();
+    });
+  });
+</script>

@@ -1,0 +1,60 @@
+/* Estilos globales de embeds con mejora progresiva (VideoPlayer, VideoYoutube).
+   REGLA: todo estilo de nodos que crea JS vive aquí, nunca en un <style>
+   con alcance de Astro. Astro no propaga `data-astro-cid` a los nodos que
+   el script inyecta (botones, iframes), así que una regla con alcance jamás
+   les aplica y el iframe cae a su tamaño por defecto (300×150, el "cuadrito").
+   Las fachadas SSR sí pueden llevar estilo con alcance en su componente;
+   lo dinámico (cajas que reciben nodos, controles e iframes) vive aquí. */
+
+/* --- VideoYoutube: fachada + marco 16/9 + iframe inyectado al clic --- */
+.video-youtube{display:block;width:100%;aspect-ratio:16/9;background:#000;border:1px solid var(--borde-claro);border-radius:var(--radio);overflow:hidden}
+.video-fachada{position:relative;display:block;width:100%;height:100%}
+.video-fachada img{display:block;width:100%;height:100%;object-fit:cover}
+.video-play{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.18)}
+.video-tri{width:0;height:0;margin-left:4px;border-top:12px solid transparent;border-bottom:12px solid transparent;border-left:20px solid rgba(255,255,255,.95);filter:drop-shadow(0 1px 4px rgba(0,0,0,.6))}
+.video-fachada:hover .video-tri{border-left-color:var(--ambar-suave)}
+.video-youtube iframe{width:100%;height:100%;border:0;display:block;aspect-ratio:16/9}
+
+/* --- VideoPlayer: reproductor local (ver componente para el contrato) --- */
+.video-caja{position:relative;display:block}
+.video-caja video{display:block;width:100%}
+
+/* Un único botón a todo el fotograma: en pausado muestra el badge, en
+   reproducción queda transparente y captura el clic para pausar. */
+.video-control{
+  position:absolute;inset:0;
+  display:grid;place-items:center;
+  width:100%;height:100%;
+  margin:0;padding:0;
+  background:transparent;border:0;border-radius:var(--radio);
+  cursor:pointer;
+}
+.video-badge{
+  position:relative;display:grid;place-items:center;
+  width:56px;height:56px;
+  background:rgba(18,23,19,.88);
+  border:1px solid var(--borde-claro);
+  border-radius:var(--radio);
+  transition:opacity 160ms ease-out,border-color 160ms ease-out;
+}
+.video-control:hover .video-badge{border-color:var(--verde)}
+.video-control:active .video-badge{transform:scale(.94)}
+
+/* Glifos dibujados con CSS: la tipografía del sitio no cubre ▶ ni ⏸. */
+.video-icono-play{
+  width:0;height:0;margin-left:3px;
+  border-top:10px solid transparent;
+  border-bottom:10px solid transparent;
+  border-left:16px solid var(--ambar-suave);
+}
+.video-icono-pausa{display:none;gap:6px}
+.video-icono-pausa::before,
+.video-icono-pausa::after{content:"";width:6px;height:20px;background:var(--ambar-suave)}
+
+.video-caja[data-estado="reproduciendo"] .video-icono-play{display:none}
+.video-caja[data-estado="reproduciendo"] .video-icono-pausa{display:flex}
+.video-caja[data-estado="reproduciendo"] .video-badge{opacity:0}
+.video-caja[data-estado="reproduciendo"] .video-control:hover .video-badge,
+.video-caja[data-estado="reproduciendo"] .video-control:focus-visible .video-badge{opacity:1}
+
+@media(prefers-reduced-motion:reduce){.video-badge{transition:none}}

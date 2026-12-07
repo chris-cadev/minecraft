@@ -6,6 +6,7 @@ import Directo from '../components/Directo.astro';
 import ServerGrid from '../components/ServerGrid.astro';
 import Discord from '../components/Discord.astro';
 import Tutorial from '../components/Tutorial.astro';
+import VideosTeaser from '../components/VideosTeaser.astro';
 import PluginsTeaser from '../components/PluginsTeaser.astro';
 import BonitoTeaser from '../components/BonitoTeaser.astro';
 import WhitelistForm from '../components/WhitelistForm.astro';
@@ -65,6 +66,7 @@ const hayErrorWl = Object.keys(wlErrores).length > 0;
     {donar.visible && <Donar meta={donar.meta} mes={donar.mes} />}
     <Discord />
     <Tutorial />
+    <VideosTeaser />
     <PluginsTeaser />
     <BonitoTeaser />
     <WhitelistForm errores={wlErrores} valores={hayErrorWl ? wlValores : undefined} />
