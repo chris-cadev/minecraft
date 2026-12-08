@@ -1,0 +1,20 @@
+# MxTributes — config versionada (fuente de verdad en repo).
+# Todo survival-only: no se sincroniza a creative (GAMEPLAY_PLUGINS pair).
+# Sin referencias a marcas: reemplazo del mensaje vanilla con guiños
+# (nombre en el cielo + canonazo) y mensaje por causa en español.
+cluster-radius: 8
+holo-height: 10
+holo-show-head: true
+holo-duration-seconds: 12
+holo-max-lines: 3
+queue-cap: 5
+sound-name: ENTITY_GENERIC_EXPLODE
+sound-volume: 1.0
+sound-pitch: 0.7
+messages:
+  title-main: "&c<caido> ha caido"
+  title-sub: "&7Se nos fue, ni modo"
+  chat: "&6Se nos fue el &e<caido>&6, ni modo. &7Quedan <vivos> en pie."
+  holo-line1: "&c<caido>"
+  holo-line2: "&7se nos fue"
+  holo-line3: "&7quedan <vivos> en pie"
