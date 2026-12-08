@@ -77,6 +77,8 @@ marker; jars are gitignored):
 | `TIMBERELLA_VERSION` | Timberella | sneak+axe tree felling + auto-replant of the felled species |
 | `GRAVESX_VERSION` | GravesX | death chests (cap 7 FIFO, XP levels, owner-only, coords) |
 | `BETTERSORT_VERSION` | BetterSort | chest/inventory sort (double-click + wheel, `/sort`, lock-respect) |
+| `DECENTHOLOGRAMS_VERSION` | DecentHolograms | floating text renderer for the death sky holo |
+| `MXTRIBUTES_VERSION` | MxTributes (local micro) | vanilla death-message replacement: cause-based ES message + Title + sky holo per cluster + cannon (`MASTER 1.0/0.7`); `/mxtributes status` |
 
 ```sh
 bash server/scripts/deploy.sh --fetch-only   # resolve + download jars locally, no sync
@@ -109,9 +111,9 @@ cleaned explicitly):
 
 ```sh
 # Local jars + markers (globs must match the installed jars):
-rm -f server/plugins/{luckperms,simpletp,blockprot-reloaded,simpletrading,server_waypoint,all-in-one-veinminer,timberella,gravesx,bettersort}.jar*
+rm -f server/plugins/{luckperms,simpletp,blockprot-reloaded,simpletrading,server_waypoint,all-in-one-veinminer,timberella,gravesx,bettersort,decentholograms,mx-tributes}.jar*
 # Remote survival jars (same names), then restart:
-ssh -p "$LABSERV_PORT" "$LABSERV_USER@$LABSERV_HOST" "cd '$REMOTE_DIR/plugins' && rm -f luckperms.jar* simpletp.jar* blockprot-reloaded.jar* simpletrading.jar* server_waypoint.jar* all-in-one-veinminer.jar* timberella.jar* gravesx.jar* bettersort.jar*"
+ssh -p "$LABSERV_PORT" "$LABSERV_USER@$LABSERV_HOST" "cd '$REMOTE_DIR/plugins' && rm -f luckperms.jar* simpletp.jar* blockprot-reloaded.jar* simpletrading.jar* server_waypoint.jar* all-in-one-veinminer.jar* timberella.jar* gravesx.jar* bettersort.jar* decentholograms.jar* mx-tributes.jar* && rm -rf DecentHolograms MxTributes"
 # Revoke the LuckPerms grants (death-chest, back, sort; /spawn rides SimpleTP):
 #   tmux send-keys -t minecraft "lp group default permission unset graves.place" C-m  # + graves.open/break/autoloot/experience/protection/teleport
 #   tmux send-keys -t minecraft "lp group default permission unset simpletp.back" C-m  # + simpletp.back.death
