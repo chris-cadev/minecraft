@@ -105,7 +105,7 @@ fetch_skinsrestorer "$SKINSRESTORER_VERSION" "$REPO_ROOT/server/plugins/skinsres
 # excludes the jars from the sync (spec: plugin-curation / Survival-only
 # delivery). slug:ENV_VAR pairs — the env var pins the Modrinth version.
 GAMEPLAY_PLUGINS="${GAMEPLAY_PLUGINS:-true}"
-GAMEPLAY_PLUGIN_PAIRS="luckperms:LUCKPERMS_VERSION simpletp:SIMPLETP_VERSION blockprot-reloaded:BLOCKPROT_VERSION simpletrading:SIMPLETRADING_VERSION server_waypoint:WAYPOINTS_VERSION all-in-one-veinminer:VEINMINER_VERSION timberella:TIMBERELLA_VERSION custom-join-messages:CUSTOMJOINMESSAGES_VERSION gravesx:GRAVESX_VERSION bettersort:BETTERSORT_VERSION worldedit:WORLDEDIT_VERSION worldguard:WORLDGUARD_VERSION bluemap:BLUEMAP_VERSION"
+GAMEPLAY_PLUGIN_PAIRS="luckperms:LUCKPERMS_VERSION simpletp:SIMPLETP_VERSION blockprot-reloaded:BLOCKPROT_VERSION simpletrading:SIMPLETRADING_VERSION server_waypoint:WAYPOINTS_VERSION all-in-one-veinminer:VEINMINER_VERSION timberella:TIMBERELLA_VERSION custom-join-messages:CUSTOMJOINMESSAGES_VERSION gravesx:GRAVESX_VERSION bettersort:BETTERSORT_VERSION worldedit:WORLDEDIT_VERSION worldguard:WORLDGUARD_VERSION bluemap:BLUEMAP_VERSION decentholograms:DECENTHOLOGRAMS_VERSION"
 
 fetch_modrinth_plugin() { # <slug> <pin> <dest-jar>
   local slug="$1" want="$2" dest="$3" resolved version url marker
@@ -158,6 +158,25 @@ else
     echo "$_mxwant" > "$_mxmarker"
   fi
   unset _mxsrc _mxjar _mxmarker _mxhash _mxwant
+  # MxTributes (add-tributes-sky-hologram): micro-plugin propio, reemplazo del
+  # mensaje vanilla de muerte (holo en cielo por cluster + canon + causa en ES).
+  # Se compila localmente igual que mx-event-chest. Survival-only.
+  require_var "MXTRIBUTES_VERSION"
+  _mtsrc="$REPO_ROOT/server/plugins-src/mx-tributes"
+  _mtjar="$REPO_ROOT/server/plugins/mx-tributes.jar"
+  _mtmarker="$_mtjar.version"
+  _mthash="$(cd "$_mtsrc" && cat build.sh plugin.yml config.yml $(find src -name '*.java' | sort) | sha256sum | cut -d' ' -f1)"
+  _mtwant="local/mx-tributes/$MXTRIBUTES_VERSION/$_mthash"
+  if [ -f "$_mtmarker" ] && [ "$(cat "$_mtmarker")" = "$_mtwant" ] && [ -f "$_mtjar" ]; then
+    echo "mx-tributes already at $MXTRIBUTES_VERSION"
+  else
+    echo "building mx-tributes $MXTRIBUTES_VERSION ..."
+    bash "$_mtsrc/build.sh"
+    cp "$_mtsrc/mx-tributes.jar" "$_mtjar.tmp"
+    mv "$_mtjar.tmp" "$_mtjar"
+    echo "$_mtwant" > "$_mtmarker"
+  fi
+  unset _mtsrc _mtjar _mtmarker _mthash _mtwant
 fi
 
 if [ "$FETCH_ONLY" = true ]; then
@@ -180,7 +199,7 @@ if [ "$GAMEPLAY_PLUGINS" = "false" ]; then
   # Event-stack data is survival-only too (no jars read it on creative):
   # keep creative pristine. Retired PlayerKits2 entries stay excluded so the
   # orphaned remote files are never re-synced (rsync never deletes).
-  GAMEPLAY_RSYNC_EXCLUDES+=(--exclude 'MxEventChest/' --exclude 'mx-event-chest.jar' --exclude 'mx-event-chest.jar.version' --exclude 'CustomJoinMessages/' --exclude 'mx-events/' --exclude '/commands.yml' --exclude 'playerkits-2.jar' --exclude 'playerkits-2.jar.version' --exclude 'PlayerKits2/')
+  GAMEPLAY_RSYNC_EXCLUDES+=(--exclude 'MxEventChest/' --exclude 'mx-event-chest.jar' --exclude 'mx-event-chest.jar.version' --exclude 'MxTributes/' --exclude 'mx-tributes.jar' --exclude 'mx-tributes.jar.version' --exclude 'decentholograms.jar' --exclude 'decentholograms.jar.version' --exclude 'DecentHolograms/' --exclude 'CustomJoinMessages/' --exclude 'mx-events/' --exclude '/commands.yml' --exclude 'playerkits-2.jar' --exclude 'playerkits-2.jar.version' --exclude 'PlayerKits2/')
 fi
 # NOTE: `world*` is anchored (`/world*`) so it only matches the top-level
 # world data dirs — an unanchored pattern would also exclude any plugin jar
