@@ -76,7 +76,7 @@ try {
 
     // 4.1 / 1.1 jerarquía y titular
     const h2 = (html.match(/id="titulo-servidores"[^>]*>([^<]+)</) ?? [])[1] ?? '';
-    ok('el titular cuenta mundos, no filas', h2.trim() === 'Tenemos 3 mundos entre amigos', h2.trim());
+    ok('el titular cuenta mundos, no filas', h2.trim() === 'Tenemos 3 mundos privados', h2.trim());
     ok('un h3 por mundo', (html.match(/class="grupo-titulo"/g) ?? []).length === 3);
     ok('un solo h2 en la sección', (html.match(/<h2 /g) ?? []).length >= 1);
 

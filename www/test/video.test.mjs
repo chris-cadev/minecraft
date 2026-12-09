@@ -83,12 +83,26 @@ try {
   ok('sin hover el badge se oculta (el movimiento es el estado)', await ev(`getComputedStyle(document.querySelector('.video-badge')).opacity`) === '0');
 
   // 6. Al terminar vuelve la presentación de pausado, lista para repetir.
+  // En prod la metadata puede tardar (túnel): se espera a loadedmetadata
+  // antes de buscar el final, o el seek cae en duration=NaN (flake, no bug).
   const termino = await ev(`new Promise((resolver) => {
     const v = document.querySelector('video.captura-video');
     if (v.ended) return resolver(true);
-    const reloj = setTimeout(() => resolver(v.ended), 5000);
-    v.addEventListener('ended', () => { clearTimeout(reloj); resolver(true); }, { once: true });
-    v.currentTime = Math.max(0, v.duration - 0.15);
+    const reloj = setTimeout(() => resolver(v.ended), 8000);
+    const alFinal = () => {
+      clearTimeout(reloj);
+      try {
+        v.currentTime = Math.max(0, v.duration - 0.15);
+      } catch {
+        resolver(v.ended);
+        return;
+      }
+      // En prod el último tramo puede rebufferizar (túnel): 15s en vez de 5s.
+      v.addEventListener('ended', () => resolver(true), { once: true });
+      setTimeout(() => resolver(v.ended), 15000);
+    };
+    if (Number.isFinite(v.duration) && v.duration > 0) alFinal();
+    else v.addEventListener('loadedmetadata', alFinal, { once: true });
   })`);
   ok('el vídeo llega al final', termino);
   ok('al terminar vuelve a pausado', await ev(`document.querySelector('.video-caja').dataset.estado`) === 'pausado');
