@@ -24,6 +24,7 @@ import {
   claveHora,
   configPresencia,
   consolidarHoras,
+  detenerPoller,
   diaHoraDeClave,
   escritorActivo,
   ensurePresencia,
@@ -32,6 +33,7 @@ import {
   modeloPresencia,
   mundos,
   nivelDe,
+  resolverSondeo,
   sembrarBaseline,
   sembrarBaselines,
   sondear,
@@ -115,6 +117,59 @@ process.env.SERVERS_JSON = JSON.stringify([
   assert.equal(m[0].host, 'j.example', 'el Java da el conteo del mismo server');
   assert.equal(m[0].entradas.length, 2);
   assert.ok(!m.some((x) => x.id === 'Sin dirección'), 'una entrada sin host no se sondea');
+}
+
+// --- 2.3 PRESENCIA_SONDEO: objetivo configurable, sin localhost quemado -----
+{
+  const base = mundos(
+    loadServidores(
+      JSON.stringify([
+        { name: 'Supervivencia Java', host: 'j.example', port: 25565, backend: 'surv' },
+        { name: 'Creativo Java', host: 'c.example', port: 25565, backend: 'crea' },
+      ]),
+    ),
+  );
+  const vacio = resolverSondeo(base, '');
+  assert.equal(vacio[0].host, 'j.example', 'vacío = SERVERS_JSON como hoy');
+  const mapa = resolverSondeo(base, JSON.stringify({ surv: 'tun-1.playit.gg', otro: 'x.example' }));
+  assert.equal(mapa[0].host, 'tun-1.playit.gg', 'el mapa manda para su backend');
+  assert.equal(mapa[1].host, 'c.example', 'el resto no se toca');
+  assert.equal(mapa[0].port, 25565, 'el puerto sigue siendo el de SERVERS_JSON');
+  assert.equal(resolverSondeo(base, 'no-json')[0].host, 'j.example', 'JSON roto = fallback');
+  assert.equal(resolverSondeo(base, '[1,2]')[0].host, 'j.example', 'no-mapa = fallback');
+  // Y el sondeo usa el objetivo resuelto, no el hostname original.
+  const vistos = [];
+  await sondear({
+    ahora: t0,
+    conf,
+    sondeo: async (host, port, edition) => {
+      vistos.push([host, port, edition]);
+      return { online: true, reachable: true, players: 2, max: 20 };
+    },
+    servidores: loadServidores(
+      JSON.stringify([{ name: 'Supervivencia Java', host: 'j.example', port: 25565, backend: 'surv' }]),
+    ),
+    guardar: () => {},
+  });
+  assert.ok(vistos.length > 0, 'el sondeo pega a algún host');
+  const antes = process.env.PRESENCIA_SONDEO;
+  process.env.PRESENCIA_SONDEO = JSON.stringify({ surv: 'tun-9.playit.gg' });
+  vistos.length = 0;
+  await sondear({
+    ahora: t0,
+    conf,
+    sondeo: async (host, port, edition) => {
+      vistos.push([host, port, edition]);
+      return { online: true, reachable: true, players: 2, max: 20 };
+    },
+    servidores: loadServidores(
+      JSON.stringify([{ name: 'Supervivencia Java', host: 'j.example', port: 25565, backend: 'surv' }]),
+    ),
+    guardar: () => {},
+  });
+  assert.equal(vistos[0][0], 'tun-9.playit.gg', 'con la var, el ping va al objetivo del mapa');
+  if (antes === undefined) delete process.env.PRESENCIA_SONDEO;
+  else process.env.PRESENCIA_SONDEO = antes;
 }
 
 // --- 1.4 huecos: no se interpolan -----------------------------------------
@@ -351,6 +406,30 @@ process.env.SERVERS_JSON = JSON.stringify([
   aplicarMuestras(conCeros, { ahora: t0, conf });
   assert.equal(conCeros[0].live.online, true, '0 adentro sigue siendo "En línea"');
   assert.equal(conCeros[0].live.players, 0);
+}
+
+// --- 2.2 el bucle no se encima y parar deja el guard limpio -----------------
+// Host con puerto cerrado: el rechazo es inmediato (sin esperar timeouts),
+// así el tick real corre en ms y el test no depende de red.
+{
+  const antesJson = process.env.SERVERS_JSON;
+  process.env.SERVERS_JSON = JSON.stringify([
+    { name: 'Local Java', host: '127.0.0.1', port: 1, backend: 'local' },
+  ]);
+  process.env.PRESENCIA_WRITER = '1';
+  const confRapida = configPresencia({ PRESENCIA_INTERVALO_MS: '50', PRESENCIA_TZ: 'America/Tijuana' });
+  assert.equal(iniciarPoller(confRapida), true, 'arranca con mundos configurados');
+  assert.equal(iniciarPoller(confRapida), true, 're-llamar es idempotente (un solo bucle)');
+  assert.equal(escritorActivo(), true, 'el bucle queda activo');
+  await new Promise((r) => setTimeout(r, 300));
+  detenerPoller();
+  assert.equal(escritorActivo(), false, 'parar detiene el bucle');
+  // Parar a media vuelo no atora el guard: se puede rearrancar de inmediato.
+  assert.equal(iniciarPoller(confRapida), true, 'rearranca limpio tras parar');
+  detenerPoller();
+  assert.equal(escritorActivo(), false);
+  delete process.env.PRESENCIA_WRITER;
+  process.env.SERVERS_JSON = antesJson;
 }
 
 closeDb();

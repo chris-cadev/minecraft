@@ -31,6 +31,7 @@ services:
       # haya visitantes. admin lleva el gate vacío a propósito (abajo).
       PRESENCIA_WRITER: ${PRESENCIA_WRITER:-}
       PRESENCIA_INTERVALO_MS: ${PRESENCIA_INTERVALO_MS:-}
+      PRESENCIA_SONDEO: ${PRESENCIA_SONDEO:-}
       PRESENCIA_TZ: ${PRESENCIA_TZ:-}
       PRESENCIA_BASELINE: ${PRESENCIA_BASELINE:-}
     volumes:

@@ -1,7 +1,8 @@
 // Ping en vivo a servidores Minecraft (solo lado servidor, nunca desde el navegador).
 // - Java: Server List Ping (handshake + status, TCP). Sin auth, solo lectura.
-// - Bedrock: RakNet unconnected ping (UDP).
-// Caché corta (30s) + timeout 2.5s: si no responde, `online: false` y la
+// - Bedrock: RakNet unconnected ping (UDP) con fallback a TCP (NetherNet).
+// Timeouts: Java 2.5s; Bedrock RakNet 1.5s + TCP 1.5s (total ≤3s, cambio
+// fix-www-ttfb-cache-poller): si no responde, `online: false` y la
 // tarjeta muestra "Sin respuesta" en vez de romper la página.
 import net from 'node:net';
 import dgram from 'node:dgram';
@@ -25,7 +26,9 @@ export function esAlcanzable(s?: LiveStatus): boolean {
   return s.reachable ?? s.online;
 }
 
-const TIMEOUT_MS = 2500;
+const JAVA_TIMEOUT_MS = 2500;
+const RAKNET_TIMEOUT_MS = 1500;
+const TCP_TIMEOUT_MS = 1500;
 const CACHE_TTL_MS = 30_000;
 
 const cache = new Map<string, { at: number; status: LiveStatus }>();
@@ -66,7 +69,7 @@ function pingJava(host: string, port: number): Promise<LiveStatus> {
       }
       resolve(s);
     };
-    const timer = setTimeout(() => done({ online: false, reachable: false }), TIMEOUT_MS);
+    const timer = setTimeout(() => done({ online: false, reachable: false }), JAVA_TIMEOUT_MS);
     const sock = net.connect(port, host, () => {
       const addr = Buffer.from(host, 'utf8');
       const handshake = Buffer.concat([
@@ -111,7 +114,7 @@ function pingJava(host: string, port: number): Promise<LiveStatus> {
       clearTimeout(timer);
       done({ online: false, reachable: false });
     });
-    sock.setTimeout(TIMEOUT_MS);
+    sock.setTimeout(JAVA_TIMEOUT_MS);
   });
 }
 
@@ -126,7 +129,7 @@ function pingTcp(host: string, port: number): Promise<boolean> {
         /* ya cerrado */
       }
       resolve(false);
-    }, TIMEOUT_MS);
+    }, TCP_TIMEOUT_MS);
     const sock = net.connect(port, host, () => {
       clearTimeout(timer);
       try {
@@ -156,7 +159,7 @@ function pingBedrock(host: string, port: number): Promise<LiveStatus> {
       }
       resolve(s);
     };
-    const timer = setTimeout(() => done({ online: false, reachable: false }), TIMEOUT_MS);
+    const timer = setTimeout(() => done({ online: false, reachable: false }), RAKNET_TIMEOUT_MS);
     sock.on('message', (msg: Buffer) => {
       try {
         if (msg[0] !== 0x1c) return;

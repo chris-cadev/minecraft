@@ -70,6 +70,17 @@ dependencias de npm). Necesitan `chromium` en el PATH
 (`CHROME_NODE=/ruta/al/navegador` para otro); `UI_SKIP_BUILD=1` salta la
 compilación cuando se encadenan.
 
+Target dirigidle con `E2E_BASE_URL` (vacía = local):
+
+```sh
+npm run test:ui        # local: compila, levanta preview, navega ahí
+npm run test:ui:prod   # prod: sin build ni preview, Chromium va directo a
+                       # ${E2E_BASE_URL:-https://mc.chrislabs.net}
+```
+
+Regla prod = solo lectura: en modo prod las suites que escriben se saltan
+solas (salvo auto-limpieza); las de solo lectura corren igual que en local.
+
 ### Capturas del tutorial (Foto 1A y Foto 1E)
 
 Las dos PNG web del tutorial se regeneran con un solo comando:
@@ -420,6 +431,25 @@ contra el dominio responde 200. Es best-effort (la corrección no depende
 de él: el edge cachea el snapshot anónimo con `s-maxage=60`); si el cron
 falla, nadie se entera salvo en el TTFB del primer visitante.
 
+### Cache Rule del landing (edge)
+
+El `Cache-Control: public, s-maxage=60, stale-while-revalidate=300` que emite
+el middleware (`src/middleware.ts`) no basta solo: Cloudflare sirve el HTML
+como `DYNAMIC` hasta que una **Cache Rule** lo hace elegible (medido
+2026-12-09: frío 6-8s sin regla). Regla (dashboard → Caching → Cache Rules,
+fuera del repo):
+
+- Si coincide: `http.host eq "mc.chrislabs.net" AND http.request.uri.path eq "/"
+  AND NOT http.request.uri.query contains "error"` → Eligible for cache,
+  respetar origen (`s-maxage=60` + SWR 300s).
+- `?error=*` queda fuera a propósito: refleja el nick/contacto del intento y el
+  middleware ya lo marca `private, no-store` (filtrar eso de un visitante a
+  otro sería fuga de PII).
+- Verificar: frío `curl -sSI https://mc.chrislabs.net/` → `cf-cache-status: HIT`
+  (o `STALE`); con `?error=nombre` → `DYNAMIC` + `private, no-store`.
+- Rollback: desactivar la regla (vuelve a `DYNAMIC`, comportamiento actual).
+  Nada que redeployar: la regla vive en el dashboard, no en el repo.
+
 ## Whitelist y SQLite
 
 - Formulario público (`POST /api/whitelist`, sección `#whitelist`):
@@ -557,6 +587,10 @@ visible: la sección se comporta como si no existiera.
 - Sondeo: Java SLP / Bedrock RakNet por **backend**, no por tarjeta (Java y
   Bedrock del mismo `backend` son un mismo mundo; sondear los dos contaría cada
   jugador dos veces). Intervalo `PRESENCIA_INTERVALO_MS` (default 60s).
+  Bedrock acotado a 1.5s RakNet + 1.5s TCP (total ≤3s). El objetivo sale de
+  `PRESENCIA_SONDEO` (mapa JSON `backend → host`; vacío = `host` de
+  `SERVERS_JSON`): en labserv001 apunta a las URLs playit jaladas desde
+  localhost (camino real del jugador), sin localhost quemado en código.
 - Tablas en el mismo SQLite de la whitelist: `presencia_samples` (crudas,
   `PRESENCIA_RETENCION_MS`, default 48h), `presencia_horas` (media, pico,
   minutos con tráfico y cobertura por hora) y `presencia_tipica`
@@ -579,7 +613,9 @@ visible: la sección se comporta como si no existiera.
   Estados: `ok` / `vacio` / `sin-respuesta` / `sin-datos` /
   `stale` / `sin-config`.
 - El panel y los puntos se refrescan solos mientras la página está abierta
-  (pausa con la pestaña oculta). El texto que cambia **no** va
-  en una región `aria-live`: se re-anunciaría a cada refresco.
+  (pausa con la pestaña oculta). Lo ya pintado se conserva: un solo tick
+  fallido no tumba el badge a "Cargando…" ni a "Sin respuesta"; la caída
+  persistente (segundo fallo seguido) sí se muestra. El texto que cambia
+  **no** va en una región `aria-live`: se re-anunciaría a cada refresco.
 - Verificado en código: `src/lib/presencia.ts` + `src/pages/api/presencia.ts` +
-  `test/presencia.test.mjs` + `test/presencia-api.test.mjs`.
+  `src/lib/presencia-client.ts` + `test/presencia.test.mjs` + `test/presencia-api.test.mjs`.

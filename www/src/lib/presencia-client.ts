@@ -110,13 +110,65 @@ export function modeloPara(
   return (datos.grupos ?? []).find((g) => g.unidad === unidad);
 }
 
+// --- Persistencia (cambio fix-www-ttfb-cache-poller) ------------------------
+// Lo ya pintado se conserva: un solo tick fallido (sin-respuesta, sin-datos o
+// respuesta sin ese grupo) no tumba el badge a "Cargando…" ni a "Sin
+// respuesta". La caída persistente (segundo fallo seguido) sí se muestra.
+// `bueno` = el modelo trae conteo real (ok/vacio/stale con número).
+type Pintado = { modelo: ModeloVista; fallos: number };
+
+const ultimoPintado = new Map<string, Pintado>();
+
+function esBueno(m: ModeloVista | undefined): m is ModeloVista {
+  return (
+    !!m &&
+    (m.estado === 'ok' || m.estado === 'vacio' || m.estado === 'stale') &&
+    typeof m.adentro === 'number'
+  );
+}
+
+/**
+ * Modelo efectivo para pintar: el nuevo si trae datos, el anterior
+ * conservado (con la edad del tick actual) si este es el primer fallo
+ * seguido, o el nuevo tal cual si el fallo persiste o nunca hubo datos.
+ */
+export function modeloEfectivo(
+  unidad: string,
+  modelo: ModeloVista | undefined,
+): { modelo: ModeloVista | undefined; conservado: boolean } {
+  const previo = ultimoPintado.get(unidad);
+  if (esBueno(modelo)) {
+    ultimoPintado.set(unidad, { modelo, fallos: 0 });
+    return { modelo, conservado: false };
+  }
+  if (previo && previo.fallos === 0 && esBueno(previo.modelo)) {
+    const fusion = { ...previo.modelo, edadMs: modelo?.edadMs ?? previo.modelo.edadMs };
+    ultimoPintado.set(unidad, { modelo: fusion, fallos: 1 });
+    return { modelo: fusion, conservado: true };
+  }
+  const fallos = (previo?.fallos ?? 0) + 1;
+  if (modelo) ultimoPintado.set(unidad, { modelo, fallos });
+  else ultimoPintado.set(unidad, { modelo: { estado: 'sin-datos' } as ModeloVista, fallos });
+  return { modelo, conservado: false };
+}
+
+/** Solo para tests: limpia la memoria de lo pintado entre casos. */
+export function reiniciarPersistencia(): void {
+  ultimoPintado.clear();
+}
+
 /** Traduce el modelo a texto/atributos visibles. */
 export function aplicarMonto(
   m: Monto,
   datos: RespuestaPresencia,
   modelo: ModeloVista | undefined,
 ): void {
+  const efectivo = modeloEfectivo(m.unidad, modelo);
+  // Primer fallo seguido con datos previos: el DOM ya muestra lo bueno y la
+  // fusión conserva su estado, así que no hay nada que repintar.
+  if (efectivo.conservado) return;
   const textos = datos.textos ?? { nivel: {}, estado: {} };
+  modelo = efectivo.modelo;
   if (!modelo) {
     m.raiz.setAttribute('data-estado', 'sin-datos');
     if (m.estado) m.estado.textContent = textos.estado['sin-datos'] ?? 'Todavía sin medición de actividad.';
@@ -206,7 +258,10 @@ export function textoInsignia(modelo: ModeloVista | undefined): string {
 
 export function aplicarInsignias(insignias: Insignia[], datos: RespuestaPresencia): void {
   for (const i of insignias) {
-    const modelo = modeloPara(i.unidad, datos);
+    const efectivo = modeloEfectivo(i.unidad, modeloPara(i.unidad, datos));
+    // Primer fallo seguido: el badge conserva lo pintado (no se toca el DOM).
+    if (efectivo.conservado) continue;
+    const modelo = efectivo.modelo;
     const texto = textoInsignia(modelo);
     // El punto de estado lleva el texto dentro de un hijo .sr-only (ServerGrid
     // comprimido); otros montajes sin ese hijo conservan el textContent directo.

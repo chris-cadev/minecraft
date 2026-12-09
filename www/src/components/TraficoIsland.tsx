@@ -3,7 +3,7 @@
 // pide /api/presencia?unidad= y pinta números y curva. También refresca los
 // badges "En línea" de su grupo y re-pregunta cada intervalo como hacía el
 // bucle vanilla, pero solo para su unidad y solo tras hacerse visible.
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import '../styles/trafico.css';
 import { aplicarInsignias, descubrirInsignias } from '../lib/presencia-client.ts';
 import { vistaTrafico, type TraficoVista } from '../lib/trafico-vista.ts';
@@ -84,6 +84,13 @@ function Curva({ vista }: { vista: TraficoVista | null }) {
 export default function TraficoIsland({ grupo, variante = 'grafica', titulo, compacto = false }: Props) {
   const [vista, setVista] = useState<TraficoVista | null>(null);
   const [intervalo, setIntervalo] = useState(60_000);
+  // Persistencia (fix-www-ttfb-cache-poller): lo ya pintado se conserva.
+  // Un solo refresco sin datos no tumba la vista a "Cargando…"; la caída
+  // persistente (segundo fallo seguido) sí se muestra.
+  const vistaBuena = useRef<TraficoVista | null>(null);
+  const fallos = useRef(0);
+  const esBuena = (v: TraficoVista | null): v is TraficoVista =>
+    !!v && (v.estado === 'ok' || v.estado === 'vacio' || v.estado === 'stale');
 
   useEffect(() => {
     let cerrado = false;
@@ -106,7 +113,17 @@ export default function TraficoIsland({ grupo, variante = 'grafica', titulo, com
         const datos = (await r.json()) as RespuestaPresencia;
         if (cerrado) return;
         const v = vistaTrafico(datos, grupo);
-        if (v) {
+        if (esBuena(v)) {
+          vistaBuena.current = v;
+          fallos.current = 0;
+          setVista(v);
+          setIntervalo(v.intervaloMs);
+        } else if (v && vistaBuena.current && fallos.current === 0) {
+          // Primer hueco seguido: se conserva lo pintado (no se toca el estado).
+          fallos.current = 1;
+        } else if (v) {
+          // Sin historia o caída persistente: se muestra lo que llegó.
+          fallos.current += 1;
           setVista(v);
           setIntervalo(v.intervaloMs);
         }

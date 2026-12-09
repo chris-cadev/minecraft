@@ -13,7 +13,9 @@ import {
   descubrirMontos,
   edadTexto,
   iniciarRefresco,
+  modeloEfectivo,
   modeloPara,
+  reiniciarPersistencia,
 } from '../src/lib/presencia-client.ts';
 
 // El primer tick es asíncrono: se espera un giro de microtasks.
@@ -185,8 +187,12 @@ function montaje(unidad, extra = {}) {
 }
 
 // --- variante gráfica: números adentro/capacidad + resumen ----------------
+// Con persistencia (fix-www-ttfb-cache-poller): el primer fallo seguido
+// conserva lo pintado, el segundo muestra la caída, y los datos nuevos
+// siempre repintan.
 {
   const textos = { nivel: {}, estado: { ok: 'Alguien adentro', 'sin-respuesta': 'Sin respuesta · pregunta en Discord', 'sin-datos': 'Todavía sin medición de actividad.' } };
+  reiniciarPersistencia();
   const m = montaje('surv');
   const montos = descubrirMontos({ querySelectorAll: (sel) => (sel === '[data-trafico]' ? [m.raiz] : []) });
   assert.equal(montos.length, 1);
@@ -197,13 +203,66 @@ function montaje(unidad, extra = {}) {
   assert.equal(montos[0].adentro.textContent, '4');
   assert.equal(montos[0].capacidad.textContent, '20');
   assert.equal(montos[0].resumen.textContent, '4 de 20 adentro');
+  // Primer hueco seguido: conserva números y resumen, no cae a "—".
   aplicarMonto(montos[0], { textos, grupos: [] }, { estado: 'sin-respuesta', nivel: null, adentro: null, capacidad: 20, edadMs: 90_000, curva: [], ahora: { dia: 1, hora: 20 } });
-  assert.equal(montos[0].adentro.textContent, '—', 'inalcanzable no pinta 0');
+  assert.equal(montos[0].adentro.textContent, '4', 'un solo fallo no tumba el badge');
+  assert.equal(montos[0].capacidad.textContent, '20');
+  assert.equal(montos[0].resumen.textContent, '4 de 20 adentro');
+  assert.equal(montos[0].raiz.getAttribute('data-estado'), 'ok');
+  // Segundo fallo seguido: la caída es persistente y sí se muestra.
+  aplicarMonto(montos[0], { textos, grupos: [] }, { estado: 'sin-respuesta', nivel: null, adentro: null, capacidad: 20, edadMs: 150_000, curva: [], ahora: { dia: 1, hora: 20 } });
+  assert.equal(montos[0].adentro.textContent, '—', 'caída persistente sí se muestra');
   assert.equal(montos[0].capacidad.textContent, '20');
   assert.match(montos[0].resumen.textContent, /Sin respuesta/);
   aplicarMonto(montos[0], { textos, grupos: [] }, undefined);
   assert.equal(montos[0].adentro.textContent, '—');
   assert.equal(montos[0].capacidad.textContent, '—');
+  // Datos nuevos tras la caída: repinta de inmediato.
+  aplicarMonto(montos[0], { textos, grupos: [] }, { estado: 'ok', nivel: 'movido', adentro: 5, capacidad: 20, edadMs: 5_000, curva: [], ahora: { dia: 1, hora: 20 } });
+  assert.equal(montos[0].adentro.textContent, '5');
+  assert.equal(montos[0].resumen.textContent, '5 de 20 adentro');
+}
+
+// --- modeloEfectivo: decide conservar o pintar ---------------------------
+{
+  reiniciarPersistencia();
+  const bueno = { estado: 'ok', nivel: 'movido', adentro: 4, capacidad: 20, edadMs: 10_000 };
+  const hueco = { estado: 'sin-respuesta', nivel: null, adentro: null, capacidad: null, edadMs: 90_000 };
+  let r = modeloEfectivo('u1', bueno);
+  assert.equal(r.conservado, false, 'con datos siempre pinta');
+  r = modeloEfectivo('u1', hueco);
+  assert.equal(r.conservado, true, 'primer fallo: conserva');
+  assert.equal(r.modelo.adentro, 4, 'conserva los números');
+  assert.equal(r.modelo.edadMs, 90_000, 'pero con la edad del tick actual');
+  r = modeloEfectivo('u1', hueco);
+  assert.equal(r.conservado, false, 'segundo fallo: pinta la caída');
+  // Sin modelo y sin historia: pinta vacío (el shell sale de "Cargando…").
+  r = modeloEfectivo('nueva', undefined);
+  assert.equal(r.conservado, false);
+  assert.equal(r.modelo, undefined);
+  // Sin modelo pero con historia: conserva.
+  modeloEfectivo('u2', bueno);
+  r = modeloEfectivo('u2', undefined);
+  assert.equal(r.conservado, true, 'respuesta sin el grupo también conserva una vez');
+  assert.equal(r.modelo.adentro, 4);
+}
+
+// --- insignias: el badge también conserva el primer fallo -----------------
+{
+  reiniciarPersistencia();
+  const { descubrirInsignias, aplicarInsignias } = await import('../src/lib/presencia-client.ts');
+  const textos = { nivel: {}, estado: { ok: 'Alguien adentro', 'sin-respuesta': 'Sin respuesta · pregunta en Discord' } };
+  const chip = new Nodo('span', { 'data-badge': 'surv2', 'data-viva': 'no' });
+  chip.hijos = [];
+  const doc = { querySelectorAll: (sel) => (sel === '[data-badge]' ? [chip] : []) };
+  const ins = descubrirInsignias(doc);
+  aplicarInsignias(ins, { textos, grupos: [{ unidad: 'surv2', estado: 'ok', nivel: 'movido', adentro: 4, capacidad: 20, conConteo: true, edadMs: 10_000 }] });
+  assert.equal(chip.textContent, 'En línea · 4/20');
+  aplicarInsignias(ins, { textos, grupos: [{ unidad: 'surv2', estado: 'sin-respuesta', nivel: null, adentro: null, capacidad: null, edadMs: 90_000 }] });
+  assert.equal(chip.textContent, 'En línea · 4/20', 'el badge conserva el primer fallo');
+  assert.equal(chip.getAttribute('data-viva'), 'si');
+  aplicarInsignias(ins, { textos, grupos: [{ unidad: 'surv2', estado: 'sin-respuesta', nivel: null, adentro: null, capacidad: null, edadMs: 150_000 }] });
+  assert.match(chip.textContent, /Sin respuesta/, 'el segundo fallo sí se muestra');
 }
 
 // --- insignias: punto con .sr-only y chip clásico --------------------------

@@ -180,6 +180,33 @@ export function mundos(servidores: ServidorCfg[]): Mundo[] {
   return [...porId.values()];
 }
 
+/**
+ * Resuelve el objetivo real de cada sondeo desde `PRESENCIA_SONDEO`
+ * (cambio fix-www-ttfb-cache-poller): mapa JSON `backend → host` en env.
+ * Vacío o inválido = `host` de `SERVERS_JSON` como hoy (cero supuestos:
+ * ningún localhost quemado, otro deploy solo cambia env).
+ */
+export function resolverSondeo(mundosLista: Mundo[], raw?: string): Mundo[] {
+  const texto = (raw ?? process.env.PRESENCIA_SONDEO ?? '').trim();
+  if (!texto) return mundosLista;
+  let mapa: unknown;
+  try {
+    mapa = JSON.parse(texto);
+  } catch {
+    console.error('[www] PRESENCIA_SONDEO inválido (no es JSON): se usa SERVERS_JSON.');
+    return mundosLista;
+  }
+  if (!mapa || typeof mapa !== 'object' || Array.isArray(mapa)) {
+    console.error('[www] PRESENCIA_SONDEO inválido (se esperaba mapa backend→host).');
+    return mundosLista;
+  }
+  return mundosLista.map((m) => {
+    const host = (mapa as Record<string, unknown>)[m.id];
+    if (typeof host !== 'string' || !host.trim()) return m;
+    return { ...m, host: host.trim() };
+  });
+}
+
 /** Alinea al rejilla del intervalo: dos escritores → la misma fila. */
 export function tsAlineado(ahora: number, intervaloMs: number): number {
   return Math.floor(ahora / intervaloMs) * intervaloMs;
@@ -224,8 +251,11 @@ export async function sondear(
   const guardar = opciones.guardar ?? ((m: MuestraPresencia) => registrarMuestraPresencia(m));
   const lista = opciones.servidores ?? loadServidores(process.env.SERVERS_JSON);
   const ts = tsAlineado(ahora, conf.intervaloMs);
+  // Objetivo configurable por env (PRESENCIA_SONDEO): en labserv001 son las
+  // URLs playit jaladas desde localhost; vacío = SERVERS_JSON como hoy.
+  const objetivos = resolverSondeo(mundos(lista));
   const resultado = await Promise.all(
-    mundos(lista).map(async (m) => {
+    objetivos.map(async (m) => {
       let status: LiveStatus;
       try {
         status = await sondeo(m.host, m.port, m.edition);
@@ -679,6 +709,10 @@ export function escritorActivo(): boolean {
 export function detenerPoller(): void {
   if (temporizador) clearInterval(temporizador);
   temporizador = null;
+  // Si se para a media vuelo, el tick en curso termina su escritura
+  // pendiente (síncrona, sin corrupción) y su `finally` ya no pisa nada:
+  // el próximo arranque parte de un guard limpio en vez de atorado en true.
+  corriendo = false;
 }
 
 /** Arranca el bucle si el gate está abierto. Idempotente. */
