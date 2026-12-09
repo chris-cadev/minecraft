@@ -8,7 +8,7 @@ Lets operators add, remove, and list whitelisted players on both Minecraft insta
 
 ### Requirement: Hot whitelist add and remove per instance
 
-The system SHALL provide tasks that add and remove players from the whitelist of a specific instance (survival or creative) by sending Paper console commands to that instance's tmux session, without restarting the server.
+The system SHALL provide per-instance whitelist add and remove that send the Paper console command (`whitelist add/remove` for Java, `fwhitelist add/remove` for Bedrock/Floodgate) to that instance's console without restarting the server, resolving Java vs Bedrock by the same rule in every entry point (explicit flag wins, otherwise strict Java names go vanilla and anything else goes Floodgate with one leading dot stripped and spaces quoted).
 
 #### Scenario: Add player to survival without restart
 
@@ -24,6 +24,14 @@ The system SHALL provide tasks that add and remove players from the whitelist of
 
 - **WHEN** the operator adds a player to creative
 - **THEN** the survival whitelist is unchanged, and vice versa
+
+#### Scenario: Bedrock gamertag uses Floodgate list
+- **WHEN** the operator adds a Bedrock gamertag (non-Java name, optional leading dot, spaces allowed)
+- **THEN** the system sends `fwhitelist add` with the dot stripped and spaces quoted to the target instance console
+
+#### Scenario: Online-mode off keeps Java entries effective
+- **WHEN** the server runs with online-mode off and a Java add succeeds
+- **THEN** the system rewrites the entry with the offline UUID and reloads the whitelist so the player is actually admitted
 
 ### Requirement: Whitelist status and reload
 
