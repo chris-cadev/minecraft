@@ -7,7 +7,7 @@ Measures how many players are inside each configured world over time, persists t
 ## Requirements
 
 ### Requirement: Periodic occupancy sampling
-The system SHALL sample how many players are in each configured world on a fixed background interval, independently of page requests, from exactly one writer per deployment. Each world is sampled once and the value attributed to that world's players includes Bedrock players joining through the same backend.
+The system SHALL sample how many players are in each configured world on a fixed background interval, independently of page requests, from exactly one writer per deployment. Each world is sampled once and the value attributed to that world's players includes Bedrock players joining through the same backend. The sampling loop SHALL NOT block the server event loop: no single tick SHALL hold it for longer than a fraction of the sampling interval.
 
 #### Scenario: Sampling continues with no traffic
 - **WHEN** no visitor requests any page for ten minutes
@@ -20,6 +20,10 @@ The system SHALL sample how many players are in each configured world on a fixed
 #### Scenario: World with no configured address
 - **WHEN** a configured entry has no host to reach
 - **THEN** the system records no sample for it and does not treat it as zero players
+
+#### Scenario: Sampling tick does not stall requests
+- **WHEN** page requests arrive while a sampling tick is running
+- **THEN** they are served without waiting for the tick to finish (tick holds the loop far below the sampling interval)
 
 ### Requirement: Unreachable is not empty
 The system SHALL distinguish "nobody is inside" from "we could not look" and record them differently: a reachable world with zero players is a measurement of zero, while a timed-out or failed probe is a coverage gap.
@@ -37,7 +41,7 @@ The system SHALL distinguish "nobody is inside" from "we could not look" and rec
 - **THEN** the system does not count that interval as empty
 
 ### Requirement: Sample retention and hourly rollup
-The system SHALL keep raw samples for a short window and retain an hourly rollup per world with average occupancy, peak occupancy, and a coverage fraction of the hour actually measured.
+The system SHALL keep raw samples for a short window and retain an hourly rollup per world with average occupancy, peak occupancy, and a coverage fraction of the hour actually measured. Computing the rollup SHALL NOT block the server event loop beyond a fraction of the sampling interval, and the SQLite journal SHALL be bounded so maintenance pauses stay short.
 
 #### Scenario: Rollup after a full hour
 - **WHEN** an hour of samples exists with every probe answering
@@ -50,6 +54,10 @@ The system SHALL keep raw samples for a short window and retain an hourly rollup
 #### Scenario: Raw window rolls over
 - **WHEN** a raw sample falls outside the retention window
 - **THEN** the system deletes it while the hourly rollups that were derived from it remain
+
+#### Scenario: Rollup runs while visitors browse
+- **WHEN** the hourly rollup recomputes while visitors request pages
+- **THEN** page responses stay fast (no multi-second stall) while the rollup still records the same averages, peaks and coverage
 
 ### Requirement: Typical activity baseline
 The system SHALL express "usual" for a given weekday and hour either from a declared schedule or from observed rollups, and SHALL use the observed value for a bucket only once that bucket has been measured enough, falling back to the declared value otherwise.
