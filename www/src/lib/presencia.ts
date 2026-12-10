@@ -83,17 +83,30 @@ export function configPresencia(env: NodeJS.ProcessEnv = process.env): ConfigPre
 }
 
 // --- Zona local: buckets dia×hora sin depender de UTC ----------------------
+// El formatter se cachea por zona (cambio fix-presencia-rollup-block):
+// construir uno por muestra costaba ~300µs y con ~17k muestras por tick
+// bloqueaba el loop más de 5s. formatToParts es puro y reutilizable.
+const formateadoresZona = new Map<string, Intl.DateTimeFormat>();
+
+function formateadorZona(zona: string): Intl.DateTimeFormat {
+  let f = formateadoresZona.get(zona);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-GB', {
+      timeZone: zona,
+      hour12: false,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      weekday: 'short',
+    });
+    formateadoresZona.set(zona, f);
+  }
+  return f;
+}
 
 function partsHora(ts: number, zona: string): { anio: number; mes: number; diaMes: number; hora: number; diaSemana: number } {
-  const f = new Intl.DateTimeFormat('en-GB', {
-    timeZone: zona,
-    hour12: false,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    weekday: 'short',
-  });
+  const f = formateadorZona(zona);
   const p: Record<string, string> = {};
   for (const x of f.formatToParts(ts)) p[x.type] = x.value;
   const diaSemana: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
@@ -723,11 +736,21 @@ export function iniciarPoller(conf: ConfigPresencia = configPresencia()): boolea
   if (!mundos(lista).length) return false;
   sembrarBaselines(process.env.PRESENCIA_BASELINE);
   const unidades = [...mundos(lista).map((m) => m.id), FLOTA];
+  // El rollup es horario: recomputarlo cada tick (30s) es trabajo redundante
+  // y era parte del bloqueo del loop (fix-presencia-rollup-block). Las
+  // muestras sí se guardan cada tick; consolidar+aprender, cada N.
+  // PRESENCIA_ROLLUP_CADA solo existe para tests (default 10).
+  const CADA_N_TICKS = Math.max(1, entero(process.env.PRESENCIA_ROLLUP_CADA, 1, 10));
+  let ticks = 0;
+  /** ¿Toca rollup en este tick? Puro y testeable sin relojes. */
+  const tocaRollup = (n: number): boolean => n % CADA_N_TICKS === 0;
   const tick = async () => {
     if (corriendo) return;
     corriendo = true;
     try {
       await sondear({ conf, servidores: lista });
+      ticks += 1;
+      if (!tocaRollup(ticks)) return;
       consolidarHoras({ conf });
       // Aprender una vez por hora basta: la banda es un patrón, no un marcador.
       if (Date.now() - ultimoAprendizaje > MS_HORA) {

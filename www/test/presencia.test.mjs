@@ -12,6 +12,7 @@ import {
   guardarHoraPresencia,
   guardarPuntoTipico,
   horasPresenciaEntre,
+  muestrasPresencia,
   puntosTipicos,
   purgarMuestrasPresencia,
   registrarMuestraPresencia,
@@ -429,6 +430,30 @@ process.env.SERVERS_JSON = JSON.stringify([
   detenerPoller();
   assert.equal(escritorActivo(), false);
   delete process.env.PRESENCIA_WRITER;
+  process.env.SERVERS_JSON = antesJson;
+}
+
+// --- 1.3 el sondeo corre cada tick y el rollup respeta su cadencia ---------
+// (sin relojes frágiles: el intervalo mínimo real es 5s, así que en 400ms
+// solo corre el tick inicial; basta para probar que el sondeo escribe y el
+// rollup espera su N).--
+{
+  const antesJson = process.env.SERVERS_JSON;
+  process.env.SERVERS_JSON = JSON.stringify([
+    { name: 'Local Java', host: '127.0.0.1', port: 1, backend: 'local2' },
+  ]);
+  process.env.PRESENCIA_WRITER = '1';
+  process.env.PRESENCIA_ROLLUP_CADA = '2';
+  const confLenta = configPresencia({ PRESENCIA_TZ: 'America/Tijuana' });
+  assert.equal(iniciarPoller(confLenta), true);
+  await new Promise((r) => setTimeout(r, 400));
+  detenerPoller();
+  const deLocal = muestrasPresencia(0, Date.now()).filter((m) => m.unidad === 'local2');
+  assert.ok(deLocal.length >= 1, 'el sondeo corre en cada tick');
+  const horas = horasPresenciaEntre('local2', '2000-0100', '2100-1299');
+  assert.equal(horas.length, 0, 'con 1 tick el rollup (cada 2) aún no corre');
+  delete process.env.PRESENCIA_WRITER;
+  delete process.env.PRESENCIA_ROLLUP_CADA;
   process.env.SERVERS_JSON = antesJson;
 }
 

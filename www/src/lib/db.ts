@@ -65,6 +65,15 @@ export function getDb(ruta?: string): DatabaseSync {
   }
   db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode = WAL;');
+  // Rendimiento del loop (cambio fix-presencia-rollup-block): con FULL cada
+  // transacción hace fsync y en disco lento el tick se colgaba segundos.
+  // En WAL, NORMAL es seguro (el WAL protege contra crashes) y el size limit
+  // acota el checkpoint (el WAL medido andaba en ~4MB). busy_timeout deja que
+  // escritores concurrentes (www + admin ingieren Twitch) esperen su turno
+  // en vez de tirar SQLITE_BUSY.
+  db.exec('PRAGMA synchronous = NORMAL;');
+  db.exec('PRAGMA journal_size_limit = 8388608;');
+  db.exec('PRAGMA busy_timeout = 5000;');
   db.exec(`
     CREATE TABLE IF NOT EXISTS requests (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
