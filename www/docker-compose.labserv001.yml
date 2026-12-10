@@ -74,9 +74,15 @@ services:
 
   # Persistente: conecta el túnel y enruta <HOSTNAME> -> http://www:4321.
   # WWW_TUNNEL por defecto mc_www (debe coincidir con `tunnel create`).
+  # Transporte HTTP/2 (TCP) en vez de QUIC (UDP): con QUIC medimos stalls
+  # rotativos de ~10s en 1 de cada N conexiones (fix-www-ttfb-cache-poller,
+  # dic 2026); TCP los evita. Reversible: quitar `--protocol http2`.
+  # Una sola conexión HA (`--ha-connections 1`): el edge no tiene entre qué
+  # rotar; si el stall era una conexión podrida del pool, desaparece.
+  # Reversible: quitar la flag (default 4).
   www_cloudflare:
     image: cloudflare/cloudflared:2026.11.2
-    command: tunnel run ${WWW_TUNNEL:-mc_www}
+    command: tunnel --protocol http2 --ha-connections 1 run ${WWW_TUNNEL:-mc_www}
     volumes:
       - ./.cloudflare:/home/nonroot/.cloudflared
     restart: unless-stopped
