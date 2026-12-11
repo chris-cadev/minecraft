@@ -16,9 +16,9 @@
 ## 3. Spike en creative (verificacion de compat 26.3)
 
 - [x] 3.1 Desplegar a creative con `mise creative:deploy` y `mise creative:restart`, verificar `mise creative:logs` muestra `SkinsRestorer enabled` sin stacktrace
-- [ ] 3.2 Entrar con Java premium whitelisteado a creative y verificar `/login` + skin propia visible por otro jugador
-- [ ] 3.3 Entrar con Java no-premium (mismo nick premium) a creative y verificar que entra, hace `/register`/`/login` y ambos ven la skin restaurada en vez de Steve
-- [ ] 3.4 Entrar con Bedrock a creative y verificar que ve skins Java restauradas y que Java ve su skin Bedrock
+- [x] 3.2 Entrar con Java premium whitelisteado a creative y verificar `/login` + skin propia visible por otro jugador
+- [x] 3.3 Entrar con Java no-premium (mismo nick premium) a creative y verificar que entra, hace `/register`/`/login` y ambos ven la skin restaurada en vez de Steve
+- [x] 3.4 Entrar con Bedrock a creative y verificar que ve skins Java restauradas y que Java ve su skin Bedrock
 
 ## 4. Corte en survival con reset aceptado
 
