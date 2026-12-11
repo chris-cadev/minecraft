@@ -12,16 +12,16 @@ const { donarVisible = false } = Astro.props;
       <h1 id="titulo-guia">Cómo entrar a Minecraft <span class="bloque-verde">con nosotros,</span> <span class="bloque-ambar">paso a paso.</span></h1>
       <p class="subtitulo">Hola, este es un servidor privado. Te decimos cómo entrar a los mundos: versión, nick exacto y dirección. En unos 30 minutos estás dentro; te acompañamos si te atoras.</p>
       <div class="acciones">
-        <a class="btn btn-primario" href="#whitelist">Pedir acceso</a>
-        <a class="btn btn-calido" href="#paso1">Ver cómo entrar</a>
-        {donarVisible && <a class="btn" href="#donar">Apoyar el server</a>}
+        <a class="btn btn-primario" href="#whitelist" data-umami-event="hero-pedir-acceso">Pedir acceso</a>
+        <a class="btn btn-calido" href="#paso1" data-umami-event="hero-ver-como-entrar">Ver cómo entrar</a>
+        {donarVisible && <a class="btn" href="#donar" data-umami-event="hero-apoyar-server">Apoyar el server</a>}
       </div>
       <ol class="meta-hero" style="list-style:decimal;padding-left:22px;display:grid;gap:8px">
         <li><strong>1. Instala</strong>&nbsp;el juego con el launcher.</li>
         <li><strong>2. Pide acceso</strong>&nbsp;con tu nick exacto.</li>
         <li><strong>3. Entra</strong>&nbsp;con la dirección de tu mundo.</li>
       </ol>
-      <p class="ayuda">¿Te atoras? Manda foto en <a href="#discord">Discord</a> y te hacemos paro.</p>
+      <p class="ayuda">¿Te atoras? Manda foto en <a href="#discord" data-umami-event="hero-discord">Discord</a> y te hacemos paro.</p>
     </div>
     <div class="arte" aria-label="Resumen de lo que necesitas">
       <div class="arte-marco">
@@ -47,12 +47,12 @@ const { donarVisible = false } = Astro.props;
        menú; estos atajos cubren las secciones principales. Mismos ids que la nav. -->
   <div class="contenedor">
     <nav class="atajos" aria-label="Atajos de la guía">
-      <a href="#paso1">Cómo entrar</a>
-      <a href="#videos">Videos</a>
-      <a href="#servidores">Servidores</a>
-      <a href="#whitelist">Whitelist</a>
-      <a href="#discord">Discord</a>
-      <a href="#faq">Preguntas</a>
+      <a href="#paso1" data-umami-event="hero-atajo" data-umami-event-destino="paso1">Cómo entrar</a>
+      <a href="#videos" data-umami-event="hero-atajo" data-umami-event-destino="videos">Videos</a>
+      <a href="#servidores" data-umami-event="hero-atajo" data-umami-event-destino="servidores">Servidores</a>
+      <a href="#whitelist" data-umami-event="hero-atajo" data-umami-event-destino="whitelist">Whitelist</a>
+      <a href="#discord" data-umami-event="hero-atajo" data-umami-event-destino="discord">Discord</a>
+      <a href="#faq" data-umami-event="hero-atajo" data-umami-event-destino="faq">Preguntas</a>
     </nav>
   </div>
 </section>

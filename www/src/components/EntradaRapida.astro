@@ -25,7 +25,7 @@ const { servidores } = Astro.props;
               {s.host ? (
                 <>
                   <code class="direccion-chip">{s.direccion}</code>
-                  <button class="btn-copiar" type="button" data-copiar-entrada={s.direccion}>Copiar</button>
+                  <button class="btn-copiar" type="button" data-copiar-entrada={s.direccion} data-edition={s.edition} data-backend={s.backend ?? ''}>Copiar</button>
                 </>
               ) : (
                 <span class="privado">IP por mensaje privado: te la pasamos por Discord.</span>
@@ -68,6 +68,12 @@ const { servidores } = Astro.props;
       }
       const original = btn.textContent;
       btn.textContent = ok ? '¡Copiado!' : 'Selecciona el texto';
+      // Analítica (3.2): solo edición/backend + resultado, nunca la dirección.
+      (window as any).umamiTrack?.('server-copiar', {
+        edition: btn.getAttribute('data-edition') ?? '',
+        backend: btn.getAttribute('data-backend') ?? '',
+        result: ok ? 'copiado' : 'manual',
+      });
       setTimeout(() => {
         btn.textContent = original;
       }, 1500);

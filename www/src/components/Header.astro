@@ -6,18 +6,18 @@ const canalDirecto = loadCanal(process.env.TWITCH_CHANNEL);
 ---
 <header class="cabecera">
   <div class="contenedor cabecera-interior">
-    <a class="marca" href="/" aria-label="Otro Server de Minecraft: inicio">
+    <a class="marca" href="/" aria-label="Otro Server de Minecraft: inicio" data-umami-event="nav-inicio">
       <img class="marca-logo" src="/logo.png" width="32" height="32" alt="" aria-hidden="true" />
       <span><strong>Otro Server de Minecraft</strong><small>Servidor privado · Con whitelist</small></span>
     </a>
     <nav class="nav" aria-label="Navegación principal">
-      <a class="enlace-secundario" href="/#empezar">Cómo entrar</a>
-      <a class="enlace-secundario" href="/#servidores">Servidores</a>
-      <a class="enlace-secundario" href="/#discord">Discord</a>
-      <a class="enlace-secundario" href="/videos">Videos</a>
-      <a class="enlace-secundario" href="/plugins">Plugins</a>
-      {canalDirecto && <a class="enlace-secundario" href="/directo">Directo</a>}
-      <a class="enlace-secundario" href="/#whitelist">Whitelist</a>
+      <a class="enlace-secundario" href="/#empezar" data-umami-event="nav-empezar">Cómo entrar</a>
+      <a class="enlace-secundario" href="/#servidores" data-umami-event="nav-servidores">Servidores</a>
+      <a class="enlace-secundario" href="/#discord" data-umami-event="nav-discord">Discord</a>
+      <a class="enlace-secundario" href="/videos" data-umami-event="nav-videos">Videos</a>
+      <a class="enlace-secundario" href="/plugins" data-umami-event="nav-plugins">Plugins</a>
+      {canalDirecto && <a class="enlace-secundario" href="/directo" data-umami-event="nav-directo">Directo</a>}
+      <a class="enlace-secundario" href="/#whitelist" data-umami-event="nav-whitelist">Whitelist</a>
     </nav>
   </div>
 </header>

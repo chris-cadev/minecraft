@@ -72,4 +72,11 @@ const hayErrorWl = Object.keys(wlErrores).length > 0;
     <WhitelistForm errores={wlErrores} valores={hayErrorWl ? wlValores : undefined} />
   </main>
   <Footer />
+  <script>
+    // Analítica (3.3): el éxito del whitelist llega por PRG 303 a `/#confirmacion`
+    // (el hash nunca viaja al servidor); solo el render con ese hash lo cuenta.
+    if (window.location.hash === '#confirmacion') {
+      (window as any).umamiTrack?.('whitelist-success', {});
+    }
+  </script>
 </Base>

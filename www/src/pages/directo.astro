@@ -28,7 +28,7 @@ if (canal) {
 >
   <a class="saltar" href="#contenido">Saltar al contenido</a>
   <Header />
-  <main id="contenido">
+  <main id="contenido" data-umami-view="directo-view" data-umami-event-state={canal ? 'live' : 'offline'}>
     <section class="directo-barra-seccion" aria-labelledby="titulo-directo">
       <div class="contenedor directo-barra">
         <div class="directo-barra-texto">
@@ -37,8 +37,8 @@ if (canal) {
           <p class="descripcion descripcion-compacta">Estrenos y partidas en vivo, con chat en español. Si no hay nadie en vivo, el reproductor te lo dice y puedes seguir el canal.</p>
         </div>
         <div class="acciones directo-barra-acciones">
-          {canal && <a class="btn btn-primario" href={twitchUrl(canal)} target="_blank" rel="noopener">Abrir en Twitch</a>}
-          <a class="btn btn-fantasma" href="/">Volver a la guía</a>
+          {canal && <a class="btn btn-primario" href={twitchUrl(canal)} target="_blank" rel="noopener" data-umami-event="directo-abrir-twitch">Abrir en Twitch</a>}
+          <a class="btn btn-fantasma" href="/" data-umami-event="directo-volver">Volver a la guía</a>
         </div>
       </div>
     </section>
@@ -52,9 +52,9 @@ if (canal) {
         <div class="contenedor">
           <div class="offline-tarjeta">
             <p class="offline-nombre">Ahora mismo no hay directo</p>
-            <p class="offline-detalle">Cuando prendamos, aparece aquí solo. Mientras tanto, quédate con la banda y avanza con la guía para entrar a los mundos. <a href="/#discord">Pregunta en Discord</a> si te atoras.</p>
+            <p class="offline-detalle">Cuando prendamos, aparece aquí solo. Mientras tanto, quédate con la banda y avanza con la guía para entrar a los mundos. <a href="/#discord" data-umami-event="directo-discord">Pregunta en Discord</a> si te atoras.</p>
             <p class="offline-acciones">
-              <a class="btn btn-primario" href="/">Volver a la guía</a>
+              <a class="btn btn-primario" href="/" data-umami-event="directo-volver">Volver a la guía</a>
             </p>
           </div>
         </div>

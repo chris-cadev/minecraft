@@ -83,6 +83,12 @@
       }
     });
     video.addEventListener('play', pintar);
+    video.addEventListener('play', () => {
+      // Identificador estable del video: basename del source (demo-primer-dia…).
+      const src = video.querySelector('source')?.getAttribute('src') ?? video.currentSrc ?? '';
+      const base = src.split('/').pop()?.replace(/\.[a-z0-9]+$/i, '') ?? '';
+      (window as any).umamiTrack?.('video-play', base ? { video: base } : {});
+    });
     video.addEventListener('pause', pintar);
     video.addEventListener('ended', pintar);
     pintar();

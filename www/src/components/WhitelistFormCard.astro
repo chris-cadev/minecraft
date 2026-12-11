@@ -37,13 +37,16 @@ interface Props {
 }
 
 const { errores = {}, valores = {}, prefijo = '' } = Astro.props;
+// Instancia para analítica (whitelist-view/submit): la tarjeta del Paso 2 del
+// tutorial lleva prefijo="paso2-", la sección #whitelist usa prefijo="".
+const instancia = prefijo === 'paso2-' ? 'paso2' : 'principal';
 const id = (campo: string) => `${prefijo}${campo}`;
 // Firma por render (misma ventana de tiempo para ambas tarjetas) y llave única
 // por instancia: el doble form de la landing no comparte idempotencia.
 const firma = firmarFormulario(Math.floor(Date.now() / 1000), FORM_SECRET ?? '');
 const llave = nuevaLlaveForm();
 ---
-<form class="tarjeta-form" action="/api/whitelist" method="post">
+<form class="tarjeta-form" action="/api/whitelist" method="post" data-umami-view="whitelist-view" data-umami-event-instancia={instancia}>
   <input type="hidden" name={NOMBRE_FIRMA} value={firma} />
   <input type="hidden" name={NOMBRE_LLAVE} value={llave} />
   <div class="trampa" aria-hidden="true">
@@ -69,7 +72,7 @@ const llave = nuevaLlaveForm();
   </div>
   {(errores.firma || errores.llave) && <p class="error-campo" role="alert">{errores.firma ?? errores.llave}</p>}
   <div>
-    <button class="btn btn-primario" type="submit">Pedir acceso</button>
+    <button class="btn btn-primario" type="submit" data-umami-event="whitelist-submit" data-umami-event-instancia={instancia}>Pedir acceso</button>
     <p class="ayuda">Al enviar aceptas las <a href="#normas">4 normas de arriba</a>.</p>
   </div>
 </form>

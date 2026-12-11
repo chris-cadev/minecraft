@@ -76,4 +76,67 @@ See `proposal.md` for motivation. Current state: `www/src/layouts/Base.astro` al
 
 ## Open Questions
 
-- None blocking. Implementation verifies at runtime: (a) Umami version/plan at `da.chrislabs.net` for heatmap/replay availability; (b) exact whitelist success/error render path (anchor `:target` vs. redirect vs. 400) — already 303 → `/#confirmacion` + 400 `SolicitudPagina`, confirm outcome hook placement during implementation.
+- None blocking. Implementation verifies at runtime: (a) Umami version/plan at `da.chrislabs.net` for heatmap/replay availability — **resolved 2026-12-11**: instance reachable (`/api/heartbeat` ok), `script.js` + `recorder.js` return 200, `GET /api/websites/<id>/recorder` returns 200 (replay capture active), prior finding stands (`maskLevel:"moderate"`, `sampleRate:0.15`, `maskAllInputs:true` — whitelist nick/contacto masked); production `mc.chrislabs.net/` renders both tags and realtime receives pageviews per the pageview change; heatmaps feed off the same tracker with no extra site code. (b) exact whitelist success/error render path (anchor `:target` vs. redirect vs. 400) — resolved at implementation: live path is PRG 303 (`/#confirmacion` éxito, `/?error=<campos>&<valores>#whitelist` error pintado por el GET de `index.astro`); `SolicitudPagina` (400 vía AstroContainer) quedó como código muerto sin importaciones — `whitelist-error-view` se dispara desde el render de `index.astro` con `?error=`, y `whitelist-success` desde `/#confirmacion` por JS al cargar, ambos sin valores PII (solo nombres de campo).
+
+## Taxonomía congelada (task 1.2, 2026-12-11)
+
+Convención `<area>-<acción>` + props `data-umami-event-*`. Sin nombres libres: todo clic/trackeado usa una fila de esta tabla. `server-tab` queda reservada (el ServerGrid actual pinta todos los backends sin tabs; si vuelve UI de tabs la usa sin renombrar).
+
+| Área | Evento | Props | Dónde |
+|---|---|---|---|
+| hero | `hero-pedir-acceso` | — | Hero CTA → `#whitelist` |
+| hero | `hero-ver-como-entrar` | — | Hero CTA → `#paso1` |
+| hero | `hero-apoyar-server` | — | Hero CTA → `#donar` (solo si `donarVisible`) |
+| hero | `hero-atajo` | `destino` | Atajos móvil (paso1, videos, servidores, whitelist, discord, faq) |
+| hero | `hero-discord` | — | Ayuda Hero → `#discord` |
+| nav | `nav-inicio|empezar|servidores|discord|videos|plugins|directo|whitelist` | — | Header (marca + 7 enlaces) |
+| footer | `footer-normas|como-entrar|discord|plugins|support|privacidad|terminos` | — | Footer (7 enlaces) |
+| discord | `discord-join` | `origen=landing\|donar\|plugins\|support\|…` | Toda salida a `/discord` |
+| tutorial | `tutorial-download-minecraft` | — | minecraft.net (paso 1, ×2 mismo evento) |
+| tutorial | `tutorial-download-java` | — | adoptium.net (ayuda) |
+| tutorial | `tutorial-launchers-gratis` | — | `/ayuda#launchers-gratis` (paso 1, ×3) |
+| tutorial | `tutorial-bonito` | — | `/bonito` (paso 1) |
+| tutorial | `tutorial-ayuda-java` | — | `/ayuda#java` (paso 1) |
+| tutorial | `tutorial-ayuda-errores` | — | `/ayuda#errores` (paso 3) y nota 404 |
+| launchers | `launchers-mcol|freesm|millida` | — | MCOL, FreeSM, Millida (ayuda) |
+| ayuda | `ayuda-launchers|java|errores|volver` | — | Portada ayuda (3 anchors + volver) |
+| ayuda | `ayuda-launchers|java|errores|volver` | — | Portada ayuda (3 anchors + volver) |
+| video | `video-play` | `video=demo-primer-dia\|demo-arbol` | `VideoPlayer` play |
+| video | `video-youtube-open` / `video-youtube-close` | — | Diálogo YouTube RulesFaq |
+| video | `video-youtube-play` | `video=<youtubeId>` | Fachada `VideoYoutube` → embed |
+| lightbox | `lightbox-open` | `imagen=<alt o pie, ≤80>` | Abrir captura ampliada |
+| lightbox | `lightbox-nav` | `direccion=anterior\|siguiente` | Flechas / teclado |
+| faq | `faq-expand` | `pregunta=<id>` | `<details>` RulesFaq (6 ids) |
+| directo | `directo-ver` | — | Teaser landing → `/directo` |
+| directo | `directo-twitch-follow` | — | Teaser → seguir en Twitch |
+| server | `server-copiar` | `edition, backend, result=copiado\|manual` | Copiar ServerGrid + EntradaRapida (nunca la dirección) |
+| server | `server-tab` | `backend` | RESERVADA (sin UI de tabs) |
+| donar | `donar-view` | `mes, meta` | Render sección (landing + `/donar`) |
+| donar | `donar-abrir` | `mes` | Abrir diálogo (landing) |
+| donar | `donar-volver` | — | `/donar` → `/#donar` |
+| donar | `donar-stripe-click` | `mes` | Submit a Stripe (landing + `/donar`) |
+| whitelist | `whitelist-view` | `instancia=principal\|paso2` | Render sección/tarjeta |
+| whitelist | `whitelist-submit` | `instancia` | Click submit (ambas instancias) |
+| whitelist | `whitelist-goto-form` | `origen` | Enlaces a `#whitelist` fuera del hero |
+| whitelist | `whitelist-success` | — | JS al cargar `/#confirmacion` |
+| whitelist | `whitelist-error-view` | `campo=<lista>` | Render `index` con `?error=` (solo campos) |
+| support | `support-guia` / `support-volver` | — | Portada → `/#paso1`, `/` |
+| support | `support-mundos\|paso1\|plugins\|discord\|directo\|whitelist` | — | Enlaces en secciones |
+| support | `support-faq-expand` | `pregunta=<id>` | `<details>` (6 ids) |
+| plugins | `plugins-ver-extras` / `plugins-volver` | — | Portada → `#extras`, `/` |
+| plugins | `plugins-ver-guia` | — | Teaser landing → `/plugins` |
+| plugins | `plugins-discord` / `plugins-whitelist-form` | — | → `/#discord`, `/#whitelist` |
+| directo | `directo-view` | `state=live\|offline` | Render página |
+| directo | `directo-abrir-twitch` | — | → Twitch (barra) |
+| directo | `directo-volver` | — | → `/` (barra + offline) |
+| directo | `directo-twitch-fallback` | — | Rescates embed/noscript |
+| directo | `directo-discord` | — | Offline → `/#discord` |
+| legal | `legal-pedir-acceso` | `pagina=terminos\|privacidad` | → `/#whitelist` (términos; privacidad usa `legal-ayuda` → `/support`) |
+| legal | `legal-ayuda` | `pagina=privacidad` | Portada privacidad → `/support` |
+| legal | `legal-discord` | `pagina` | → `/#discord` |
+| legal | `legal-volver` | `pagina` | → `/` |
+| error | `error-404-view` | `path=<pathname>` | Render 404 (sin query/hash) |
+| error | `error-404-exit` | `destino=inicio\|empezar\|discord\|plugins\|support\|whitelist` | Salidas 404 |
+| error | `discord-503-view` | `reason=sin-invite\|invalido` | Render 503 `/discord` |
+
+- None blocking. Implementation verifies at runtime: (a) Umami version/plan at `da.chrislabs.net` for heatmap/replay availability — **resolved 2026-12-11**: instance reachable (`/api/heartbeat` ok), `script.js` + `recorder.js` return 200, `GET /api/websites/<id>/recorder` returns 200 (replay capture active), prior finding stands (`maskLevel:"moderate"`, `sampleRate:0.15`, `maskAllInputs:true` — whitelist nick/contacto masked); production `mc.chrislabs.net/` renders both tags and realtime receives pageviews per the pageview change; heatmaps feed off the same tracker with no extra site code. (b) exact whitelist success/error render path (anchor `:target` vs. redirect vs. 400) — already 303 → `/#confirmacion` + 400 `SolicitudPagina`, confirm outcome hook placement during implementation.

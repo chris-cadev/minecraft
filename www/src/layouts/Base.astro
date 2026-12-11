@@ -51,5 +51,40 @@ const umamiRecorderSrc = umamiEnabled ? `${umamiHost}/recorder.js` : "";
     <slot />
     <Lightbox />
     <VideoPlayer />
+    <script is:inline>
+      // Analítica de eventos (add-umami-events-tracking): helper global con
+      // guardia + disparo de eventos de vista. Los clics con `data-umami-event`
+      // los registra el propio script.js de Umami (nativo); aquí solo se
+      // cubre lo que el DOM no sabe: vistas de sección/estado y `track()`
+      // desde los scripts de cada componente. Sin tracker (o bloqueado),
+      // todo es no-op y nada lanza.
+      window.umamiTrack = function (nombre, datos) {
+        try {
+          if (typeof umami !== 'undefined' && umami && typeof umami.track === 'function') {
+            umami.track(nombre, datos || {});
+          }
+        } catch (e) { /* tracker bloqueado: la página sigue igual */ }
+      };
+      document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('[data-umami-view]').forEach(function (el) {
+          var datos = {};
+          for (var i = 0; i < el.attributes.length; i++) {
+            var a = el.attributes[i];
+            if (a.name.indexOf('data-umami-event-') === 0) datos[a.name.slice(18)] = a.value;
+          }
+          window.umamiTrack(el.getAttribute('data-umami-view'), datos);
+        });
+      });
+      // `<details data-umami-details="evento" data-umami-pregunta="id">`:
+      // dispara una vez al abrir (toggle no burbujea; se captura).
+      document.addEventListener('toggle', function (ev) {
+        var d = ev.target;
+        if (d && d.tagName === 'DETAILS' && d.hasAttribute('data-umami-details') && d.open) {
+          window.umamiTrack(d.getAttribute('data-umami-details'), {
+            pregunta: d.getAttribute('data-umami-pregunta') || '',
+          });
+        }
+      }, true);
+    </script>
   </body>
 </html>

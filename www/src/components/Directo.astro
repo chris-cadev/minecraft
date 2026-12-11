@@ -22,8 +22,8 @@ const directoUrl = `https://www.twitch.tv/${canal}`;
         <p class="directo-nombre">Estrenos y partidas en vivo</p>
         <p class="directo-detalle">En español · Con chat · Sin cuenta para mirar</p>
         <p class="directo-acciones">
-          <a class="btn btn-primario" href="/directo">Ver el directo</a>
-          <a class="btn btn-fantasma" href={directoUrl} target="_blank" rel="noopener">Seguir en Twitch</a>
+          <a class="btn btn-primario" href="/directo" data-umami-event="directo-ver">Ver el directo</a>
+          <a class="btn btn-fantasma" href={directoUrl} target="_blank" rel="noopener" data-umami-event="directo-twitch-follow">Seguir en Twitch</a>
         </p>
       </div>
     </div>

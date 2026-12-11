@@ -17,8 +17,8 @@ import '../styles/guias.css';
         <h1 id="titulo-soporte">¿Atascado? <span class="bloque-verde">Lo resolvemos.</span></h1>
         <p class="descripcion">Soluciones a los problemas más frecuentes para entrar a los mundos y jugar con nosotros. Si nada de aquí te sirve, escríbenos por Discord con tu nick.</p>
         <div class="acciones">
-          <a class="btn btn-primario" href="/#paso1">Cómo entrar paso a paso</a>
-          <a class="btn btn-fantasma" href="/">Volver a la guía</a>
+          <a class="btn btn-primario" href="/#paso1" data-umami-event="support-guia">Cómo entrar paso a paso</a>
+          <a class="btn btn-fantasma" href="/" data-umami-event="support-volver">Volver a la guía</a>
         </div>
       </div>
     </section>
@@ -34,7 +34,7 @@ import '../styles/guias.css';
             <p class="guia-numero">Paso 1</p>
             <h3 id="s-direccion">Copia bien la dirección</h3>
             <ul>
-              <li>Usa el botón <strong>Copiar</strong> de la tarjeta de tu mundo en <a href="/#servidores">Mundos</a>: incluye <code>host:puerto</code> tal cual. Si tu tarjeta dice “IP por mensaje privado”, pide la dirección por privado en Discord.</li>
+              <li>Usa el botón <strong>Copiar</strong> de la tarjeta de tu mundo en <a href="/#servidores" data-umami-event="support-mundos">Mundos</a>: incluye <code>host:puerto</code> tal cual. Si tu tarjeta dice “IP por mensaje privado”, pide la dirección por privado en Discord.</li>
               <li>Java y Bedrock tienen direcciones distintas: entra con la de tu edición.</li>
               <li>No añadas espacios ni cambies el puerto por tu cuenta.</li>
             </ul>
@@ -45,16 +45,16 @@ import '../styles/guias.css';
             <ul>
               <li>Cada tarjeta indica la <strong>versión</strong> del mundo: pon tu juego en esa versión.</li>
               <li>Los extras valen en Java y en Bedrock sin instalar mods: todo es de los mundos.</li>
-              <li>Los pasos completos están en <a href="/#paso1">cómo entrar paso a paso</a>.</li>
+              <li>Los pasos completos están en <a href="/#paso1" data-umami-event="support-paso1">cómo entrar paso a paso</a>.</li>
             </ul>
           </article>
         </div>
 
-        <details>
+        <details data-umami-details="support-faq-expand" data-umami-pregunta="faq-direccion-desconocida">
           <summary>Me dice «dirección desconocida» o no encuentra el mundo</summary>
-          <p>Vuelve a copiar la dirección con el botón Copiar, comprueba que elegiste la fila de tu edición (Java o Bedrock) y que tienes conexión. Si tu tarjeta dice “IP por mensaje privado”, pide la dirección por privado en <a href="/#discord">Discord</a> con tu nick.</p>
+          <p>Vuelve a copiar la dirección con el botón Copiar, comprueba que elegiste la fila de tu edición (Java o Bedrock) y que tienes conexión. Si tu tarjeta dice “IP por mensaje privado”, pide la dirección por privado en <a href="/#discord" data-umami-event="support-discord">Discord</a> con tu nick.</p>
         </details>
-        <details>
+        <details data-umami-details="support-faq-expand" data-umami-pregunta="faq-saca-momento">
           <summary>Entro pero me saca al momento</summary>
           <p>Casi siempre es el acceso (ver abajo) o una versión distinta a la del mundo. Prueba con la versión indicada en la tarjeta y tu nick exacto. Si te muestra un mensaje de error, cópialo tal cual cuando pidas ayuda en Discord.</p>
         </details>
@@ -72,7 +72,7 @@ import '../styles/guias.css';
             <p class="guia-numero">Pedirlo</p>
             <h3 id="s-pedir">Cómo se pide</h3>
             <ul>
-              <li>Rellena <a href="/#whitelist">el formulario de la guía</a> con tu nick exacto (<code>^[A-Za-z0-9_]{3,16}$</code>), un contacto real y el motivo.</li>
+              <li>Rellena <a href="/#whitelist" data-umami-event="support-whitelist">el formulario de la guía</a> con tu nick exacto (<code>^[A-Za-z0-9_]{3,16}$</code>), un contacto real y el motivo.</li>
               <li>Un admin revisa cada solicitud: puede tardar, no es automático.</li>
               <li>Te avisamos por el contacto que dejaste o por Discord.</li>
             </ul>
@@ -83,7 +83,7 @@ import '../styles/guias.css';
             <ul>
               <li>Java distingue mayúsculas y Bedrock usa tu gamertag: escribe el que uses para jugar.</li>
               <li>Si cambiaste de nombre después de pedirla, avísanos: la aprobación vieja ya no vale.</li>
-              <li>¿Duda sobre tu estado? Pregunta en <a href="/#discord">Discord</a> con tu nick.</li>
+              <li>¿Duda sobre tu estado? Pregunta en <a href="/#discord" data-umami-event="support-discord">Discord</a> con tu nick.</li>
             </ul>
           </article>
         </div>
@@ -94,23 +94,23 @@ import '../styles/guias.css';
       <div class="contenedor">
         <p class="kicker">Comandos y plugins</p>
         <h2 id="titulo-comandos">Un comando no me funciona</h2>
-        <p class="descripcion">Todos los extras están explicados con ejemplos en la <a href="/plugins">guía de plugins</a>. Esto es lo que más preguntan:</p>
+        <p class="descripcion">Todos los extras están explicados con ejemplos en la <a href="/plugins" data-umami-event="support-plugins">guía de plugins</a>. Esto es lo que más preguntan:</p>
 
-        <details>
+        <details data-umami-details="support-faq-expand" data-umami-pregunta="faq-sethome">
           <summary><code>/sethome</code> o <code>/home</code> no hacen nada</summary>
           <p>Escríbelo en el chat del survival con la barra inclinada (<code>/</code>) y sin comillas. <code>/homes</code> abre el menú con todos tus puntos. Si estás en el mundo creativo, vuelve al survival: estos extras son del survival.</p>
         </details>
-        <details>
+        <details data-umami-details="support-faq-expand" data-umami-pregunta="faq-cofre-bloqueado">
           <summary>No puedo abrir un cofre protegido</summary>
           <p>Los cofres bloqueados solo los abren su dueño y las personas que autorice. Pide al dueño que te añada por tu nick. Para bloquear los tuyos: <strong>agáchate (Shift) + clic derecho</strong> sobre el cofre.</p>
         </details>
-        <details>
+        <details data-umami-details="support-faq-expand" data-umami-pregunta="faq-cadena">
           <summary>Talar o minar en cadena no funciona</summary>
           <p>Mantén <strong>Shift + clic</strong> con <strong>hacha</strong> en troncos o <strong>pico</strong> en vetas (máx. 64 bloques). Sin Shift solo rompes un bloque. Solo vale en árboles y vetas naturales, no en construcciones.</p>
         </details>
-        <details>
+        <details data-umami-details="support-faq-expand" data-umami-pregunta="faq-otro-comando">
           <summary>Otro comando falla</summary>
-          <p>Prueba el comando tal cual está en <a href="/plugins">la guía de plugins</a>. Si sigue sin ir, casi siempre son los permisos: díselo a un admin y lo ajusta al momento.</p>
+          <p>Prueba el comando tal cual está en <a href="/plugins" data-umami-event="support-plugins">la guía de plugins</a>. Si sigue sin ir, casi siempre son los permisos: díselo a un admin y lo ajusta al momento.</p>
         </details>
       </div>
     </section>
@@ -119,7 +119,7 @@ import '../styles/guias.css';
       <div class="contenedor">
         <p class="kicker">Contacto</p>
         <h2 id="titulo-contacto">Hablar con nosotros</h2>
-        <p class="descripcion">¿Qué onda? El canal para todo es <a href="/#discord">Discord</a>: dudas, estado de tu acceso, errores con el mensaje exacto y avisos de caídas.</p>
+        <p class="descripcion">¿Qué onda? El canal para todo es <a href="/#discord" data-umami-event="support-discord">Discord</a>: dudas, estado de tu acceso, errores con el mensaje exacto y avisos de caídas.</p>
         <p class="aviso">Si tu tarjeta dice “IP por mensaje privado”, pide la dirección por privado en Discord. No publiques direcciones fuera del grupo ni en el chat público.</p>
 
         <div class="rejilla-guias">
@@ -127,7 +127,7 @@ import '../styles/guias.css';
             <p class="guia-numero">Directo</p>
             <h3 id="s-directo">¿Hay alguien en vivo?</h3>
             <ul>
-              <li>La página del <a href="/directo">directo</a> dice sola si hay alguien transmitiendo o no.</li>
+              <li>La página del <a href="/directo" data-umami-event="support-directo">directo</a> dice sola si hay alguien transmitiendo o no.</li>
               <li>No anunciamos días ni horas: cuando prendemos, aparece ahí mismo.</li>
             </ul>
           </article>

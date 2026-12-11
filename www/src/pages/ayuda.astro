@@ -18,10 +18,10 @@ import '../styles/guias.css';
         <h1 id="titulo-ayuda">Si el camino normal <span class="bloque-verde">no te funcionó,</span> aquí está el resto.</h1>
         <p class="descripcion">La guía principal cubre el caso oficial. Aquí están los tres desvíos: entrar con un launcher gratuito, instalar Java solo si el juego lo pide y resolver errores al conectar.</p>
         <div class="acciones">
-          <a class="btn btn-primario" href="#launchers-gratis">Launchers gratuitos</a>
-          <a class="btn btn-fantasma" href="#java">Java</a>
-          <a class="btn btn-fantasma" href="#errores">Errores</a>
-          <a class="btn btn-fantasma" href="/">Volver a la guía</a>
+          <a class="btn btn-primario" href="#launchers-gratis" data-umami-event="ayuda-launchers">Launchers gratuitos</a>
+          <a class="btn btn-fantasma" href="#java" data-umami-event="ayuda-java">Java</a>
+          <a class="btn btn-fantasma" href="#errores" data-umami-event="ayuda-errores">Errores</a>
+          <a class="btn btn-fantasma" href="/" data-umami-event="ayuda-volver">Volver a la guía</a>
         </div>
       </div>
     </section>
@@ -35,7 +35,7 @@ import '../styles/guias.css';
         <p class="descripcion"><strong>Tranqui con Java: haz algo solo si el juego te lo pide.</strong> Si abre bien, no instales nada.</p>
         <div class="camino">
           <ol>
-            <li>Si ves un error con <code>Java</code>, instala <strong>Temurin (LTS)</strong> para tu sistema desde adoptium.net: <a href="https://adoptium.net/temurin/releases/" target="_blank" rel="noopener">descargar Java</a>. El launcher te dice cuál (suele ser 17 o 21).</li>
+            <li>Si ves un error con <code>Java</code>, instala <strong>Temurin (LTS)</strong> para tu sistema desde adoptium.net: <a href="https://adoptium.net/temurin/releases/" target="_blank" rel="noopener" data-umami-event="tutorial-download-java">descargar Java</a>. El launcher te dice cuál (suele ser 17 o 21).</li>
             <li>Instala, cierra el launcher del todo, vuelve a abrir y pulsa <strong>Jugar</strong>.</li>
           </ol>
           <figure class="captura">

@@ -17,8 +17,8 @@ import '../styles/guias.css';
         <h1 id="titulo-privacidad">Tu <span class="bloque-verde">privacidad,</span> en claro.</h1>
         <p class="descripcion">Esta es una guía privada del grupo, no un servicio comercial. Recogemos lo mínimo para gestionar el acceso y los mundos, y nada más.</p>
         <div class="acciones">
-          <a class="btn btn-primario" href="/support">Ir a la ayuda</a>
-          <a class="btn btn-fantasma" href="/">Volver a la guía</a>
+          <a class="btn btn-primario" href="/support" data-umami-event="legal-ayuda" data-umami-event-pagina="privacidad">Ir a la ayuda</a>
+          <a class="btn btn-fantasma" href="/" data-umami-event="legal-volver" data-umami-event-pagina="privacidad">Volver a la guía</a>
         </div>
         <p class="nota">Textos internos del grupo, revisables por el dueño. No son asesoría jurídica.</p>
       </div>
@@ -66,7 +66,7 @@ import '../styles/guias.css';
             <h3 id="p-donde">Almacenamiento</h3>
             <ul>
               <li>Solicitudes de acceso: base SQLite en el propio servidor (<code>/data</code>, volumen privado).</li>
-              <li>Conversaciones sobre IPs y accesos: mensajes privados de <a href="/#discord">Discord</a>, nunca en la página.</li>
+              <li>Conversaciones sobre IPs y accesos: mensajes privados de <a href="/#discord" data-umami-event="legal-discord" data-umami-event-pagina="privacidad">Discord</a>, nunca en la página.</li>
               <li>Donaciones: solo en Stripe; aquí no se guarda ningún dato de tarjetas.</li>
             </ul>
           </article>
@@ -87,7 +87,7 @@ import '../styles/guias.css';
             <h3 id="p-derechos">Corrección y borrado</h3>
             <ul>
               <li>Puedes pedir ver, corregir o borrar tus datos en cualquier momento.</li>
-              <li>Escríbenos por <a href="/#discord">Discord</a> con tu nick y lo tramitamos.</li>
+              <li>Escríbenos por <a href="/#discord" data-umami-event="legal-discord" data-umami-event-pagina="privacidad">Discord</a> con tu nick y lo tramitamos.</li>
               <li>Borrar tu solicitud pendiente equivale a retirarla: no podrás entrar sin volver a pedirla.</li>
             </ul>
           </article>

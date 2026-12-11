@@ -19,8 +19,8 @@ Astro.response.status = 404;
         <h1 id="titulo-404">Página no <span class="bloque-verde">encontrada.</span></h1>
         <p class="descripcion">Esa dirección no existe o cambió de sitio. No te preocupes: la guía sigue aquí. Vuelve al inicio o salta directo a lo que buscabas.</p>
         <div class="acciones">
-          <a class="btn btn-primario" href="/">Volver al inicio</a>
-          <a class="btn btn-fantasma" href="/#empezar">Cómo entrar</a>
+          <a class="btn btn-primario" href="/" data-umami-event="error-404-exit" data-umami-event-destino="inicio">Volver al inicio</a>
+          <a class="btn btn-fantasma" href="/#empezar" data-umami-event="error-404-exit" data-umami-event-destino="empezar">Cómo entrar</a>
         </div>
         <p class="nota">¿Venías de un enlace viejo? Avísanos por Discord con la dirección que falló.</p>
       </div>
@@ -32,15 +32,21 @@ Astro.response.status = 404;
         <h2 id="titulo-salidas">Salidas útiles</h2>
         <p class="descripcion">Todo sigue en su sitio, a un clic.</p>
         <ul class="salidas">
-          <li><a href="/#discord">Discord: dónde hablamos y pedimos ayuda</a></li>
-          <li><a href="/plugins">Plugins: qué extras tienen los mundos</a></li>
-          <li><a href="/support">Soporte: no puedo entrar, acceso, comandos</a></li>
-          <li><a href="/#whitelist">Pedir acceso: entra con tu nick</a></li>
+          <li><a href="/#discord" data-umami-event="error-404-exit" data-umami-event-destino="discord">Discord: dónde hablamos y pedimos ayuda</a></li>
+          <li><a href="/plugins" data-umami-event="error-404-exit" data-umami-event-destino="plugins">Plugins: qué extras tienen los mundos</a></li>
+          <li><a href="/support" data-umami-event="error-404-exit" data-umami-event-destino="support">Soporte: no puedo entrar, acceso, comandos</a></li>
+          <li><a href="/#whitelist" data-umami-event="error-404-exit" data-umami-event-destino="whitelist">Pedir acceso: entra con tu nick</a></li>
         </ul>
       </div>
     </section>
   </main>
   <Footer />
+  <script>
+    // Analítica (4.1): vista del 404 con pathname saneado (location.pathname
+    // nunca incluye query ni hash; si el usuario tecleó PII en la ruta, viaja
+    // solo el path, sin valores de formulario).
+    (window as any).umamiTrack?.('error-404-view', { path: window.location.pathname || '/' });
+  </script>
 </Base>
 
 <style>

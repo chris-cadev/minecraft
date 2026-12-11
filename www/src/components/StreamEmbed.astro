@@ -20,9 +20,9 @@ const directoUrl = `https://www.twitch.tv/${canal}`;
 <div class="directo" data-directo data-canal={canal} data-parent={parent}>
   <div class="directo-reproductor"><div class="directo-player-marco" data-directo-reproductor></div></div>
   <aside class="directo-chat" data-directo-chat aria-label="Chat del directo"></aside>
-  <p class="directo-rescate"><span>¿No se ve el reproductor? <a href={directoUrl} target="_blank" rel="noopener">Ábrelo en Twitch</a>.</span> <span aria-hidden="true">·</span> <span>¿No se ve el chat? <a href={directoUrl} target="_blank" rel="noopener">Síguelo en Twitch</a>.</span></p>
+  <p class="directo-rescate"><span>¿No se ve el reproductor? <a href={directoUrl} target="_blank" rel="noopener" data-umami-event="directo-twitch-fallback">Ábrelo en Twitch</a>.</span> <span aria-hidden="true">·</span> <span>¿No se ve el chat? <a href={directoUrl} target="_blank" rel="noopener" data-umami-event="directo-twitch-fallback">Síguelo en Twitch</a>.</span></p>
   <noscript>
-    <p class="directo-rescate">Activa JavaScript para ver el reproductor aquí mismo, o <a href={directoUrl} target="_blank" rel="noopener">míralo en Twitch</a>.</p>
+    <p class="directo-rescate">Activa JavaScript para ver el reproductor aquí mismo, o <a href={directoUrl} target="_blank" rel="noopener" data-umami-event="directo-twitch-fallback">míralo en Twitch</a>.</p>
   </noscript>
 </div>
 

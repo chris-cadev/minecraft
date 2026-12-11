@@ -31,7 +31,7 @@ if (mm) mesBonito = `${MESES[Number(mm[2]) - 1]} de ${mm[1]}`;
   <a class="saltar" href="#contenido">Saltar al contenido</a>
   <Header />
   <main id="contenido">
-    <section class="seccion" aria-labelledby="titulo-donar-pagina">
+    <section class="seccion" aria-labelledby="titulo-donar-pagina" data-umami-view="donar-view" data-umami-event-mes={mesBonito} data-umami-event-meta={String(donar.meta)}>
       <div class="contenedor">
         <p class="kicker">Cooperacha mensual · {mesBonito}</p>
         <h1 id="titulo-donar-pagina">Donar $50 para {mesBonito}</h1>
@@ -74,8 +74,8 @@ if (mm) mesBonito = `${MESES[Number(mm[2]) - 1]} de ${mm[1]}`;
             </div>
             <label class="check"><input type="checkbox" name="monto" value="1" checked /> Mostrar mi monto en la barra</label>
             <div class="donar-acciones">
-              <button class="btn btn-calido" type="submit">Donar $50 para {mesBonito}</button>
-              <a class="btn btn-fantasma" href="/#donar">Volver</a>
+              <button class="btn btn-calido" type="submit" data-umami-event="donar-stripe-click" data-umami-event-mes={mesBonito}>Donar $50 para {mesBonito}</button>
+              <a class="btn btn-fantasma" href="/#donar" data-umami-event="donar-volver">Volver</a>
             </div>
           </form>
         )}

@@ -24,7 +24,7 @@ let mesBonito = mes;
 const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(mes);
 if (m) mesBonito = `${MESES[Number(m[2]) - 1]} de ${m[1]}`;
 ---
-<section class="seccion" id="donar" aria-labelledby="titulo-donar">
+<section class="seccion" id="donar" aria-labelledby="titulo-donar" data-umami-view="donar-view" data-umami-event-mes={mesBonito} data-umami-event-meta={String(meta)}>
   <div class="contenedor">
     <div class="donar-marco">
       <div>
@@ -40,7 +40,14 @@ if (m) mesBonito = `${MESES[Number(m[2]) - 1]} de ${m[1]}`;
             aria-haspopup="dialog"
             aria-label={`Donar 50 pesos para la meta de ${mesBonito}`}
           >Donar ${TICKET} para {mesBonito}</a>
-          <a class="btn btn-fantasma" href="/discord" target="_blank" rel="noopener">Prefiero transferencia</a>
+          <a
+            class="btn btn-fantasma"
+            href="/discord"
+            target="_blank"
+            rel="noopener"
+            data-umami-event="discord-join"
+            data-umami-event-origen="donar"
+          >Prefiero transferencia</a>
         </div>
         {/* La lista de donadores la pinta la isla (client:idle) desde /api/donaciones/resumen. */}
         <p class="confianza">Voluntario, sin ventajas en juego. Sin cuenta: te toma 1 minuto.</p>
@@ -92,7 +99,7 @@ if (m) mesBonito = `${MESES[Number(m[2]) - 1]} de ${m[1]}`;
         <label class="check"><input type="checkbox" name="monto" value="1" checked /> Mostrar mi monto en la barra</label>
       </details>
       <div class="donar-dialog-acciones">
-        <button class="btn btn-calido" type="submit">Donar ${TICKET} para {mesBonito}</button>
+        <button class="btn btn-calido" type="submit" data-umami-event="donar-stripe-click" data-umami-event-mes={mesBonito}>Donar ${TICKET} para {mesBonito}</button>
         <button class="btn btn-fantasma" type="button" data-donar-cerrar>Cancelar</button>
       </div>
     </form>
@@ -152,6 +159,7 @@ if (m) mesBonito = `${MESES[Number(m[2]) - 1]} de ${m[1]}`;
 
     abrir.addEventListener('click', (ev) => {
       ev.preventDefault();
+      (window as any).umamiTrack?.('donar-abrir', {});
       focoPrevio = document.activeElement;
       overflowPrevio = document.documentElement.style.overflow;
       document.documentElement.style.overflow = 'hidden';

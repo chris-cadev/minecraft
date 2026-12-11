@@ -37,6 +37,7 @@ const thumb = `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`;
     const enlace = caja.querySelector('a.video-fachada');
     enlace?.addEventListener('click', (ev) => {
       ev.preventDefault();
+      (window as any).umamiTrack?.('video-youtube-play', id ? { video: id } : {});
       const marco = document.createElement('iframe');
       marco.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0`;
       marco.title = titulo;

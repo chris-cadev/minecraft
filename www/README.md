@@ -135,6 +135,39 @@ Variables en `.env` (ver `.env.example` en la raíz del repo):
   botón de donar vía Stripe (ver «Donaciones vía Stripe» abajo).
   Sin `STRIPE_DONATE_URL` → sin botón y la página sigue 200.
 
+### Eventos de analítica (qué se mide)
+
+Encima de los pageviews, el sitio emite eventos de uso con el mismo
+tracker (taxonomía congelada en
+`openspec/changes/add-umami-events-tracking/design.md`):
+
+- **Modelo:** `UMAMI_HOST_URL` canónico (sin barra final) deriva
+  `/script.js` (pageviews + clics `data-umami-event`) y `/recorder.js`
+  (replay). Sin ambas vars → ningún tag y todo `track()` es no-op
+  (los clics no se frenan, la navegación no se retrasa).
+- **Declarativo:** `data-umami-event="<area>-<accion>"` en enlaces y
+  botones (lo registra el propio `script.js`); `data-umami-event-*`
+  añade props (`destino`, `edicion`, `result`, `mes`, `pagina`…).
+- **JS (con guardia):** `window.umamiTrack()` en `Base.astro` para
+  vistas (`data-umami-view`), videos, YouTube, lightbox, copiar,
+  `<details>`, funnel de whitelist y estados de `/directo`; si el
+  tracker está bloqueado no lanza nada.
+- **Funnel whitelist:** `whitelist-view` (render, `instancia=principal|paso2`)
+  → `whitelist-submit` (click) → `whitelist-success` (JS al cargar
+  `/#confirmacion`) o `whitelist-error-view` (`campo=<lista>` desde
+  `?error=`, pintado por `index.astro` vía PRG 303).
+- **Errores:** `error-404-view` (`path` = pathname, sin query/hash) +
+  `error-404-exit` (`destino`); `discord-503-view` (`reason=sin-invite|invalido`).
+- **Exclusiones (estructurales, sin tracker):** `/admin/*`, `/api/*`,
+  `/overlay/chat` (OBS, token en query), y el 302 de `/discord`.
+- **Regla sin-PII:** ningún payload lleva nick, contacto, dirección
+  `host:puerto`, contraseñas, tokens ni datos de pago (copiar registra
+  solo edición/backend/resultado; el replay enmascara inputs con
+  `maskAllInputs:true` a nivel `moderate`).
+- **Heatmaps/replays:** los alimenta el mismo tracker, sin código extra;
+  instancia `da.chrislabs.net` verificada 2026-12-11 (`/recorder.js` 200,
+  `GET /api/websites/<id>/recorder` 200, replay activo).
+
 ### Assets de marca: fuentes
 
 `public/fonts/` sirve tres archivos, uno por cara real:
@@ -450,13 +483,65 @@ fuera del repo):
 - Rollback: desactivar la regla (vuelve a `DYNAMIC`, comportamiento actual).
   Nada que redeployar: la regla vive en el dashboard, no en el repo.
 
+## Manual de métricas (qué mirar cada semana)
+
+Informes por defecto de Umami que sostienen cada métrica (sin exports
+manuales): **Páginas** (visitas por ruta), **Referrers**, **Eventos**
+(conteo por nombre + datos), **Funnel** y **Journey** (a crear en el
+dashboard con los nombres de abajo), **Replays/Heatmaps** (spot-checks).
+
+- **Tráfico:** páginas top (`/`, `/support`, `/plugins`, `/directo`,
+  `/videos`, `/ayuda`, `/donar`, legales, 404 top paths), referrers y
+  entrada/salida. Decisión: caída sostenida de `/` + subida de `/support`
+  → la guía no resuelve (revisar FAQ); referrer nuevo con volumen →
+  agradecer/compartir; salida top hacia fuera desde `/plugins` →
+  el contenido retiene poco.
+- **CTAs (eventos):** CTR por CTA = `hero-pedir-acceso` / `nav-*` /
+  `footer-*` / `directo-ver` / `plugins-ver-guia` sobre pageviews de su
+  página. Decisión: hero CTR < 5% una semana → reescribir CTA; un `nav-*`
+  que nadie usa → quitar o reubicar.
+- **Copiar para entrar:** `server-copiar` por `backend` y `result`
+  (`copiado` vs `manual`). Decisión: `manual` alto en una edición →
+  el botón falla en ese navegador (revisar); copiar alto pero
+  `whitelist-view` bajo → llegan jugadores ya aprobados (ok) o la guía
+  no convierte (revisar paso 2).
+- **Demanda de ayuda:** `support-faq-expand` / `faq-expand` por
+  `pregunta`. Decisión: una pregunta en el top 3 dos semanas → subirla
+  a la guía principal o al paso correspondiente.
+- **Videos:** `video-play` por `video` + `video-youtube-play/open/close`.
+  Decisión: `demo-arbol` con play pero sin `video-youtube-open` → el
+  diálogo no se descubre (hacer el botón más explícito).
+- **Funnel whitelist:** `whitelist-view` → `whitelist-submit` →
+  `whitelist-success` (crear Funnel en el dashboard). Decisión:
+  view alto + submit bajo → fricción en el formulario (acortar,
+  aclarar contacto); submit alto + success bajo → errores de validación
+  (mirar `whitelist-error-view` por `campo`: `contacto` alto → aclarar
+  la ayuda del campo; `firma/llave` alto → la página expira, revisar TTL).
+- **Funnel guía:** `tutorial-download-minecraft` → `whitelist-view`
+  (Journey). Decisión: descargas altas sin whitelist → el paso 2 no se
+  ve (revisar anclas) o el visitante solo curiosea (ok si vuelve).
+- **Funnel 404:** `error-404-view` por `path` → `error-404-exit` por
+  `destino` (Journey). Decisión: un `path` con >10 vistas/semana →
+  crear redirect o alias; exit top = `inicio` → el 404 cumple; sin exits
+  → endurecer las salidas.
+- **Replays/heatmaps (spot-check semanal):** 2–3 replays de
+  `whitelist-submit` (confirmar inputs enmascarados, sin PII) + heatmap
+  de `/` (clics fuera de CTAs = affordance rota). Decisión: PII visible
+  en replay → escalar a `maskAllInputs` estricto antes de seguir midiendo.
+- **Presupuestos de error:** `whitelist-error-view` < 20% de submits;
+  `discord-503-view` = 0 (cualquier `sin-invite` → configurar
+  `DISCORD_INVITE_URL` ya); 404 vistas/semana estables o a la baja.
+  Decisión: superar el presupuesto dos semanas → tarea de fix con
+  dueño y fecha.
+
 ## Whitelist y SQLite
 
 - Formulario público (`POST /api/whitelist`, sección `#whitelist`):
   `nombre` (nick Minecraft, `^[A-Za-z0-9_]{3,16}$`), `contacto` (Discord /
   teléfono / correo, mín. 3 caracteres), `motivo` (opcional). Inválido →
-  400 con errores en español y valores preservados; válido → 303 a
-  `/#confirmacion` y una fila `pending`.
+  303 a `/?error=<campos>#whitelist` (PRG: el GET lo pinta con el pipeline
+  normal y dispara `whitelist-error-view`); válido → 303 a
+  `/#confirmacion` (dispara `whitelist-success`) y una fila `pending`.
 - Tabla `requests`: `nick`, `contacto`, `motivo`, `nombres`, `email`,
   `phone`, `region`, `origin`, `ip` (clientAddress del socket), `status`
   (`pending`/`approved`/`rejected`), `note`, `created_at`, `updated_at`.

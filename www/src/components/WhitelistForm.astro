@@ -16,6 +16,16 @@ const { errores = {}, valores = {} } = Astro.props;
     <p class="descripcion">Deja tu nick exacto y dónde te contactamos en Discord. Revisamos tu solicitud y te pasamos la dirección por privado. Tardas 2 minutos.</p>
     <div class="formulario-marco">
       <WhitelistFormCard errores={errores} valores={valores} />
+      {/* Analítica (3.3): error de validación vía PRG (?error=...); solo
+          nombres de campo, nunca valores (sin PII). */}
+      {Object.keys(errores).length > 0 && (
+        <span
+          data-umami-view="whitelist-error-view"
+          data-umami-event-campo={Object.keys(errores).sort().join(',')}
+          hidden
+          aria-hidden="true"
+        />
+      )}
       <div>
         <aside class="nota-lateral" aria-label="Qué pasa después">
           <h3>¿Qué pasa después?</h3>

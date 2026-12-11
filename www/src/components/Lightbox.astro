@@ -169,11 +169,17 @@
         bloquearScroll();
         dialogo.showModal();
         imagen.focus();
+        // Analítica (3.2): qué imagen se amplía (alt o pie, ≤80, sin PII).
+        const cap = pie.textContent ?? '';
+        (window as any).umamiTrack?.('lightbox-open', { imagen: cap.slice(0, 80) });
       };
 
       const mover = (paso: number) => {
         indice = (indice + paso + origenes.length) % origenes.length;
         pintar();
+        (window as any).umamiTrack?.('lightbox-nav', {
+          direccion: paso < 0 ? 'anterior' : 'siguiente',
+        });
       };
 
       origenes.forEach((img, i) => {

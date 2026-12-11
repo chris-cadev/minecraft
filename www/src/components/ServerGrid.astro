@@ -152,6 +152,8 @@ const tituloServidores =
                           class="btn-copiar"
                           type="button"
                           data-copiar={e.direccion}
+                          data-edition={e.edition}
+                          data-backend={e.unidad ?? ''}
                           data-copiado=""
                           aria-label={`Copiar dirección de ${e.edition}`}
                         >
@@ -243,6 +245,12 @@ const tituloServidores =
         area.remove();
       }
       btn.setAttribute('data-copiado', ok ? 'ok' : 'error');
+      // Analítica (3.2): solo edición/backend + resultado, nunca la dirección.
+      (window as any).umamiTrack?.('server-copiar', {
+        edition: btn.getAttribute('data-edition') ?? '',
+        backend: btn.getAttribute('data-backend') ?? '',
+        result: ok ? 'copiado' : 'manual',
+      });
       if (msg) msg.textContent = ok ? '¡Copiado!' : 'Selecciona el texto manualmente';
       setTimeout(() => {
         btn.setAttribute('data-copiado', '');
