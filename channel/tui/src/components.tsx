@@ -211,7 +211,7 @@ export function TextInput({initial = '', onSubmit, onBack, multiline = false, li
     if (multiline && key.upArrow) { setCursor(c => moveVertical(-1, c)); return; }
     if (multiline && key.downArrow) { setCursor(c => moveVertical(1, c)); return; }
     if (key.backspace || key.delete) {
-      if (key.meta && key.backspace) { deleteWordBefore(cursor); return; }
+      if ((key.meta && key.backspace) || (key.ctrl && (input === 'w' || input === 'W'))) { deleteWordBefore(cursor); return; }
       if (key.backspace && cursor > 0) {
         setText(t => t.slice(0, cursor - 1) + t.slice(cursor));
         setCursor(cursor - 1);
@@ -239,8 +239,8 @@ export function TextInput({initial = '', onSubmit, onBack, multiline = false, li
   // El cursor se muestra como bloque insertado (no altera el valor real).
   const display = before + '█' + after;
   const hint = multiline
-    ? '↑↓←→ mover · Alt+Backspace borrar palabra · Ctrl+S enviar · Esc volver'
-    : '←→ mover · Alt+Backspace borrar palabra · Enter enviar · Esc volver';
+    ? '↑↓←→ mover · Ctrl+W borrar palabra · Ctrl+S enviar · Esc volver'
+    : '←→ mover · Ctrl+W borrar palabra · Enter enviar · Esc volver';
   return (
     <Box flexDirection="column" width="100%">
       <Text wrap="wrap">❯ {display}</Text>
