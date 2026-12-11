@@ -201,9 +201,9 @@ export function TextInput({initial = '', onSubmit, onBack, multiline = false, li
 
   useInput((input, key) => {
     if (key.escape && onBack) { onBack(); return; }
-    // Envío: Enter en una línea; Alt+Enter o Ctrl+D en multilínea.
+    // Envío: Enter en una línea; Ctrl+S o Ctrl+D en multilínea (Ctrl+Enter como compat).
     if (!multiline && key.return) { onSubmit(text); return; }
-    if (multiline && ((key.return && (key.meta || key.ctrl)) || (key.ctrl && input === 'd'))) { onSubmit(text); return; }
+    if (multiline && key.ctrl && (input === 's' || input === 'S' || input === 'd' || input === 'D' || key.return)) { onSubmit(text); return; }
     if (key.leftArrow) { setCursor(c => Math.max(0, c - 1)); setGoalCol(null); return; }
     if (key.rightArrow) { setCursor(c => Math.min(text.length, c + 1)); setGoalCol(null); return; }
     if (key.home) { setCursor(lineStart(cursor)); setGoalCol(null); return; }
@@ -239,7 +239,7 @@ export function TextInput({initial = '', onSubmit, onBack, multiline = false, li
   // El cursor se muestra como bloque insertado (no altera el valor real).
   const display = before + '█' + after;
   const hint = multiline
-    ? '↑↓←→ mover · Alt+Backspace borrar palabra · Alt+Enter enviar · Esc volver'
+    ? '↑↓←→ mover · Alt+Backspace borrar palabra · Ctrl+S enviar · Esc volver'
     : '←→ mover · Alt+Backspace borrar palabra · Enter enviar · Esc volver';
   return (
     <Box flexDirection="column" width="100%">
