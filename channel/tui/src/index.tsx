@@ -194,10 +194,11 @@ function MetaList({go, pick}: {go: (s: string) => void; pick: (it: LocalItem) =>
 
 function MetaGenForm({file, go}: {file: LocalItem; go: (s: string) => void}) {
   const {suspendTerminal} = useApp();
-  const [step, setStep] = useState<'choose' | 'txtpath' | 'about' | 'run' | 'edit' | 'done' | 'fail'>('choose');
+  const [step, setStep] = useState<'choose' | 'txtpath' | 'run' | 'edit' | 'done' | 'fail'>('choose');
   const [templates, setTemplates] = useState<string[]>([]);
   const [tpl, setTpl] = useState('');
-  const [caps, setCaps] = useState<'auto' | 'txt' | 'no' | ''>('');
+  const [caps, setCaps] = useState<'txt' | 'resolve' | 'no' | ''>('');
+  const [pathErr, setPathErr] = useState('');
   const [result, setResult] = useState('');
   useEffect(() => {
     runPy([SCRIPTS + 'prefill.py', '--list-templates']).then(r => {
@@ -205,22 +206,14 @@ function MetaGenForm({file, go}: {file: LocalItem; go: (s: string) => void}) {
       catch { setTemplates([]); }
     });
   }, []);
-  const gen = (template: string, capsMode: string, capsSrc: string, about = '') => {
+  const gen = (template: string, capsMode: string, capsSrc: string) => {
     setStep('run');
     const args = [SCRIPTS + 'prefill.py', file.path, '--write', '--template', template];
     if (file.has_meta) args.push('--force');
-    const traceDir = file.path.replace(/\.mp4$/i, '') + '.chapters-trace';
-    if (capsSrc) {
-      args.push('--chapters', capsSrc);
-      // Traza siempre en TUI cuando hay capítulos: permite auditar qué vio
-      // y qué dijo el modelo sin re-correr (ver run.json + vlm-response.txt).
-      args.push('--trace-dir', traceDir);
-    }
-    if (about.trim()) args.push('--about', about.trim());
+    if (capsSrc) args.push('--chapters', capsSrc);
     runPy(args).then(async r => {
       let created = '';
-      let traced = '';
-      try { const j = JSON.parse(r.out); created = j.file ?? ''; traced = j.trace ?? ''; }
+      try { const j = JSON.parse(r.out); created = j.file ?? ''; }
       catch { setResult(`falló: ${r.err || r.out}`); setStep('fail'); return; }
       // Se abre solo en nvim (o $EDITOR/vi): al salir del editor vuelve al menú.
       setStep('edit');
@@ -230,34 +223,32 @@ function MetaGenForm({file, go}: {file: LocalItem; go: (s: string) => void}) {
         const proc = Bun.spawn(cmd, {stdin: 'inherit', stdout: 'inherit', stderr: 'inherit'});
         await proc.exited;
       });
-      setResult(`Listo: ${created} (template ${template}).${traced ? ` Traza en ${traced}.` : ''} Ya puedes subirlo o actualizar el video.`);
+      setResult(`Listo: ${created} (template ${template}). Ya puedes subirlo o actualizar el video.`);
       setStep('done');
     });
   };
   if (step === 'run') return <Text>Generando .toml…</Text>;
   if (step === 'edit') return <Text>Abriendo editor… (al salir vuelves aquí)</Text>;
   if (step === 'done' || step === 'fail') return <Msg text={result} ok={step === 'done'} onOk={() => go('home')} />;
-  if (step === 'about')
-    return (
-      <Box flexDirection="column">
-        <Header crumb="home > metadata > contexto" title={`¿De qué trata? · ${file.name}`} />
-        <Text dimColor>Una línea para guiar los títulos (Enter vacío = omitir, se usa el título)</Text>
-        <TextInput
-          initial=""
-          onSubmit={v => gen(tpl, 'auto', file.path, v)}
-          onBack={() => setStep('choose')}
-        />
-      </Box>
-    );
   if (step === 'txtpath')
     return (
       <Box flexDirection="column">
-        <Header crumb="home > metadata > capítulos" title={`Capítulos desde archivo · ${file.name}`} />
-        <Text dimColor>Path del .txt con capítulos (MM:SS título por línea)</Text>
+        <Header crumb="home > metadata > capítulos" title={caps === 'resolve' ? `Capítulos desde export de Resolve · ${file.name}` : `Capítulos desde archivo · ${file.name}`} />
+        <Text dimColor>{caps === 'resolve' ? 'Path del .edl o .csv de Resolve (Timeline Markers o Edit Index)' : 'Path del .txt con capítulos (MM:SS título por línea)'}</Text>
+        {pathErr && <Text color="red">{pathErr}</Text>}
         <TextInput
           initial=""
-          onSubmit={v => (v.trim() ? gen(tpl, 'txt', v.trim()) : setStep('choose'))}
-          onBack={() => setStep('choose')}
+          onSubmit={v => {
+            const p = v.trim();
+            if (!p) { setStep('choose'); return; }
+            if (caps === 'resolve' && !/\.((edl)|(csv))$/i.test(p)) {
+              setPathErr('Necesito un .edl o .csv de Resolve (Timeline Markers o Edit Index).');
+              return;
+            }
+            setPathErr('');
+            gen(tpl, caps || 'txt', p.trim());
+          }}
+          onBack={() => { setPathErr(''); setStep('choose'); }}
         />
       </Box>
     );
@@ -286,7 +277,7 @@ function MetaGenForm({file, go}: {file: LocalItem; go: (s: string) => void}) {
       <Text dimColor>2) Capítulos:</Text>
       <Select
         items={[
-          {label: 'Automáticos del video', value: 'auto'},
+          {label: 'Desde export de Resolve (.edl/.csv)', value: 'resolve'},
           {label: 'Desde archivo .txt', value: 'txt'},
           {label: 'Sin capítulos', value: 'no'},
           {label: 'Cambiar template', value: 'retpl'},
@@ -295,9 +286,9 @@ function MetaGenForm({file, go}: {file: LocalItem; go: (s: string) => void}) {
         onSelect={v => {
           if (v === 'back') { go('meta'); return; }
           if (v === 'retpl') { setTpl(''); return; }
-          if (v === 'txt') { setCaps('txt'); setStep('txtpath'); return; }
-          if (v === 'auto') { setCaps('auto'); setStep('about'); return; }
-          setCaps(v as 'auto' | 'no');
+          if (v === 'txt') { setCaps('txt'); setPathErr(''); setStep('txtpath'); return; }
+          if (v === 'resolve') { setCaps('resolve'); setPathErr(''); setStep('txtpath'); return; }
+          setCaps(v as 'txt' | 'resolve' | 'no');
           gen(tpl, v, '');
         }}
       />
@@ -381,7 +372,7 @@ function ProcessForm({file, go}: {file: LocalItem; go: (s: string) => void}) {
         />
       </Box>
     );
-  if (step === 'dry') return (<Box flexDirection="column"><Header crumb="home > preparar" title="Vista previa de cortes…" /><ProgressBar pct={pct} label={progress} /></Box>);
+  if (step === 'dry') return (<Box flexDirection="column"><Header crumb="home > preparar" title="Analizando… (vista previa)" /><ProgressBar pct={pct} label={progress} /></Box>);
   if (step === 'drydone')
     return (
       <Box flexDirection="column">
@@ -393,7 +384,7 @@ function ProcessForm({file, go}: {file: LocalItem; go: (s: string) => void}) {
         />
       </Box>
     );
-  if (step === 'run') return (<Box flexDirection="column"><Header crumb="home > preparar" title="Procesando…" /><ProgressBar pct={pct} label={progress} /></Box>);
+  if (step === 'run') return (<Box flexDirection="column"><Header crumb="home > preparar" title="Analizando… / Procesando…" /><ProgressBar pct={pct} label={progress} /></Box>);
   return <Msg text={result} ok={step === 'done'} onOk={() => go('home')} />;
 }
 

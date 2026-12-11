@@ -2,14 +2,15 @@
 """Capítulos para un video en una sola pasada liviana + puntaje suave (stdlib).
 
 Uso:
-  chapters.py VIDEO.mp4 [--format txt|json] [--from-txt CAPS.txt] [--no-titles]
+  chapters.py VIDEO.mp4 [--format txt|json] [--from-txt CAPS.txt] [--no-titles] [--anchors EDL.json]
   chapters.py VIDEO.mp4 --titles-only   → solo titula (requiere --boundaries "0,62,...")
 
-Sin --from-txt: una pasada ffmpeg (frames chicos a pipe + silencedetect en
-stderr) → señales cambio-visual, bajón-audio, tiempo-desde-corte → motor
-difuso → N fronteras (N del autobalance por duración). Los timestamps quedan
+Sin --from-txt: una pasada ffmpeg (frames chicos a pipe + silencedetect/scdet/astats en
+stderr) → señales cambio-visual, bajón-audio, tiempo-desde-corte, corte-duro, energía
+→ motor difuso → N fronteras (N del autobalance por duración). Los timestamps quedan
 en el timeline del video dado, a segundo nativo, nunca redondeados a rejilla.
 Con --from-txt: importa capítulos MM:SS/H:MM:SS existentes en vez de detectar.
+Con --anchors EDL.json: impone inicios de keep remapeados (raw→exports) como fronteras.
 
 Titulado: VLM OpenAI-compatible en un lote sobre los frames de frontera
 (CHAPTERS_VLM_URL, default http://localhost:1234/v1; CHAPTERS_VLM_MODEL).
@@ -91,7 +92,10 @@ def min_gap() -> float:
 MIN_TOTAL_RATIO = 3.0  # debajo de 3×GAP no caben 3 capítulos del mínimo
 FRAME_FPS = 2.0        # resolución de análisis (0.5s; NO es rejilla de corte)
 FRAME_W = 320          # ancho de análisis (alto se deduce)
-FRAME_W = 320
+SCDET_T = 15.0         # umbral scdet (rango útil 10-30; spike lo confirma)
+SCDET_DECAY = 2.0      # ventana de influencia del corte duro (±s, decay lineal)
+ENERGY_FLOOR_DB = -60.0  # silencio muerto → 0.0
+ENERGY_PEAK_DB = -12.0   # pico combate/susto → 1.0
 
 
 def die(msg: str) -> int:
@@ -131,6 +135,77 @@ def autobalance(duration: float) -> tuple[int, float]:
     return n, f
 
 
+# --- anclas EDL (raw → exports, función pura testeable sin ffmpeg) ---
+
+def source_to_output(keeps: list, cuts: list, t: float) -> float | None:
+    """Remapea tiempo raw a tiempo de exports: t_out = t_raw − cortado_antes.
+
+    Si t cae dentro de un corte, hace snap al siguiente keep (inicio).
+    keeps/cuts: listas de [a, b] en tiempo raw. Devuelve None si no hay
+    siguiente keep (corte al final).
+    """
+    tt = float(t)
+    # normaliza a pares ordenados
+    keep_pairs = sorted((float(k[0]), float(k[1])) for k in (keeps or []))
+    cut_pairs = sorted((float(c[0]), float(c[1])) for c in (cuts or []))
+    # snap si cae en corte [a, b)
+    for a, b in cut_pairs:
+        if a - 1e-6 <= tt < b - 1e-6:
+            nxt = [k0 for k0, _ in keep_pairs if k0 >= b - 1e-6]
+            if not nxt:
+                return None
+            tt = min(nxt)
+            break
+    cut_before = sum(b - a for a, b in cut_pairs if b <= tt + 1e-6)
+    return tt - cut_before
+
+
+def remap_anchors(keeps: list, cuts: list) -> list[float]:
+    """Remapea cada inicio de keep a tiempo de exports (redondeo lo hace el caller)."""
+    out: list[float] = []
+    for k0, _ in (keeps or []):
+        v = source_to_output(keeps, cuts, float(k0))
+        if v is not None and v >= -1e-6:
+            out.append(max(0.0, v))
+    return sorted(out)
+
+
+def load_anchors(edl_path: str | Path, duration: float) -> list[float]:
+    """Lee EDL.json y devuelve anclas en tiempo de exports (segundo nativo).
+
+    Valida frescura: duration_keep ≈ duración mp4 ±2s; si no cuadra,
+    ignora el EDL con aviso y devuelve [].
+    """
+    p = Path(edl_path)
+    try:
+        edl = json.loads(p.read_text())
+    except (OSError, ValueError) as e:
+        print(f"aviso: no se pudo leer EDL {p} ({e}); sigo sin anclas.", file=sys.stderr)
+        return []
+    keeps = edl.get("keeps", []) or []
+    cuts = edl.get("cuts", []) or []
+    keep_dur = edl.get("duration_keep")
+    if keep_dur is None:
+        keep_dur = sum(float(b) - float(a) for a, b in keeps)
+    try:
+        keep_dur = float(keep_dur)
+    except (ValueError, TypeError):
+        keep_dur = duration
+    if abs(keep_dur - float(duration)) > 2.0:
+        print(f"aviso: EDL {p} es de otro corte "
+              f"(duration_keep={keep_dur:.1f} vs mp4={float(duration):.1f}); lo ignoro.",
+              file=sys.stderr)
+        return []
+    raw_anchors = remap_anchors(keeps, cuts)
+    # segundo nativo (precisión YouTube), dedupe, dentro del video
+    rounded: list[float] = []
+    for a in raw_anchors:
+        r = float(round(a))
+        if 0.0 <= r <= float(duration) + 1e-6 and all(abs(r - x) > 1e-6 for x in rounded):
+            rounded.append(r)
+    return sorted(rounded)
+
+
 # --- puntaje suave (triangular + centroide) ---
 
 def tri(x: float, a: float, b: float, c: float) -> float:
@@ -141,8 +216,14 @@ def tri(x: float, a: float, b: float, c: float) -> float:
     return (x - a) / (b - a) if x < b else (c - x) / (c - b)
 
 
-def fuzzy_score(visual: float, silencio: float, espac: float) -> float:
-    """visual/silencio en [0,1]; espac = (t-ultimo)/L. Sale puntaje [0,1]."""
+def fuzzy_score(visual: float, silencio: float, espac: float,
+                 corte_duro: float = 0.0, energia: float = 0.5) -> float:
+    """visual/silencio/corte_duro/energia en [0,1]; espac = (t-ultimo)/L. Sale [0,1].
+
+    corte_duro: 1.0 en hard cut, decay lineal a 0 en ±2s (scdet).
+    energia: 0.0 = silencio muerto (-60dB), 1.0 = pico (-12dB).
+    Defaults neutros (0.0 / 0.5) reproducen la conducta anterior de 3 señales.
+    """
     v_bajo = tri(visual, -0.1, 0.0, 0.35)
     v_medio = tri(visual, 0.15, 0.45, 0.75)
     v_alto = tri(visual, 0.55, 1.0, 1.1)
@@ -151,9 +232,16 @@ def fuzzy_score(visual: float, silencio: float, espac: float) -> float:
     e_corto = tri(espac, -0.1, 0.0, 0.6)
     e_medio = tri(espac, 0.4, 1.0, 1.6)
     e_largo = tri(espac, 1.2, 2.5, 3.0)
+    c_no = tri(corte_duro, -0.1, 0.0, 0.4)
+    c_si = tri(corte_duro, 0.25, 1.0, 1.1)
+    en_muerto = tri(energia, -0.1, 0.0, 0.18)
+    en_valle = tri(energia, 0.08, 0.30, 0.52)
+    en_media = tri(energia, 0.35, 0.55, 0.78)
+    en_pico = tri(energia, 0.62, 1.0, 1.1)
 
     # consecuentes singletons (agregación por máximo, tipo Sugeno)
     out: dict[float, float] = {}
+
     def regla(act: float, val: float):
         if act > 0:
             out[val] = max(out.get(val, 0.0), act)
@@ -168,22 +256,46 @@ def fuzzy_score(visual: float, silencio: float, espac: float) -> float:
     regla(min(v_alto, e_corto), 0.30)   # cambio fuerte pero pegado → baja
     regla(min(v_bajo, e_corto), 0.05)   # nada + pegado → nada
     regla(min(v_bajo, s_no, e_medio), 0.10)
+    # nuevas: corte_duro solo suma en conjunto (tope 0.9), energia relativa
+    regla(min(v_alto, s_si, c_si), 0.88)          # hard cut + cambio + silencio
+    regla(min(v_medio, s_si, c_si), 0.82)         # hard cut medio + silencio
+    regla(min(v_medio, s_no, c_si, en_media), 0.65)  # hard cut + cambio, sin silencio
+    regla(min(v_medio, en_pico), 0.70)            # pico combate/susto + cambio
+    regla(min(v_bajo, en_muerto, e_largo), 0.50)  # hueco largo en muerto → cierra
     if not out:
         return 0.0
     return sum(a * v for v, a in out.items()) / sum(out.values())
 
 
+def rms_to_energia(rms_db: float) -> float:
+    """Mapea RMS dB a [0,1]: -60 → 0.0 (muerto), -12 → 1.0 (pico)."""
+    try:
+        v = float(rms_db)
+    except (ValueError, TypeError):
+        return 0.5
+    if v != v:  # nan → silencio
+        return 0.0
+    if v <= -90.0 or v == float("-inf"):
+        return 0.0
+    return max(0.0, min(1.0, (v - ENERGY_FLOOR_DB) / (ENERGY_PEAK_DB - ENERGY_FLOOR_DB)))
+
+
 # --- una sola pasada ffmpeg ---
 
-def analyze(path: Path, duration: float) -> tuple[list[float], list[float], list[float], list[float]]:
-    """Devuelve (tiempos, cambio_visual[0,1], silencio[0,1], diff_crudo). Un solo decode."""
-    cmd = ["ffmpeg", "-hide_banner", "-v", "error", "-i", str(path),
-           "-vf", f"scale={FRAME_W}:-2,fps={FRAME_FPS}",
+def analyze(path: Path, duration: float) -> tuple[list[float], list[float], list[float], list[float], list[float], list[float], dict]:
+    """Devuelve (tiempos, visual, silencio, diff_crudo, corte_duro, energia, meta).
+
+    Un solo decode: video scale+fps+scdet a pipe, audio silencedetect+astats
+    a stderr (info). meta trae rms_median_db y scdet_times para traza.
+    """
+    cmd = ["ffmpeg", "-hide_banner", "-v", "info", "-i", str(path),
+           "-vf", f"scale={FRAME_W}:-2,fps={FRAME_FPS},scdet=t={SCDET_T:g}",
            "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1",
-           "-af", "silencedetect=noise=-35dB:d=1.0",
+           "-af", "silencedetect=noise=-35dB:d=1.0,astats=metadata=1:reset=1,"
+                  "ametadata=print:file='pipe\\:2'",
            "-vn", "-sn", "-dn", "-f", "null", "-"]
     try:
-        proc = subprocess.run(cmd, capture_output=True, timeout=max(300, int(duration * 2)))
+        proc = subprocess.run(cmd, capture_output=True, timeout=max(600, int(duration * 3)))
     except FileNotFoundError:
         print("Error: falta ffmpeg. Instálalo.", file=sys.stderr)
         sys.exit(1)
@@ -191,16 +303,44 @@ def analyze(path: Path, duration: float) -> tuple[list[float], list[float], list
         print(f"Error: ffmpeg falló analizando {path}: {proc.stderr[-400:].decode('utf-8', 'replace')}",
               file=sys.stderr)
         sys.exit(1)
-    starts = [float(m.group(1)) for m in re.finditer(rb"silence_start:\s*([0-9.]+)", proc.stderr)]
+    err_txt = proc.stderr.decode("utf-8", "replace")
+    starts = [float(m.group(1)) for m in re.finditer(r"silence_start:\s*([0-9.]+)", err_txt)]
     ends: list[tuple[float, float]] = [
         (float(m.group(1)), float(m.group(2)))
-        for m in re.finditer(rb"silence_end:\s*([0-9.]+)\s*\|\s*silence_duration:\s*([0-9.]+)", proc.stderr)]
+        for m in re.finditer(r"silence_end:\s*([0-9.]+)\s*\|\s*silence_duration:\s*([0-9.]+)", err_txt)]
     sil: list[tuple[float, float]] = []
     ei = 0
     for s in starts:
         while ei < len(ends) and ends[ei][0] < s:
             ei += 1
         sil.append((s - 0.5, (ends[ei][0] + 0.5) if ei < len(ends) else (s + 60.0)))
+    # scdet: lavfi.scd.time (solo cortes sobre el umbral, el filtro ya filtra)
+    scdet_times = [float(m.group(1))
+                   for m in re.finditer(r"lavfi\.scd\.time:\s*([0-9.]+)", err_txt)]
+    # energia: asocia cada RMS Overall a su pts_time precedente
+    energy_pts: list[tuple[float, float]] = []
+    cur_pts: float | None = None
+    for line in err_txt.splitlines():
+        m_pts = re.search(r"pts_time:([0-9.]+)", line)
+        if m_pts and line.strip().startswith("frame:"):
+            try:
+                cur_pts = float(m_pts.group(1))
+            except ValueError:
+                cur_pts = None
+            continue
+        m_rms = re.search(r"lavfi\.astats\.Overall\.RMS_level=([^\s]+)", line)
+        if m_rms and cur_pts is not None:
+            raw_v = m_rms.group(1).strip()
+            if raw_v in ("-inf", "-INF", "-Infinity"):
+                db = -90.0
+            else:
+                try:
+                    db = float(raw_v)
+                except ValueError:
+                    continue
+                if db != db:  # nan → silencio
+                    db = -90.0
+            energy_pts.append((cur_pts, db))
 
     w = FRAME_W
     raw = proc.stdout
@@ -233,54 +373,60 @@ def analyze(path: Path, duration: float) -> tuple[list[float], list[float], list
             if a <= t <= b:
                 sil_sig[i] = 1.0
                 break
-    return times, diffs, sil_sig, raw_diffs
+    # corte_duro por cercanía temporal (1.0 en corte, decay lineal a 0 en ±2s)
+    corte_sig = [0.0] * len(times)
+    if scdet_times:
+        for i, t in enumerate(times):
+            best = min(abs(t - c) for c in scdet_times)
+            if best <= SCDET_DECAY:
+                corte_sig[i] = max(0.0, 1.0 - best / SCDET_DECAY)
+    # energia por ventana 0.5s: promedio de RMS Overall con pts en [t±0.25)
+    rms_per_t: list[float] = []
+    for t in times:
+        vals = [db for pts, db in energy_pts if abs(pts - t) <= 0.26]
+        if not vals:
+            # vecino más cercano si el bin quedó vacío
+            if energy_pts:
+                nearest = min(energy_pts, key=lambda p: abs(p[0] - t))[1]
+                vals = [nearest]
+            else:
+                vals = [-90.0]
+        rms_per_t.append(sum(vals) / len(vals))
+    if rms_per_t:
+        srt = sorted(rms_per_t)
+        rms_median = srt[len(srt) // 2]
+    else:
+        rms_median = -90.0
+    energia_sig = [rms_to_energia(v) for v in rms_per_t]
+    meta = {"rms_median_db": round(float(rms_median), 2),
+            "scdet_n": len(scdet_times),
+            "scdet_t": SCDET_T,
+            "energy_n": len(energy_pts)}
+    return times, diffs, sil_sig, raw_diffs, corte_sig, energia_sig, meta
 
 
 def pick_boundaries(times: list[float], visual: list[float], silencio: list[float],
                     n: int, duration: float, stats: dict | None = None,
-                    raw: list[float] | None = None) -> list[float]:
+                    raw: list[float] | None = None,
+                    corte: list[float] | None = None,
+                    energia: list[float] | None = None,
+                    anchors: list[float] | None = None) -> list[float]:
     """N fronteras a picos reales (segundo nativo), nunca en rejilla.
     Dos fases: (1) score base + picos locales; (2) voraz por score donde el
     espaciamiento real vs el corte aceptado más cercano re-entra al puntaje suave.
     Las guardas crisp solo descartan, nunca mueven.
+    Anclas EDL (si se dan) entran primero y valen 0.80: un pico con mejor score
+    puede reemplazar un ancla en conflicto, salvo que el ancla sea la única
+    que tapa un hueco ≥2.5×target (ahí gana el ancla).
     """
     if n <= 1:
         return [0.0]
     mingap = min_gap()
     target = duration / n
     raw = raw if raw is not None else [0.0] * len(times)
-    base: list[tuple[float, float, float, float, float]] = []  # t, visual, silencio, score, raw
-    for i, t in enumerate(times):
-        if t < 1.0:
-            continue
-        base.append((t, visual[i], silencio[i], fuzzy_score(visual[i], silencio[i], 1.0),
-                     raw[i] if i < len(raw) else 0.0))
-    base.sort(key=lambda e: e[0])
-    peaks: list[tuple[float, float, float, float, float]] = []
-    for k, (t, v, s, sc, r) in enumerate(base):
-        prev_sc = base[k - 1][3] if k > 0 else -1.0
-        next_sc = base[k + 1][3] if k + 1 < len(base) else -1.0
-        if sc >= prev_sc and sc >= next_sc and sc > 0.05:
-            peaks.append((round(t), v, s, sc, r))  # segundo nativo (precisión YouTube)
-    # Desempate: a igual score (tolerancia 1e-9) gana mayor cambio crudo,
-    # luego el más temprano. Nunca orden de llegada puro.
-    def _order_key(p: tuple) -> tuple:
-        return (-round(p[3], 9), -p[4], p[0])
-    accepted: list[float] = [0.0]
-    ascored: dict[float, float] = {}
-    for t, v, s, _, _ in sorted(peaks, key=_order_key):
-        if len(accepted) >= n:
-            break
-        espac = min(abs(t - a) for a in accepted) / target
-        sc = fuzzy_score(v, s, espac)
-        if sc >= 0.20 and all(abs(t - a) >= mingap for a in accepted):
-            accepted.append(float(t))
-            ascored[float(t)] = sc
-    accepted.sort()
-    greedy_n = len(accepted)
-    # cobertura: cada hueco >= 2.5*target recibe su mejor pico REAL (swap:
-    # entra el pico, sale el aceptado más débil que no reabra huecos).
-    # Nunca puntos calculados; las guardas solo descartan.
+    corte = corte if corte is not None else [0.0] * len(times)
+    energia = energia if energia is not None else [0.5] * len(times)
+
     def holes(bnds: list[float]) -> list[tuple[float, float]]:
         hs = [(bnds[i], bnds[i + 1]) for i in range(len(bnds) - 1)]
         hs.append((bnds[-1], duration))
@@ -289,17 +435,83 @@ def pick_boundaries(times: list[float], visual: list[float], silencio: list[floa
     def hole_size_ok(bnds: list[float]) -> bool:
         return all((b - a) < 2.5 * target for a, b in holes(bnds))
 
+    ANCHOR_SCORE = 0.80
+    base: list[tuple] = []  # t, visual, silencio, corte, energia, score, raw
+    for i, t in enumerate(times):
+        if t < 1.0:
+            continue
+        c = corte[i] if i < len(corte) else 0.0
+        e = energia[i] if i < len(energia) else 0.5
+        base.append((t, visual[i], silencio[i], c, e,
+                     fuzzy_score(visual[i], silencio[i], 1.0, c, e),
+                     raw[i] if i < len(raw) else 0.0))
+    base.sort(key=lambda e: e[0])
+    peaks: list[tuple] = []  # t_redondo, v, s, c, e, sc, r
+    for k, (t, v, s, c, e, sc, r) in enumerate(base):
+        prev_sc = base[k - 1][5] if k > 0 else -1.0
+        next_sc = base[k + 1][5] if k + 1 < len(base) else -1.0
+        if sc >= prev_sc and sc >= next_sc and sc > 0.05:
+            peaks.append((round(t), v, s, c, e, sc, r))  # segundo nativo (precisión YouTube)
+    # Desempate: a igual score (tolerancia 1e-9) gana mayor cambio crudo,
+    # luego el más temprano. Nunca orden de llegada puro.
+    def _order_key(p: tuple) -> tuple:
+        return (-round(p[5], 9), -p[6], p[0])
+    accepted: list[float] = [0.0]
+    ascored: dict[float, float] = {0.0: 1.0}
+    anchor_set: set[float] = set()
+    for a in sorted(float(x) for x in (anchors or [])):
+        if a < mingap - 1e-6 or a > duration + 1e-6:
+            continue
+        if all(abs(a - t) >= mingap for t in accepted):
+            if len(accepted) >= n:
+                break
+            accepted.append(float(a))
+            ascored[float(a)] = ANCHOR_SCORE
+            anchor_set.add(float(a))
+    accepted.sort()
+    for t, v, s, c, e, _, _ in sorted(peaks, key=_order_key):
+        if len(accepted) >= n:
+            break
+        if any(abs(float(t) - a) < 1e-6 for a in accepted):
+            continue
+        espac = min(abs(t - a) for a in accepted) / target
+        sc = fuzzy_score(v, s, espac, c, e)
+        if sc < 0.20:
+            continue
+        conflicts = [a for a in accepted if abs(t - a) < mingap]
+        if not conflicts:
+            accepted.append(float(t))
+            ascored[float(t)] = sc
+        else:
+            # solo anclas en conflicto y pico claramente mejor → reemplaza
+            if all(a in anchor_set for a in conflicts) and sc > ANCHOR_SCORE:
+                rest = [a for a in accepted if a not in conflicts]
+                # no reabrir huecos grandes al quitar el ancla
+                trial = sorted(rest + [float(t)])
+                if hole_size_ok(trial) and all(abs(float(t) - a) >= mingap for a in rest):
+                    accepted = trial
+                    for a in conflicts:
+                        ascored.pop(a, None)
+                        anchor_set.discard(a)
+                    ascored[float(t)] = sc
+            # si choca con pico aceptado, se descarta (guardas no mueven)
+    accepted.sort()
+    greedy_n = len(accepted)
+    anchors_n = len(anchor_set)
+    # cobertura: cada hueco >= 2.5*target recibe su mejor pico REAL (swap:
+    # entra el pico, sale el aceptado más débil que no reabra huecos).
+    # Nunca puntos calculados; las guardas solo descartan.
     for _ in range(n + 1):
         big = sorted(((b - a, a, b) for a, b in holes(accepted) if (b - a) >= 2.5 * target),
                      reverse=True)
         if not big:
             break
         _, ha, hb = big[0]
-        interior = [(t, v, s, sc, r) for (t, v, s, sc, r) in peaks
+        interior = [(t, v, s, c, e, sc, r) for (t, v, s, c, e, sc, r) in peaks
                     if ha + mingap <= t <= hb - mingap and t not in accepted and sc > 0.05]
         if not interior:
             break
-        t_new = max(interior, key=lambda p: (round(p[3], 9), p[4]))[0]
+        t_new = max(interior, key=lambda p: (round(p[5], 9), p[6]))[0]
         accepted.append(float(t_new))
         ascored[float(t_new)] = 0.06  # pico de cobertura: vale por tapar hueco
         accepted.sort()
@@ -311,6 +523,7 @@ def pick_boundaries(times: list[float], visual: list[float], silencio: list[floa
                 if hole_size_ok(rest):
                     accepted = rest
                     ascored.pop(t_out, None)
+                    anchor_set.discard(t_out)
                     dropped = True
                     break
             if not dropped:
@@ -325,6 +538,8 @@ def pick_boundaries(times: list[float], visual: list[float], silencio: list[floa
         stats["greedy"] = greedy_n
         stats["final"] = len(final)
         stats["coverage_kept"] = sum(1 for t in final if ascored.get(t) == 0.06)
+        stats["anchors_kept"] = sum(1 for t in final if t in anchor_set)
+        stats["anchors_total"] = anchors_n
     return final
 
 
@@ -547,6 +762,8 @@ def parse_args(argv=None):
                    help="con --from-txt: re-titula con el prompt actual (requiere backend VLM)")
     p.add_argument("--about", default="",
                    help="de qué trata el video en general (pista extra para titular)")
+    p.add_argument("--anchors", default="",
+                   help="EDL.json de process.py: impone inicios de keep remapeados como fronteras")
     p.add_argument("--dump-scores", default="",
                    help="guarda serie temporal de scores a JSON (auditar fronteras)")
     p.add_argument("--trace", default="",
@@ -620,18 +837,33 @@ def main(argv=None) -> int:
                               "chapters": []}, ensure_ascii=False))
             return 0
         t0 = _t.perf_counter()
-        times, visual, silencio, raw_diffs = analyze(src, duration)
+        times, visual, silencio, raw_diffs, corte_duro, energia, analyze_meta = analyze(src, duration)
         mark("analyze", t0)
+        anchors: list[float] = []
+        if args.anchors:
+            anchors = load_anchors(args.anchors, duration)
         scores_dump = {"duration": round(duration, 2),
                        "times": [round(t, 2) for t in times],
-                       "scores": [round(fuzzy_score(visual[i], silencio[i], 1.0), 3)
-                                  for i in range(len(times))]}
+                       "scores": [round(fuzzy_score(visual[i], silencio[i], 1.0,
+                                                   corte_duro[i] if i < len(corte_duro) else 0.0,
+                                                   energia[i] if i < len(energia) else 0.5), 3)
+                                  for i in range(len(times))],
+                       "visual": [round(v, 3) for v in visual],
+                       "silencio": list(silencio),
+                       "corte_duro": [round(c, 3) for c in corte_duro],
+                       "energia": [round(e, 3) for e in energia],
+                       "anchors": anchors,
+                       "rms_median_db": analyze_meta.get("rms_median_db"),
+                       "scdet_n": analyze_meta.get("scdet_n"),
+                       "scdet_t": analyze_meta.get("scdet_t")}
         if args.dump_scores:
             Path(args.dump_scores).write_text(json.dumps(scores_dump, ensure_ascii=False))
             print(json.dumps({"ok": True, "scores": args.dump_scores}, ensure_ascii=False))
             return 0
         t0 = _t.perf_counter()
-        bounds_t = pick_boundaries(times, visual, silencio, n, duration, pick_stats)
+        bounds_t = pick_boundaries(times, visual, silencio, n, duration, pick_stats,
+                                   raw=raw_diffs, corte=corte_duro, energia=energia,
+                                   anchors=anchors)
         mark("pick", t0)
         if not args.no_titles:
             t0 = _t.perf_counter()
@@ -685,13 +917,17 @@ def main(argv=None) -> int:
             "min_gap": min_gap(),
             "lang": lang,
             "from_txt": args.from_txt or None,
+            "anchors": args.anchors or None,
+            "anchors_n": len(anchors) if 'anchors' in locals() else 0,
             "about": about or None, "about_source": about_source,
             "model": os.environ.get("CHAPTERS_VLM_MODEL", "qwen3-vl-2b-instruct"),
             "timings_s": timings,
             "counts": {"boundaries": len(chapters),
                        "markers": sum(1 for c in chapters if MARKER in c["title"]),
                        "greedy": pick_stats.get("greedy"),
-                       "coverage_kept": pick_stats.get("coverage_kept")},
+                       "coverage_kept": pick_stats.get("coverage_kept"),
+                       "anchors_kept": pick_stats.get("anchors_kept"),
+                       "anchors_total": pick_stats.get("anchors_total")},
         })
 
     if args.format == "json":

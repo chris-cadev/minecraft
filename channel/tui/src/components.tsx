@@ -46,7 +46,7 @@ export function ProgressBar({pct, label}: {pct: number; label?: string}) {
 }
 
 export function parseProgress(line: string): number | null {
-  const m = line.match(/progreso:\s*(\d+)%/i);
+  const m = line.match(/progreso:\s*(?:\w+\s+)*(\d+)%/i);
   if (!m) return null;
   return Math.max(0, Math.min(100, parseInt(m[1], 10)));
 }

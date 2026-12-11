@@ -36,13 +36,28 @@ def clean_stem(stem: str) -> str:
     return " ".join(w.capitalize() for w in s.split()) if s else stem
 
 
-def resolve_chapters(origen: str, about: str = "", trace_dir: str = "") -> list[tuple[str, str]]:
-    """Origen = .txt (importa) o video (autodetecta con chapters.py)."""
+def resolve_chapters(origen: str, about: str = "", trace_dir: str = "", title: str = "") -> list[tuple[str, str]]:
+    """Origen = .edl/.csv (Resolve) | .txt (importa). El video ya no autodetecta.
+
+    about/trace_dir quedan inertes (autodetección pausada, sin VLM en este flujo;
+    ver docs/spikes/capitulos-auto-2026-12.md). Se conservan en la firma para no
+    romper llamadas existentes.
+    """
     src = Path(origen)
     if not src.exists():
         print(f"Error: no existe {origen}", file=sys.stderr)
         sys.exit(1)
     sys.path.insert(0, str(SCRIPTS_DIR))
+    if src.suffix.lower() in (".edl", ".csv"):
+        if trace_dir:
+            print("aviso: --trace-dir solo aplica con video (importar resolve no corre detección ni VLM); se ignora.",
+                  file=sys.stderr)
+        from resolve_markers import convert
+        try:
+            return convert(src, title or src.stem)
+        except (ValueError, OSError) as e:
+            print(f"Error: {e}", file=sys.stderr)
+            sys.exit(1)
     if src.suffix.lower() == ".txt":
         if trace_dir:
             print("aviso: --trace-dir solo aplica con video (importar txt no corre detección ni VLM); se ignora.",
@@ -53,23 +68,12 @@ def resolve_chapters(origen: str, about: str = "", trace_dir: str = "") -> list[
             print(f"Error: sin capítulos legibles en {origen}", file=sys.stderr)
             sys.exit(1)
         return [(fmt_ts(t), title) for t, title in bounds]
-    import subprocess as _sp
-    import json as _json
-    cmd = [sys.executable, str(SCRIPTS_DIR / "chapters.py"), str(src), "--format", "json"]
-    if about:
-        cmd += ["--about", about]
-    if trace_dir:
-        cmd += ["--trace", trace_dir]
-    r = _sp.run(cmd, capture_output=True, text=True, timeout=900)
-    if r.returncode != 0:
-        print(f"Error: chapters.py falló: {r.stderr.strip()[-300:]}", file=sys.stderr)
-        sys.exit(1)
-    try:
-        data = _json.loads(r.stdout or "{}")
-    except ValueError:
-        print("Error: chapters.py devolvió JSON inválido.", file=sys.stderr)
-        sys.exit(1)
-    return [(c["label"], c["title"]) for c in data.get("chapters", [])]
+    # Rama video: autodetección pausada (costosa e imprecisa). No corre detección
+    # ni VLM; dirige al export editorial de Resolve.
+    print("Error: autodetección pausada: marca los capítulos en Resolve y pasa el "
+          ".csv (Edit Index) o .edl como --chapters "
+          "(ver docs/spikes/capitulos-auto-2026-12.md)", file=sys.stderr)
+    sys.exit(1)
 
 
 def sidecar_for(src: Path) -> Path:
@@ -88,11 +92,11 @@ def parse_args(argv=None):
     p.add_argument("--edit", action="store_true",
                    help="abre el .meta.toml en nvim (o $EDITOR/vi) tras generarlo")
     p.add_argument("--chapters", default="",
-                   help=".txt con capítulos o video para autodetectar (solo con --write)")
+                   help=".edl/.csv de Resolve o .txt con capítulos (solo con --write; el video ya no autodetecta)")
     p.add_argument("--trace-dir", default="",
-                   help="directorio de traza (se reenvía a chapters.py, solo con video)")
+                   help="inerte (autodetección pausada; se ignora)")
     p.add_argument("--about", default="",
-                   help="de qué trata el video (pista para titular; default: título/serie del nombre)")
+                   help="inerte (autodetección pausada; se ignora)")
     p.add_argument("--list-templates", dest="list_templates", action="store_true",
                    help="lista templates seleccionables (selectable/) en JSON")
     return p.parse_args(argv)
@@ -148,14 +152,17 @@ def main(argv=None) -> int:
         return 0
 
     tpl = args.template or (info["serie"] if info["serie"] in selectable_templates() else "base")
-    if args.about:
-        about = args.about
+    # --about/--trace-dir inertes: la autodetección está pausada (ver spike
+    # docs/spikes/capitulos-auto-2026-12.md); el flujo solo importa capítulos.
+    if args.chapters:
+        try:
+            _prov = build_metadata(tpl, info)
+            video_title = _prov["title"]
+        except (FileNotFoundError, ValueError):
+            video_title = f'[{info["serie_label"]}] {info["titulo"]} | Otro Server'
+        chapters = resolve_chapters(args.chapters, title=video_title)
     else:
-        # Auto-inferido (título/serie o stem limpio) + ancla del juego, nunca prompts.
-        base = (f'{info["titulo"]} ({info["serie_label"].lower()})' if info["fecha"]
-                else clean_stem(src.stem))
-        about = with_game_context(base)
-    chapters = resolve_chapters(args.chapters, about, args.trace_dir) if args.chapters else None
+        chapters = None
     try:
         meta = build_metadata(tpl, info, chapters=chapters)
     except (FileNotFoundError, ValueError) as e:
@@ -179,8 +186,6 @@ def main(argv=None) -> int:
         if args.edit:
             open_in_editor(out)
         result: dict = {"ok": True, "file": str(out), "template": tpl}
-        if args.chapters and args.trace_dir:
-            result["trace"] = args.trace_dir
         print(json.dumps(result, ensure_ascii=False))
         return 0
 

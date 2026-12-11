@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
-"""Pipeline raw/ -> exports/ del canal (ffmpeg + stdlib, sin pip nuevo).
+"""Pipeline raw/ -> exports/ del canal (ffmpeg + better-ffmpeg-progress).
 
 Normaliza a YouTube-ready preservando resolucion/fps del fuente y recorta
 tramos muertos con logica OR (silencio O imagen congelada).
+
+Detección en un solo pase ffmpeg (`-vf freezedetect` + `-af silencedetect`,
+`-f null -`) con progreso `progreso: analizando N% MM:SS/TT:TT ETA Ns`
+vía `better-ffmpeg-progress` (quiet + callbacks). Requiere:
+  pip install better-ffmpeg-progress==7.1.0
 
 Uso:
   process.py RAW --serie gameplay --titulo caida-del-puente [--fecha YYYY-MM-DD]
@@ -18,6 +23,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -25,6 +31,23 @@ CHANNEL_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_RAW_DIR = CHANNEL_DIR / "videos" / "raw"
 DEFAULT_EXPORTS_DIR = CHANNEL_DIR / "videos" / "exports"
 SERIES = ("recopilacion", "gameplay", "tutorial")
+
+PROGRESS_LIB_PIN = "better-ffmpeg-progress==7.1.0"
+PROGRESS_LIB_HASH = "sha256:71077aab66fef266f32647ca643a5186de764cb7fdd2f9ceab6fc2f7048075a7"
+PIP_INSTALL_HINT = f"pip install {PROGRESS_LIB_PIN}"
+
+try:
+    from better_ffmpeg_progress import FfmpegProcess, FfmpegProcessError
+    _PROGRESS_LIB_OK = True
+except Exception:  # ImportError u otro fallo de import
+    FfmpegProcess = None  # type: ignore
+    FfmpegProcessError = Exception  # type: ignore
+    _PROGRESS_LIB_OK = False
+
+
+def _require_progress_lib():
+    if not _PROGRESS_LIB_OK:
+        die(f"falta {PROGRESS_LIB_PIN}. Instala con: {PIP_INSTALL_HINT}  # hash {PROGRESS_LIB_HASH}")
 
 
 def die(msg, code=1):
@@ -117,43 +140,17 @@ def probe(path):
     }
 
 
-def detect_silences(path, noise_db, min_d, duration=0):
-    which_or_die("ffmpeg", "Instala ffmpeg.")
-    cmd = ["ffmpeg", "-hide_banner", "-progress", "pipe:2", "-nostats", "-i", str(path),
-           "-af", f"silencedetect=noise={noise_db}dB:d={min_d}",
-           "-vn", "-sn", "-dn", "-f", "null", "-"]
-    rc, err = run_ffmpeg_with_progress(cmd, duration, phase="detectando silencios", keep_all=True)
-    if rc != 0:
-        die(f"ffmpeg fallo en deteccion de silencios (codigo {rc}).")
-    starts = [float(m.group(1)) for m in re.finditer(r"silence_start:\s*([0-9.]+)", err)]
-    ends = []
-    for m in re.finditer(r"silence_end:\s*([0-9.]+)\s*\|\s*silence_duration:\s*([0-9.]+)", err):
-        ends.append((float(m.group(1)), float(m.group(2))))
-    intervals = []
-    # empareja start/end por orden; ffmpeg emite start luego end
-    end_idx = 0
-    for s in starts:
-        while end_idx < len(ends) and ends[end_idx][0] - ends[end_idx][1] > s + 1e-6:
-            end_idx += 1
-        if end_idx < len(ends):
-            e, dur = ends[end_idx]
-            intervals.append((s, e))
-            end_idx += 1
-    return intervals
+def _fmt_mmss(secs):
+    try:
+        s = max(0, float(secs or 0))
+    except Exception:
+        s = 0.0
+    m = int(s // 60)
+    sec = int(s % 60)
+    return f"{m:02d}:{sec:02d}"
 
 
-def detect_freezes(path, noise, min_d, duration=0):
-    which_or_die("ffmpeg", "Instala ffmpeg.")
-    cmd = ["ffmpeg", "-hide_banner", "-progress", "pipe:2", "-nostats", "-i", str(path),
-           "-vf", f"freezedetect=noise={noise}:d={min_d}",
-           "-an", "-sn", "-dn", "-f", "null", "-"]
-    rc, err = run_ffmpeg_with_progress(cmd, duration, phase="detectando congelados", keep_all=True)
-    if rc != 0:
-        die(f"ffmpeg fallo en deteccion de congelados (codigo {rc}).")
-    starts = [float(m.group(1)) for m in re.finditer(r"freeze_start:\s*([0-9.]+)", err)]
-    ends = []
-    for m in re.finditer(r"freeze_end:\s*([0-9.]+)\s*\|\s*freeze_duration:\s*([0-9.]+)", err):
-        ends.append((float(m.group(1)), float(m.group(2))))
+def _pair_starts_ends(starts, ends):
     intervals = []
     end_idx = 0
     for s in starts:
@@ -163,11 +160,109 @@ def detect_freezes(path, noise, min_d, duration=0):
             e, _dur = ends[end_idx]
             intervals.append((s, e))
             end_idx += 1
-    # freeze abierto hasta el final: si hay mas starts que ends, cierra con duracion
-    if len(starts) > len(ends):
-        for s in starts[len(ends):]:
-            intervals.append((s, s + min_d))
     return intervals
+
+
+def detect_dead_air(path, noise_db, silence_d, freeze_noise, freeze_d, duration=0, log_path=None):
+    """Un solo pase: freezedetect + silencedetect juntos, progreso vía lib.
+
+    Emite `progreso: analizando N% MM:SS/TT:TT ETA Ns` y parsea intervalos
+    del log que la lib escribe en `log_path` explícita.
+    """
+    _require_progress_lib()
+    which_or_die("ffmpeg", "Instala ffmpeg.")
+    which_or_die("ffprobe", "Instala ffmpeg (ffprobe incluido).")
+    total = float(duration or 0)
+    if log_path is None:
+        tmp = tempfile.NamedTemporaryFile(prefix="process-detect-", suffix=".ffmpeg.log", delete=False)
+        tmp.close()
+        log_file = Path(tmp.name)
+        _tmp_log = True
+    else:
+        log_file = Path(log_path)
+        log_file.parent.mkdir(parents=True, exist_ok=True)
+        _tmp_log = False
+
+    start_t = time.monotonic()
+    last_pct = [-1]
+    tot_str = _fmt_mmss(total)
+    print(f"progreso: analizando 0% 00:00/{tot_str} ETA 0s", file=sys.stderr, flush=True)
+
+    def _on_progress(prog):
+        secs = float(getattr(prog, "secs", 0) or 0)
+        dur = float(getattr(prog, "duration_secs", 0) or 0) or total
+        if not dur or dur <= 0:
+            return
+        try:
+            pct_f = float(prog.percentage) if getattr(prog, "percentage", None) is not None else (secs / dur * 100.0)
+        except Exception:
+            pct_f = (secs / dur * 100.0) if dur else 0.0
+        pct = max(0, min(99, int(pct_f)))
+        speed = getattr(prog, "speed", None)
+        try:
+            speed_f = float(speed) if speed is not None else None
+        except Exception:
+            speed_f = None
+        if speed_f and speed_f > 0:
+            eta = int(max(0, (dur - secs) / speed_f))
+        else:
+            elapsed = time.monotonic() - start_t
+            if secs > 1.0:
+                eta = int(max(0, (dur - secs) * elapsed / max(secs, 1e-6)))
+            else:
+                eta = int(max(0, dur - secs))
+        if pct != last_pct[0]:
+            last_pct[0] = pct
+            print(f"progreso: analizando {pct}% {_fmt_mmss(secs)}/{_fmt_mmss(dur)} ETA {eta}s",
+                  file=sys.stderr, flush=True)
+
+    cmd = ["ffmpeg", "-y", "-i", str(path),
+           "-vf", f"freezedetect=noise={freeze_noise}:d={freeze_d}",
+           "-af", f"silencedetect=noise={noise_db}dB:d={silence_d}",
+           "-sn", "-dn", "-f", "null", "-"]
+    try:
+        proc = FfmpegProcess(
+            cmd,
+            ffmpeg_log_file=str(log_file),
+            quiet=True,
+            on_progress=_on_progress,
+            duration_override=total if total > 0 else None,
+        )
+        proc.run()
+    except Exception as e:
+        rc = getattr(e, "returncode", 1)
+        tail = ""
+        try:
+            if log_file.is_file():
+                tail = log_file.read_text(encoding="utf-8", errors="replace")[-2000:]
+        except Exception:
+            tail = ""
+        die(f"ffmpeg fallo en deteccion (codigo {rc}). Cola:\n{tail[-2000:]}")
+    print(f"progreso: analizando 100% {tot_str}/{tot_str} ETA 0s", file=sys.stderr, flush=True)
+    try:
+        err = log_file.read_text(encoding="utf-8", errors="replace")
+    except Exception as e:
+        die(f"no pude leer el log de deteccion {log_file}: {e}")
+    finally:
+        if _tmp_log:
+            try:
+                log_file.unlink(missing_ok=True)
+            except Exception:
+                pass
+    sil_starts = [float(m.group(1)) for m in re.finditer(r"silence_start:\s*([0-9.]+)", err)]
+    sil_ends = []
+    for m in re.finditer(r"silence_end:\s*([0-9.]+)\s*\|\s*silence_duration:\s*([0-9.]+)", err):
+        sil_ends.append((float(m.group(1)), float(m.group(2))))
+    frz_starts = [float(m.group(1)) for m in re.finditer(r"freeze_start:\s*([0-9.]+)", err)]
+    frz_ends = []
+    for m in re.finditer(r"freeze_end:\s*([0-9.]+)\s*\|\s*freeze_duration:\s*([0-9.]+)", err):
+        frz_ends.append((float(m.group(1)), float(m.group(2))))
+    sil = _pair_starts_ends(sil_starts, sil_ends)
+    frz = _pair_starts_ends(frz_starts, frz_ends)
+    if len(frz_starts) > len(frz_ends):
+        for s in frz_starts[len(frz_ends):]:
+            frz.append((s, s + freeze_d))
+    return sil, frz
 
 
 def merge_intervals(intervals):
@@ -285,9 +380,13 @@ def main(argv=None):
         die(f"ya existe {out_path}. Re-corre con --force para sobrescribirlo.")
     if not args.dry_run:
         out_path.parent.mkdir(parents=True, exist_ok=True)
+        det_log = out_path.parent / f"{out_path.stem}.ffmpeg.log"
+    else:
+        det_log = None
 
-    sil = detect_silences(raw, args.silence_db, args.silence_d, meta["duration"])
-    frz = detect_freezes(raw, args.still_noise, args.still_d, meta["duration"])
+    sil, frz = detect_dead_air(raw, args.silence_db, args.silence_d,
+                               args.still_noise, args.still_d,
+                               meta["duration"], log_path=det_log)
     cuts = pad_and_join(union_or(sil, frz, args.min_cut), meta["duration"], args.padding)
     keeps = complement(cuts, meta["duration"])
     cut_dur = sum(b - a for a, b in cuts)
