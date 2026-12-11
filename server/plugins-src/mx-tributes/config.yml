@@ -2,7 +2,8 @@
 # Todo survival-only: no se sincroniza a creative (GAMEPLAY_PLUGINS pair).
 # Sin referencias a marcas: reemplazo del mensaje vanilla con guiños
 # (nombre en el cielo + canonazo) y mensaje por causa en español.
-# Holo personal: aparece 4 bloques enfrente de cada viewer y ahi queda 12s.
+# Holo personal: aparece enfrente de cada viewer (holo-distance = distancia MAXIMA:
+# si hay bloques en medio se reubica al aire libre delante, mas cerca) y ahi queda 12s.
 # Cueva/Nether reciben solo chat (sin holo).
 holo-distance: 4
 holo-show-head: true

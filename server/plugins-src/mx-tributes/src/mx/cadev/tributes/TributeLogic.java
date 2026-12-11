@@ -17,4 +17,16 @@ public final class TributeLogic {
         }
         return y >= highestY - 2 && skyLight > 0;
     }
+
+    /**
+     * Distancia final del holo personal: `max` si no hay bloqueo (hitDist < 0);
+     * si el rayo pega, delante de la cara impactada (minimo 0.5 de separacion).
+     * Logica pura: testeable sin Bukkit.
+     */
+    public static double clampSpot(double max, double hitDist) {
+        if (hitDist < 0) {
+            return max;
+        }
+        return Math.min(max, Math.max(0.5, hitDist - 0.6));
+    }
 }

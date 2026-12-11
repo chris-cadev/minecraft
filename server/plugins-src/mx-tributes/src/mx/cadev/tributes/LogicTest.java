@@ -17,6 +17,10 @@ public final class LogicTest {
         check(!TributeLogic.shouldShowHolo(TributeLogic.Env.OVERWORLD, 70, 70, 0), "techado");
         check(TributeLogic.shouldShowHolo(TributeLogic.Env.THE_END, 10, 100, 0), "end siempre");
         check(!TributeLogic.shouldShowHolo(TributeLogic.Env.NETHER, 60, 60, 15), "nether nunca");
+        // clampSpot: sin bloqueo va al maximo; con pared se reubica delante de la cara.
+        check(TributeLogic.clampSpot(4, -1) == 4, "sin hit queda a 4");
+        check(Math.abs(TributeLogic.clampSpot(4, 2) - 1.4) < 1e-9, "pared a 2 reubica a 1.4");
+        check(TributeLogic.clampSpot(4, 0.5) == 0.5, "pared pegada respeta minimo 0.5");
         // DeathCauses: cada causa comun tiene variante propia, raras al generico.
         // Sin conteo de en pie (survival con respawn): ninguna plantilla trae "quedan".
         for (String c : DeathCauses.COVERED) {
@@ -29,6 +33,6 @@ public final class LogicTest {
         check(pvp.contains("Pedro") && pvp.contains("Luis") && !pvp.contains("quedan"), "pvp incluye asesino: " + pvp);
         String fall = DeathCauses.render(DeathCauses.template("FALL", false, false), "Pedro", null, 11);
         check(fall.contains("Pedro") && !fall.contains("<caido>"), "sin placeholders crudos: " + fall);
-        System.out.println("LogicTest OK: filtro + causas pasan");
+        System.out.println("LogicTest OK: filtro + spot + causas pasan");
     }
 }

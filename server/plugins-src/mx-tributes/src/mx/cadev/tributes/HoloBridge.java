@@ -55,40 +55,35 @@ public final class HoloBridge {
         }
     }
 
-    /** Agrega una linea de texto al holo (busca la firma disponible por reflexion). */
+    /** Agrega una linea de texto al holo (firma exacta: sin ambiguedad de overloads). */
     public static void addLine(Object holo, String line) {
-        invokeLine(holo, "addHologramLine", line);
-    }
-
-    /** Agrega una linea de item (ej. cabeza de jugador) al holo. */
-    public static void addItem(Object holo, org.bukkit.inventory.ItemStack item) {
-        invokeLine(holo, "addHologramLine", item);
-    }
-
-    private static void invokeLine(Object holo, String method, Object arg) {
-        if (holo == null || arg == null) {
+        if (holo == null || line == null) {
             return;
         }
         try {
             Class<?> dhapi = Class.forName("eu.decentsoftware.holograms.api.DHAPI");
-            for (java.lang.reflect.Method m : dhapi.getMethods()) {
-                if (!m.getName().equals(method)) {
-                    continue;
-                }
-                Class<?>[] ps = m.getParameterTypes();
-                if (ps.length == 2 && ps[1].isInstance(arg)) {
-                    m.invoke(null, holo, arg);
-                    return;
-                }
-                if (ps.length == 3 && ps[1] == int.class && ps[2].isInstance(arg)) {
-                    m.invoke(null, holo, 0, arg);
-                    return;
-                }
-            }
-            warn(method + ": sin firma compatible para " + arg.getClass().getSimpleName(), null);
+            dhapi.getMethod("addHologramLine", holoClass(), String.class).invoke(null, holo, line);
         } catch (Exception e) {
-            warn(method + " fallo", e);
+            warn("addHologramLine(String) fallo", e);
         }
+    }
+
+    /** Agrega una linea de item (ej. cabeza de jugador) al holo (firma exacta). */
+    public static void addItem(Object holo, org.bukkit.inventory.ItemStack item) {
+        if (holo == null || item == null) {
+            return;
+        }
+        try {
+            Class<?> dhapi = Class.forName("eu.decentsoftware.holograms.api.DHAPI");
+            dhapi.getMethod("addHologramLine", holoClass(), org.bukkit.inventory.ItemStack.class)
+                    .invoke(null, holo, item);
+        } catch (Exception e) {
+            warn("addHologramLine(ItemStack) fallo", e);
+        }
+    }
+
+    private static Class<?> holoClass() throws ClassNotFoundException {
+        return Class.forName("eu.decentsoftware.holograms.api.holograms.Hologram");
     }
 
     public static void showTo(Object holo, org.bukkit.entity.Player p) {

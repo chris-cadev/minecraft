@@ -181,9 +181,19 @@ public final class TributeListener implements Listener {
 
     /** Posicion del holo: 4 bloques enfrente de los ojos (+0.5Y para no tapar la mira). */
     private Location frontOf(Player p) {
-        double d = plugin.getConfig().getDouble("holo-distance", 4);
+        double max = plugin.getConfig().getDouble("holo-distance", 4);
         org.bukkit.util.Vector dir = p.getEyeLocation().getDirection();
-        return p.getEyeLocation().clone().add(dir.multiply(d)).add(0, 0.5, 0);
+        double spot = max;
+        try {
+            var res = p.rayTraceBlocks(max, org.bukkit.FluidCollisionMode.NEVER);
+            if (res != null && res.getHitBlock() != null) {
+                double hitDist = p.getEyeLocation().toVector().distance(res.getHitPosition());
+                spot = TributeLogic.clampSpot(max, hitDist);
+            }
+        } catch (Exception ignored) {
+            // Sin rayo, a la distancia maxima como antes.
+        }
+        return p.getEyeLocation().clone().add(dir.multiply(spot)).add(0, 0.5, 0);
     }
 
     /** Termina un holo personal: lo borra (sin fantasmas). */
