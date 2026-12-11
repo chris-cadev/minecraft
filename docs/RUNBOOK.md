@@ -78,7 +78,7 @@ marker; jars are gitignored):
 | `GRAVESX_VERSION` | GravesX | death chests (cap 7 FIFO, XP levels, owner-only, coords) |
 | `BETTERSORT_VERSION` | BetterSort | chest/inventory sort (double-click + wheel, `/sort`, lock-respect) |
 | `DECENTHOLOGRAMS_VERSION` | DecentHolograms | floating text renderer for the death sky holo |
-| `MXTRIBUTES_VERSION` | MxTributes (local micro) | vanilla death-message replacement: cause-based ES message + Title + sky holo per cluster + cannon (`MASTER 1.0/0.7`); `/mxtributes status` |
+| `MXTRIBUTES_VERSION` | MxTributes (local micro) | vanilla death-message replacement: cause-based ES chat (no Title) + personal static sky holo per viewer (4 blocks ahead, 12s) + local cannon (`MASTER 1.0/0.5` world sound); `/mxtributes status`. Config changes need `rm plugins/MxTributes/config.yml` + restart (regenerates defaults) |
 
 ```sh
 bash server/scripts/deploy.sh --fetch-only   # resolve + download jars locally, no sync

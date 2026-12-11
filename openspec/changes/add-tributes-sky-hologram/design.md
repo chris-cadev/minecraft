@@ -17,23 +17,23 @@ Non-Goals: no TOMBSTONE propio (GravesX sigue), no lista 24h persistente, no seg
 2. **Filtro superficie A+B: `highestBlockY-2` AND `lightFromSky>0`; End=true, Nether=false.**
    Por que: A sola falla en aleros, B sola falla de noche y con vidrio; combinadas cubren casas y cuevas (patron de plugins de clima). `hasSkyLight()` como guard por mundo. Alternativa descartada: raytrace al cielo — exacto pero innecesario a este volumen.
 
-3. **Cluster por distancia euclidiana, holo fijo en centroide+10Y.**
-   Union-find/greedy O(n2) con n<=~30 online es trivial. Holo fijo (no sigue) para no spamear paquetes; 12s y delete. Nombre unico `trib-<deathId>-<clusterIdx>` no persistente. Alternativa descartada: holo que sigue al centroide — mas cine, mas riesgo de flicker.
+3. **Holo personal por viewer, estatico, enfrente (sin clusters ni follow).**
+   Un show = una muerte = un holo por viewer (`trib-<id>-<jugador>`), a 4 bloques enfrente de sus ojos (`holo-distance`, +0.5Y), solo visible para el (`setDefaultVisibleState(false)` + `setShowPlayer`). Aparece una vez y queda fijo 12s; el render lo orienta al viewer. Sin repeating-tasks ni `moveHologram`: menos paquetes, sin flicker. El muerto lo ve aunque reaparezca lejos.
 
 4. **Cola FIFO por cluster + supresion del vanilla.**
-   `event.deathMessage(null)` en el listener (prioridad alta) y mensaje propio por cluster. Cola en memoria por cluster: un show activo (12s) + pendientes FIFO; al terminar, scheduler saca el siguiente. Cap de cola (ej. 5) con drop + log si se desborda. Por que: evita solape de holos/booms y doble mensaje; simple y sin persistencia (una masacre no deja deuda tras restart).
+   `event.deathMessage(null)` en el listener (prioridad alta) y mensaje propio por chat. Cola en memoria global: un show activo (12s) + pendientes FIFO; al terminar, scheduler saca el siguiente. Cap de cola 5 con drop + log si se desborda. Por que: evita solape de holos/booms y doble mensaje; simple y sin persistencia (una masacre no deja deuda tras restart).
 
 5. **Cabeza del caido como linea de item del holo.**
    `PLAYER_HEAD` con `SkullMeta.setOwningPlayer(offlinePlayer)` agregado vía `DHAPI.addHologramLine(holo, itemstack)` por encima del texto (max 3 lineas + head). Todo por reflexion en `HoloBridge`, igual que la creacion: sin dependencia dura. En offline-mode la textura puede no resolver (head default) — aceptado, el show no se rompe. Alternativa descartada: textear el nombre sin head — menos cine.
 
-6. **Sonido per-viewer en su posicion, `MASTER, vol 1.0, pitch 0.7`, sonido `ENTITY_GENERIC_EXPLODE`.**
-   Por que: `radio=16*volume`; con R=8 todos los miembros estan dentro del radio sin atenuacion relevante. Tocar en punto de muerte no escala al mapa +-5000. `minimumVolume` no se necesita en este esquema. Bedrock/Geyser lo traduce igual. Alternativa: `/playsound` con volume gigante — ensucia y suena distinto por distancia.
+6. **Canon local UNA vez en el punto de muerte: `MASTER, vol 1.0, pitch 0.5`, sonido `ENTITY_GENERIC_EXPLODE`.**
+   Por que: explosion profunda = canon de los Juegos; como sonido de mundo se atenua con la distancia (`radio=16*volume` da radio 16): quien esta lejos no lo oye, quien esta cerca lo oye como canon sin ser escandaloso. Tocar en punto de muerte no escala al mapa +-5000. Bedrock/Geyser lo traduce igual. Alternativa descartada: boom per-viewer (le llegaba fuerte a todo el mapa) y `/playsound` con volume gigante.
 
 7. **DecentHolograms como dependencia survival-only via `GAMEPLAY_PLUGINS` pair.**
    Pin exacto en `.env` + `.jar.version`, igual que resto de gameplay. Creative no lo recibe. Rollback = `rm` remoto + restart (RUNBOOK).
 
 8. **Catalogo de causas en espanol (con fallback).**
-   `DeathCauses` mapea `DamageCause` + asesino (jugador/mob) a plantilla ES Tijuana. Causas: PvP, mob, proyectil, caida, fuego/lava, ahogado, explosion, magia/veneno/wither, rayo, vacio, asfixia, hambre, aplastado, generico. Sin NMS ni `deathMessage` vanilla: se lee `getLastDamageCause` y, si es `ENTITY_ATTACK` por jugador, `getKiller`. Placeholders `<caido>`, `<asesino>`, `<vivos>`.
+   `DeathCauses` mapea `DamageCause` + asesino (jugador/mob) a plantilla ES Tijuana. Sin conteo de en pie (survival con respawn). Causas: PvP, mob, proyectil, caida, fuego/lava, ahogado, explosion, magia/veneno/wither, rayo, vacio, asfixia, hambre, aplastado, generico. Sin NMS ni `deathMessage` vanilla: se lee `getLastDamageCause` y, si es `ENTITY_ATTACK` por jugador, `getKiller`. Placeholders `<caido>`, `<asesino>` (`<vivos>` queda soportado en render pero sin uso).
 
 ## Risks / Trade-offs
 
@@ -42,7 +42,7 @@ Non-Goals: no TOMBSTONE propio (GravesX sigue), no lista 24h persistente, no seg
 - [DH API rompe entre versiones] → pin exacto, compilar contra esa version, probar en creative primero.
 - [Viewer bajo alero marcado "afuera"] → aceptado; solo afecta a quien esta justo en el borde, y recibe un holo extra 12s, no rompe nada.
 - [Casa de vidrio = "afuera"] → aceptado y hasta con sentido (ve el cielo).
-- [Bedrock no ve bien a +10Y con niebla] → probar con 1 cuenta Geyser; fallback: Title+chat igual llegan.
+- [Bedrock no ve bien a +10Y con niebla] → probar con 1 cuenta Geyser; fallback: el chat igual llega.
 
 ## Migration Plan
 

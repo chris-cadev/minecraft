@@ -7,14 +7,14 @@ El sistema SHALL reaccionar a cada `PlayerDeathEvent` en survival mostrando el m
 
 #### Scenario: Muere un jugador en overworld
 - WHEN un jugador muere en survival overworld
-- THEN cada jugador online recibe Title + mensaje chat en espanol con el nombre del caido en menos de 2 segundos.
+- THEN cada jugador online recibe mensaje chat en espanol con el nombre del caido en menos de 2 segundos.
 
 ### Requirement: Solo superficie y The End
-El sistema SHALL mostrar el holograma en cielo solo a viewers en superficie del overworld o en cualquier punto de The End. Viewers bajo techo/cueva y en Nether SHALL recibir solo Title + sonido suave + chat, sin holo.
+El sistema SHALL mostrar el holograma en cielo solo a viewers en superficie del overworld o en cualquier punto de The End. Viewers bajo techo/cueva y en Nether SHALL recibir solo chat, sin holo. El boom es sonido de mundo en el punto de muerte: solo se oye por cercania (atenuado por distancia).
 
 #### Scenario: Viewer en cueva
 - WHEN el viewer esta bajo techo (Y < highestY-2 o lightFromSky == 0) al momento de la muerte
-- THEN no se le muestra holo pero si Title + chat.
+- THEN no se le muestra holo pero si chat.
 
 #### Scenario: Viewer en The End
 - WHEN el viewer esta en The End al momento de la muerte
@@ -22,43 +22,43 @@ El sistema SHALL mostrar el holograma en cielo solo a viewers en superficie del 
 
 #### Scenario: Nether tratado como cueva
 - WHEN el viewer esta en Nether
-- THEN nunca recibe holo, solo Title + chat.
+- THEN nunca recibe holo, solo chat.
 
 #### Scenario: Creative excluido
 - WHEN la muerte ocurre en la instancia creative
 - THEN no se muestra nada de este sistema (survival-only).
 
-### Requirement: Un holo por punto cercano (deduplicacion)
-El sistema SHALL agrupar viewers a menos de R bloques (default 8, tunable) en un cluster y mostrar UN solo holograma + UN solo boom por cluster, posicionado en el centroide +10Y, visible solo a los miembros del cluster.
+### Requirement: Un holo personal por viewer, enfrente
+El sistema SHALL crear UN holograma personal por cada viewer (superficie overworld o End + permiso `mxtributes.see`), posicionado 4 bloques enfrente de sus ojos (tunable `holo-distance`, +0.5Y para no tapar la mira), visible solo para ese viewer, y ahi SHALL quedar fijo 12 segundos (el render lo orienta al viewer). El boom suena UNA sola vez en el punto de muerte (sonido de mundo con atenuacion real por distancia, no per-viewer).
 
 #### Scenario: Dos jugadores juntos
-- WHEN dos viewers estan a 3 bloques entre si al morir alguien
-- THEN ven un unico holo compartido, no dos encimados.
+- WHEN dos viewers estan juntos al morir alguien
+- THEN cada uno ve su propio holo enfrente (privado, no compartido).
 
-#### Scenario: Jugadores separados
-- WHEN dos viewers estan a mas de R bloques
-- THEN cada uno (o cada cluster) ve su propio holo en su cielo.
+#### Scenario: El muerto reaparece lejos
+- WHEN el caido reaparece en el spawn a 450 bloques
+- THEN su holo personal lo sigue ahi: lo ve en su vista 12s aunque este lejos del punto de muerte.
 
-### Requirement: Holo efimero y no invasivo
-El holograma SHALL tener maximo 3 lineas de texto mas la cabeza del caido (player head por encima del texto), durar 12 segundos (tunable 8-20) y borrarse solo; SHALL desaparecer al disable/reload sin dejar fantasmas. Si la skin no resuelve (modo offline), SHALL mostrar el head default sin romper el show.
+### Requirement: Holo efimero estatico y no invasivo
+El holograma SHALL tener maximo 3 lineas de texto mas la cabeza del caido (player head por encima del texto), quedar fijo 12 segundos (tunable 8-20) y borrarse solo; SHALL desaparecer al disable/reload sin dejar fantasmas. Si la skin no resuelve (modo offline), SHALL mostrar el head default sin romper el show. Si el viewer se desconecta, su holo igual se borra a los 12s.
 
 #### Scenario: Auto-limpieza
 - WHEN pasan 12s desde la muerte
 - THEN ningun viewer sigue viendo el holo.
 
 ### Requirement: Boom calibrado donde suena
-El sistema SHALL reproducir el canon en la posicion del cluster/viewer con volumen 1.0, pitch 0.7, categoria MASTER, de modo que cada miembro del cluster (max a R=8 bloques) lo oiga al mismo nivel dentro del radio 16.
+El sistema SHALL reproducir el canon de los Juegos UNA vez en el punto de muerte como sonido de mundo (`ENTITY_GENERIC_EXPLODE`, volumen 1.0, pitch 0.5, categoria MASTER): explosion profunda con atenuacion real por distancia. Quien esta lejos no lo oye; quien esta cerca lo oye como canon.
 
-#### Scenario: Volumen uniforme en cluster
-- WHEN un cluster tiene miembros a hasta 8 bloques del centro
-- THEN todos oyen el boom sin atenuacion relevante (dentro del radio 16 con volume 1.0).
+#### Scenario: Solo se oye cerca
+- WHEN un jugador muere lejos de otros (a mas de 16 bloques)
+- THEN los lejanos no oyen nada; los cercanos oyen el canon profundo (radio 16 con volumen 1.0).
 
 ### Requirement: Cola de mensajes sin solape
-El sistema SHALL encolar muertes simultaneas y mostrarlas en secuencia (un tributo a la vez por cluster, FIFO); una muerte nueva durante un show activo SHALL esperar su turno en vez de encimarse.
+El sistema SHALL encolar muertes simultaneas y mostrarlas en secuencia (un tributo a la vez global, FIFO); una muerte nueva durante un show activo SHALL esperar su turno en vez de encimarse.
 
 #### Scenario: Dos muertes al mismo tiempo
 - WHEN dos jugadores mueren con 2 segundos de diferencia
-- THEN el segundo tributo se muestra al terminar el primero, en orden de llegada, sin dos holos/booms encimados en el mismo cluster.
+- THEN el segundo tributo se muestra al terminar el primero, en orden de llegada, sin holos/booms encimados.
 
 ### Requirement: Reemplazo del mensaje default de muerte
 El sistema SHALL suprimir el broadcast vanilla de muerte (`deathMessage` en null) y reemplazarlo por el mensaje propio en espanol Tijuana casual; no SHALL existir doble mensaje (vanilla + tributo).
@@ -84,8 +84,8 @@ El sistema SHALL usar la causa de muerte (`LastDamageCause` + asesino cuando apl
 - THEN se usa el mensaje generico ("Se nos fue el <caido>, ni modo.").
 
 ### Requirement: Textos en espanol Tijuana casual
-Todos los textos visibles (Title, chat, holo) SHALL estar en espanol, tono Tijuana casual, sin AI filler; incluir nombre del caido y conteo de en pie cuando se conozca.
+Todos los textos visibles (chat, holo) SHALL estar en espanol, tono Tijuana casual, sin AI filler; incluir nombre del caido. No hay conteo de en pie: es survival con respawn y el numero no significa nada. No hay Title en pantalla: el anuncio es el holo en el cielo + chat.
 
 #### Scenario: Tono
 - WHEN muere "Pedro"
-- THEN el chat muestra algo como "Se nos fue el Pedro, ni modo. Quedan 11 en pie." (no "Un tributo ha caido: Pedro").
+- THEN el chat muestra algo como "Se nos fue el Pedro, ni modo." (no "Un tributo ha caido: Pedro").

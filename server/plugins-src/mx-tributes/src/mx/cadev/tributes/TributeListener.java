@@ -8,14 +8,16 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Sound;
-import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
 
-/** Muertes -> cola FIFO por cluster -> holo + boom + mensaje propio. */
+/**
+ * Muertes -> cola FIFO -> holo personal estatico por viewer (4 bloques enfrente, 12s)
+ * + canon local en punto de muerte + chat propio. Sin Title.
+ */
 public final class TributeListener implements Listener {
 
     private final MxTributes plugin;
@@ -23,7 +25,11 @@ public final class TributeListener implements Listener {
     private boolean playing = false;
     private long deathSeq = 0;
 
-    record Show(String dead, java.util.UUID deadId, String chatRaw, List<Player> viewers, Location center) {}
+    record Show(String dead, java.util.UUID deadId, String chatRaw, List<java.util.UUID> viewers, Location deathLoc) {}
+
+    /** Holos activos (para borrarlos en disable sin dejar fantasmas). */
+    private final java.util.Set<String> activeHolos =
+            java.util.Collections.synchronizedSet(new java.util.HashSet<>());
 
     public TributeListener(MxTributes plugin) {
         this.plugin = plugin;
@@ -65,42 +71,38 @@ public final class TributeListener implements Listener {
         int vivos = Math.max(0, Bukkit.getOnlinePlayers().size() - 1);
         String chatRaw = DeathCauses.render(chatTpl, dead, killerName, vivos);
         java.util.UUID deadId = e.getEntity().getUniqueId();
-        List<Player> surface = new java.util.ArrayList<>(Bukkit.getOnlinePlayers()).stream().map(p -> (Player) p)
-                .filter(p -> MxTributes.canSee(p) && p.hasPermission("mxtributes.see"))
-                .toList();
-        var pts = surface.stream()
-                .map(p -> new TributeLogic.Point(p.getLocation().getX(), p.getLocation().getZ()))
-                .toList();
-        double r = plugin.getConfig().getDouble("cluster-radius", 8);
-        List<List<Integer>> groups = TributeLogic.cluster(pts, r);
-        if (surface.isEmpty() || groups.isEmpty()) {
-            broadcastText(dead, chatRaw);
+        Location deathLoc = e.getEntity().getLocation().clone();
+        // Viewers: superficie/End + permiso mxtributes.see (toggle para ocultar el holo).
+        // Cueva/Nether reciben solo chat.
+        List<java.util.UUID> viewers = new java.util.ArrayList<>();
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            try {
+                if (MxTributes.canSee(p) && p.hasPermission("mxtributes.see")) {
+                    viewers.add(p.getUniqueId());
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        broadcastText(chatRaw);
+        if (viewers.isEmpty()) {
             return;
         }
         int cap = plugin.getConfig().getInt("queue-cap", 5);
-        for (List<Integer> g : groups) {
-            List<Player> members = g.stream().map(surface::get).toList();
-            Location c = centroid(members);
-            if (queue.size() >= cap * Math.max(1, groups.size())) {
-                plugin.getLogger().warning("Cola de tributos llena, se descarta show para " + dead);
-                continue;
-            }
-            queue.add(new Show(dead, deadId, chatRaw, members, c));
+        if (queue.size() >= cap) {
+            plugin.getLogger().warning("Cola de tributos llena, se descarta show para " + dead);
+            return;
         }
-        broadcastText(dead, chatRaw);
+        queue.add(new Show(dead, deadId, chatRaw, viewers, deathLoc));
         pump();
     }
 
-    private void broadcastText(String dead, String chatRaw) {
+    private void broadcastText(String chatRaw) {
+        // Solo chat: sin Title (decision en prueba en vivo: el fullscreen tapa mucho).
+        // NOTA: los textos usan `&` -> legacyAmpersand (§ dejaria `&6` crudo).
         String chat = "&6" + chatRaw;
-        String tMain = plugin.getConfig().getString("messages.title-main", dead).replace("<caido>", dead);
-        String tSub = plugin.getConfig().getString("messages.title-sub", "").replace("<caido>", dead);
-        Component cChat = LegacyComponentSerializer.legacySection().deserialize(chat);
-        Component cMain = LegacyComponentSerializer.legacySection().deserialize(tMain);
-        Component cSub = LegacyComponentSerializer.legacySection().deserialize(tSub);
+        Component cChat = LegacyComponentSerializer.legacyAmpersand().deserialize(chat);
         for (Player p : Bukkit.getOnlinePlayers()) {
             p.sendMessage(cChat);
-            p.showTitle(net.kyori.adventure.title.Title.title(cMain, cSub));
         }
     }
 
@@ -119,43 +121,92 @@ public final class TributeListener implements Listener {
     }
 
     private void playShow(Show s) {
-        double h = plugin.getConfig().getDouble("holo-height", 10);
-        Location holoLoc = s.center().clone().add(0, h, 0);
-        int vivos = Math.max(0, Bukkit.getOnlinePlayers().size() - 1);
-        long day = s.center().getWorld().getFullTime() / 24000L;
-        List<String> lines = List.of(
-                plugin.getConfig().getString("messages.holo-line1", s.dead()).replace("<caido>", s.dead()),
-                plugin.getConfig().getString("messages.holo-line2", "").replace("<caido>", s.dead()).replace("<dia>", String.valueOf(day)),
-                plugin.getConfig().getString("messages.holo-line3", "").replace("<vivos>", String.valueOf(vivos)));
-        String name = "trib-" + (++deathSeq) + "-" + Math.abs(s.center().hashCode() % 1000);
-        Object holo = null;
-        if (HoloBridge.available()) {
-            holo = HoloBridge.create(name, holoLoc, List.of());
-            if (holo != null && plugin.getConfig().getBoolean("holo-show-head", true)) {
-                HoloBridge.addItem(holo, headOf(s.deadId()));
+        int maxLines = Math.max(1, plugin.getConfig().getInt("holo-max-lines", 3));
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        String l1 = plugin.getConfig().getString("messages.holo-line1", s.dead()).replace("<caido>", s.dead());
+        String l2 = plugin.getConfig().getString("messages.holo-line2", "").replace("<caido>", s.dead());
+        String l3 = plugin.getConfig().getString("messages.holo-line3", "");
+        for (String ln : new String[] {l1, l2, l3}) {
+            if (!ln.isEmpty() && lines.size() < maxLines) {
+                lines.add(ln);
             }
-            if (holo != null) {
-                for (String ln : lines) {
-                    if (!ln.isEmpty()) {
+        }
+        boolean showHead = plugin.getConfig().getBoolean("holo-show-head", true);
+        long ticks = plugin.getConfig().getLong("holo-duration-seconds", 12) * 20L;
+        int made = 0;
+        for (java.util.UUID uuid : s.viewers()) {
+            Player v = Bukkit.getPlayer(uuid);
+            if (v == null || !v.isOnline()) {
+                continue;
+            }
+            String name = "trib-" + (++deathSeq) + "-" + v.getName().toLowerCase(java.util.Locale.ROOT);
+            Object holo = null;
+            if (HoloBridge.available()) {
+                holo = HoloBridge.create(name, frontOf(v), new java.util.ArrayList<>());
+                if (holo != null) {
+                    HoloBridge.setNonPersistent(holo);
+                    if (showHead) {
+                        HoloBridge.addItem(holo, headOf(s.deadId()));
+                    }
+                    for (String ln : lines) {
                         HoloBridge.addLine(holo, ln);
                     }
                 }
             }
-        }
-        if (holo != null) {
-            for (Player p : s.viewers()) {
-                HoloBridge.showTo(holo, p);
+            if (holo == null) {
+                plugin.getLogger().warning(
+                        "Tributo para " + s.dead() + ": SIN holo para " + v.getName() + " (ver avisos Holo).");
+                continue;
             }
-            long ticks = plugin.getConfig().getLong("holo-duration-seconds", 12) * 20L;
-            Bukkit.getScheduler().runTaskLater(plugin, () -> HoloBridge.delete(name), Math.max(20L, ticks));
+            HoloBridge.showTo(holo, v);
+            HoloBridge.update(name);
+            activeHolos.add(name);
+            made++;
+            // Estatico: aparece enfrente y ahi queda 12s (el render lo orienta al viewer).
+            Bukkit.getScheduler().runTaskLater(plugin, () -> cleanupHolo(name), Math.max(20L, ticks));
         }
-        // Boom per-viewer en su posicion: radio 16 cubre el cluster R=8.
-        Sound sound = Sound.ENTITY_GENERIC_EXPLODE;
+        plugin.getLogger().info(
+                "Tributo para " + s.dead() + ": " + made + "/" + s.viewers().size() + " holos personales.");
+        // Canon de los Juegos: UNA sola explosion profunda en el punto de muerte,
+        // sonido de mundo con atenuacion real por distancia (local, no global).
+        Sound sound = resolveSound(plugin.getConfig().getString("sound-name", "ENTITY_GENERIC_EXPLODE"));
         float vol = (float) plugin.getConfig().getDouble("sound-volume", 1.0);
-        float pitch = (float) plugin.getConfig().getDouble("sound-pitch", 0.7);
-        for (Player p : s.viewers()) {
-            p.playSound(p.getLocation(), sound, org.bukkit.SoundCategory.MASTER, vol, pitch);
+        float pitch = (float) plugin.getConfig().getDouble("sound-pitch", 0.5);
+        try {
+            s.deathLoc().getWorld().playSound(s.deathLoc(), sound, org.bukkit.SoundCategory.MASTER, vol, pitch);
+        } catch (Exception ex) {
+            plugin.getLogger().warning("Boom fallo en punto de muerte (" + ex + ")");
         }
+    }
+
+    /** Posicion del holo: 4 bloques enfrente de los ojos (+0.5Y para no tapar la mira). */
+    private Location frontOf(Player p) {
+        double d = plugin.getConfig().getDouble("holo-distance", 4);
+        org.bukkit.util.Vector dir = p.getEyeLocation().getDirection();
+        return p.getEyeLocation().clone().add(dir.multiply(d)).add(0, 0.5, 0);
+    }
+
+    /** Termina un holo personal: lo borra (sin fantasmas). */
+    private void cleanupHolo(String name) {
+        HoloBridge.delete(name);
+        activeHolos.remove(name);
+    }
+
+    /** Resuelve el sonido por registry (API moderna); fallback al canon default. */
+    private Sound resolveSound(String name) {
+        if (name != null) {
+            try {
+                org.bukkit.NamespacedKey key = org.bukkit.NamespacedKey.minecraft(
+                        name.toLowerCase(java.util.Locale.ROOT).replace('_', '.'));
+                Sound s = org.bukkit.Registry.SOUNDS.get(key);
+                if (s != null) {
+                    return s;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        plugin.getLogger().warning("sound-name invalido, usando ENTITY_GENERIC_EXPLODE");
+        return Sound.ENTITY_GENERIC_EXPLODE;
     }
 
     /** Cabeza del caido para el holo; si la skin no resuelve, sale el head default (no rompe). */
@@ -173,21 +224,13 @@ public final class TributeListener implements Listener {
         return head;
     }
 
-    private static Location centroid(List<Player> members) {
-        double x = 0, y = 0, z = 0;
-        World w = members.get(0).getLocation().getWorld();
-        for (Player p : members) {
-            Location l = p.getLocation();
-            x += l.getX();
-            y += l.getY();
-            z += l.getZ();
-        }
-        int n = members.size();
-        return new Location(w, x / n, y / n, z / n);
-    }
-
     public void clearQueue() {
         queue.clear();
         playing = false;
+        // Borra holos activos: sin fantasmas tras disable/reload.
+        for (String name : new java.util.ArrayList<>(activeHolos)) {
+            cleanupHolo(name);
+        }
+        activeHolos.clear();
     }
 }

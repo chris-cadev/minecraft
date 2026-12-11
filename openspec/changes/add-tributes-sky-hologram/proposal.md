@@ -8,13 +8,13 @@ El survival necesita momentos memorables que den tema de que hablar. Hoy las mue
 
 - Nuevo micro-plugin `mx-tributes` (survival-only, como `mx-event-chest`):
   - Escucha `PlayerDeathEvent`, suprime el mensaje vanilla y muestra el propio.
-  - Filtra superficie overworld + todo The End (Nether = cueva, creative = fuera).
-  - Clusteriza viewers cercanos (radio R=8 tunable) en 1 holo + 1 boom por cluster para no encimar textos.
-  - Spawnea holo temporal via DecentHolograms API en centroide+10Y por 12s, visible solo a su cluster; Title + chat en espanol Tijuana casual a todos los online.
-  - Canon per-viewer calibrado: `volume 1.0, pitch 0.7, categoria MASTER` en la posicion del viewer (radio 16 cubre el cluster).
+  - Filtra superficie overworld + todo The End (Nether y cueva = solo chat, sin holo).
+  - Holo personal por viewer: 4 bloques enfrente, visible solo para el, ahi queda 12s.
+  - Spawnea holo temporal via DecentHolograms API por 12s; chat en espanol Tijuana casual a todos los online (sin Title: el anuncio es el holo).
+  - Canon per-viewer calibrado: `volume 0.5, pitch 0.7, categoria MASTER` en la posicion de cada viewer (su boom a distancia 0, resto del cluster atenuado).
   - Deteccion superficie = `highestBlockY + lightFromSky` (A+B combinadas).
 - Nueva dependencia survival-only: `DecentHolograms` (jar + `.jar.version`, `GAMEPLAY_PLUGINS` pair para que no caiga en creative).
-- No se instala HereDed (su chat 24h y su TOMBSTONE chocan con GravesX); el micro cubre chat + title + holo + boom.
+- No se instala HereDed (su chat 24h y su TOMBSTONE chocan con GravesX); el micro cubre chat + holo + boom.
 - Player-visible strings en espanol (Tijuana casual, sin AI filler).
 
 ## Capabilities

@@ -1,6 +1,5 @@
 package mx.cadev.tributes;
 
-import java.lang.reflect.Method;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -13,6 +12,7 @@ public final class MxTributes extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        HoloBridge.setWarnSink(msg -> getLogger().warning(msg));
         listener = new TributeListener(this);
         getServer().getPluginManager().registerEvents(listener, this);
         if (getCommand("mxtributes") != null) {
@@ -21,24 +21,20 @@ public final class MxTributes extends JavaPlugin {
                 return true;
             });
         }
-        // Reaper: borra holos trib-* que hayan quedado de un crash.
-        try {
-            Class<?> dhapi = Class.forName("eu.decentsoftware.holograms.api.DHAPI");
-            Method m = dhapi.getMethod("getHolograms");
-            Object col = m.invoke(null);
-            if (col instanceof Iterable<?> it) {
-                for (Object h : it) {
-                    try {
-                        String n = (String) h.getClass().getMethod("getName").invoke(h);
-                        if (n != null && n.startsWith("trib-")) {
-                            HoloBridge.delete(n);
-                        }
-                    } catch (Exception ignored) {
-                    }
+        // Reaper diferido 5s: DH puede habilitarse despues que nosotros
+        // (softdepend ayuda, pero el delay lo garantiza). Borra trib-* de un crash.
+        getServer().getScheduler().runTaskLater(this, () -> {
+            int swept = 0;
+            for (String n : HoloBridge.allNames()) {
+                if (n != null && n.startsWith("trib-")) {
+                    HoloBridge.delete(n);
+                    swept++;
                 }
             }
-        } catch (Exception ignored) {
-        }
+            if (swept > 0) {
+                getLogger().warning("Reaper: borrados " + swept + " holos trib-* huerfanos.");
+            }
+        }, 100L);
         getLogger().info("MxTributes enabled.");
     }
 

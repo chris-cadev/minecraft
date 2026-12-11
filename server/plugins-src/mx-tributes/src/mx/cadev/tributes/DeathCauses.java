@@ -11,39 +11,40 @@ public final class DeathCauses {
 
     private DeathCauses() {}
 
-    /** Resuelve plantilla segun causa y si hubo asesino jugador/mob. */
+    /** Resuelve plantilla segun causa y si hubo asesino jugador/mob.
+     *  Sin conteo de en pie: es survival con respawn, el numero no significa nada. */
     public static String template(String cause, boolean killedByPlayer, boolean killedByMob) {
         if (killedByPlayer) {
             return switch (cause) {
-                case "PROJECTILE" -> "El <asesino> flecho al <caido>, ni modo. Quedan <vivos> en pie.";
+                case "PROJECTILE" -> "El <asesino> flecho al <caido>, ni modo.";
                 case "MAGIC", "DRAGON_BREATH", "SONIC_BOOM" ->
-                        "El <asesino> se echo al <caido> con magia, ni modo. Quedan <vivos> en pie.";
-                default -> "El <asesino> se echo al <caido>, ni modo. Quedan <vivos> en pie.";
+                        "El <asesino> se echo al <caido> con magia, ni modo.";
+                default -> "El <asesino> se echo al <caido>, ni modo.";
             };
         }
         if (killedByMob) {
-            return "Un bicho se echo al <caido>, ni modo. Quedan <vivos> en pie.";
+            return "Un bicho se echo al <caido>, ni modo.";
         }
         return switch (cause) {
-            case "FALL" -> "El <caido> se dio un piso bien dado, ni modo. Quedan <vivos> en pie.";
-            case "FIRE", "FIRE_TICK" -> "El <caido> se quemo, ni modo. Quedan <vivos> en pie.";
-            case "LAVA" -> "El <caido> se dio un chapuzon en lava, ni modo. Quedan <vivos> en pie.";
-            case "DROWNING" -> "El <caido> se ahogo, ni modo. Quedan <vivos> en pie.";
-            case "SUFFOCATION" -> "El <caido> se quedo sin aire, ni modo. Quedan <vivos> en pie.";
-            case "STARVATION" -> "El <caido> se murio de hambre, ni modo. Quedan <vivos> en pie.";
-            case "LIGHTNING" -> "Le cayo un rayo al <caido>, ni modo. Quedan <vivos> en pie.";
+            case "FALL" -> "El <caido> se dio un piso bien dado, ni modo.";
+            case "FIRE", "FIRE_TICK" -> "El <caido> se quemo, ni modo.";
+            case "LAVA" -> "El <caido> se dio un chapuzon en lava, ni modo.";
+            case "DROWNING" -> "El <caido> se ahogo, ni modo.";
+            case "SUFFOCATION" -> "El <caido> se quedo sin aire, ni modo.";
+            case "STARVATION" -> "El <caido> se murio de hambre, ni modo.";
+            case "LIGHTNING" -> "Le cayo un rayo al <caido>, ni modo.";
             case "BLOCK_EXPLOSION", "ENTITY_EXPLOSION" ->
-                    "El <caido> volo en pedazos, ni modo. Quedan <vivos> en pie.";
-            case "PROJECTILE" -> "Flecharon al <caido>, ni modo. Quedan <vivos> en pie.";
+                    "El <caido> volo en pedazos, ni modo.";
+            case "PROJECTILE" -> "Flecharon al <caido>, ni modo.";
             case "MAGIC", "POISON", "WITHER", "DRAGON_BREATH", "SONIC_BOOM" ->
-                    "La magia se echo al <caido>, ni modo. Quedan <vivos> en pie.";
-            case "VOID", "KILL" -> "El <caido> se fue al vacio, ni modo. Quedan <vivos> en pie.";
+                    "La magia se echo al <caido>, ni modo.";
+            case "VOID", "KILL" -> "El <caido> se fue al vacio, ni modo.";
             case "FALLING_BLOCK", "CRAMMING" ->
-                    "Aplastaron al <caido>, ni modo. Quedan <vivos> en pie.";
-            case "HOT_FLOOR" -> "El <caido> piso donde no debia, ni modo. Quedan <vivos> en pie.";
-            case "FREEZE" -> "El <caido> se congelo, ni modo. Quedan <vivos> en pie.";
-            case "THORNS" -> "El <caido> se espino solo, ni modo. Quedan <vivos> en pie.";
-            default -> "Se nos fue el <caido>, ni modo. Quedan <vivos> en pie.";
+                    "Aplastaron al <caido>, ni modo.";
+            case "HOT_FLOOR" -> "El <caido> piso donde no debia, ni modo.";
+            case "FREEZE" -> "El <caido> se congelo, ni modo.";
+            case "THORNS" -> "El <caido> se espino solo, ni modo.";
+            default -> "Se nos fue el <caido>, ni modo.";
         };
     }
 

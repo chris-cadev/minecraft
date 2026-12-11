@@ -2,6 +2,7 @@ name: MxTributes
 version: 1.0.0
 main: mx.cadev.tributes.MxTributes
 api-version: '1.13'
+softdepend: [DecentHolograms]
 author: chris-cadev
 description: "Reemplazo de mensajes de muerte: nombre en el cielo por cluster + canon + mensaje propio."
 commands:
