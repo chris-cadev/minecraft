@@ -18,7 +18,7 @@ Non-Goals: no TOMBSTONE propio (GravesX sigue), no lista 24h persistente, no seg
    Por que: A sola falla en aleros, B sola falla de noche y con vidrio; combinadas cubren casas y cuevas (patron de plugins de clima). `hasSkyLight()` como guard por mundo. Alternativa descartada: raytrace al cielo — exacto pero innecesario a este volumen.
 
 3. **Holo personal por viewer, estatico, enfrente (sin clusters ni follow).**
-   Un show = una muerte = un holo por viewer (`trib-<id>-<jugador>`), a 4 bloques enfrente de sus ojos (`holo-distance`, +0.5Y), solo visible para el (`setDefaultVisibleState(false)` + `setShowPlayer`). Aparece una vez y queda fijo 12s; el render lo orienta al viewer. Sin repeating-tasks ni `moveHologram`: menos paquetes, sin flicker. El muerto lo ve aunque reaparezca lejos.
+   Un show = una muerte = un holo por viewer (`trib-<id>-<jugador>`), a `holo-distance` (maximo) enfrente de sus ojos (+0.5Y), solo visible para el (`setDefaultVisibleState(false)` + `setShowPlayer`). Con raycast anti-bloqueo (`add-holo-always-visible`): si hay pared en medio, al aire libre delante. Aparece una vez y queda fijo 12s; el render lo orienta al viewer. Sin repeating-tasks ni `moveHologram`: menos paquetes, sin flicker. El muerto lo ve aunque reaparezca lejos.
 
 4. **Cola FIFO por cluster + supresion del vanilla.**
    `event.deathMessage(null)` en el listener (prioridad alta) y mensaje propio por chat. Cola en memoria global: un show activo (12s) + pendientes FIFO; al terminar, scheduler saca el siguiente. Cap de cola 5 con drop + log si se desborda. Por que: evita solape de holos/booms y doble mensaje; simple y sin persistencia (una masacre no deja deuda tras restart).

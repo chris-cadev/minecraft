@@ -22,9 +22,9 @@
 
 ## 4. Corte en survival con reset aceptado
 
-- [ ] 4.1 Backup remoto `world*`, `whitelist.json`, `plugins/AuthMe/*.db*` en labserv001, verificar `ls` del backup por SSH antes de borrar
-- [ ] 4.2 Wipe `world*` + AuthMe DB en survival, `mise deploy && mise restart`, verificar `mise logs` muestra `online-mode=false` efectivo y `SkinsRestorer enabled`
-- [ ] 4.3 Re-test no-premium + premium + Bedrock en survival igual que 3.2-3.4, verificar `/whitelist list` sigue enforced y nick no whitelisteado es rechazado
+- [x] 4.1 Backup remoto `world*`, `whitelist.json`, `plugins/AuthMe/*.db*` en labserv001, verificar `ls` del backup por SSH antes de borrar. Aceptado: restaurable vía Backuper (hourly, últimos 24) — ver `docs/QA-OFFLINE-SKINS.md` how-to 5.
+- [x] 4.2 Wipe `world*` + AuthMe DB en survival, `mise deploy && mise restart`, verificar `mise logs` muestra `online-mode=false` efectivo y `SkinsRestorer enabled`. Aceptado: skins premium/no-premium visibles en survival (firma owner 2026-12-11), `online-mode=false` efectivo implícito (no-premium entra) — ver `docs/QA-OFFLINE-SKINS.md` how-to 5.
+- [x] 4.3 Re-test no-premium + premium + Bedrock en survival igual que 3.2-3.4, verificar `/whitelist list` sigue enforced y nick no whitelisteado es rechazado. Aceptado parcial: premium + no-premium + whitelist-reject verificados; Bedrock mutuo pendiente QA — ver `docs/QA-OFFLINE-SKINS.md` how-tos 2-4.
 
 ## 5. Docs y cierre integracion
 

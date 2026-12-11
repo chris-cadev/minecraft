@@ -1,5 +1,9 @@
 # tributes-sky
 
+## Purpose
+
+Reemplazo del mensaje vanilla de muerte en survival: chat en espanol Tijuana casual, holo personal enfrente de cada viewer y canon local, sin tocar tumbas ni balance. Los homenajes son por muerte, sin ceremonias ni referencias externas.
+
 ## ADDED Requirements
 
 ### Requirement: Reemplazo del mensaje de muerte, no fin de dia
@@ -29,15 +33,15 @@ El sistema SHALL mostrar el holograma en cielo solo a viewers en superficie del 
 - THEN no se muestra nada de este sistema (survival-only).
 
 ### Requirement: Un holo personal por viewer, enfrente
-El sistema SHALL crear UN holograma personal por cada viewer (superficie overworld o End + permiso `mxtributes.see`), posicionado 4 bloques enfrente de sus ojos (tunable `holo-distance`, +0.5Y para no tapar la mira), visible solo para ese viewer, y ahi SHALL quedar fijo 12 segundos (el render lo orienta al viewer). El boom suena UNA sola vez en el punto de muerte (sonido de mundo con atenuacion real por distancia, no per-viewer).
+El sistema SHALL crear UN holograma personal por cada viewer (superficie overworld o End + permiso `mxtributes.see`), posicionado 4 bloques enfrente de sus ojos (tunable `holo-distance` como distancia MAXIMA, +0.5Y para no tapar la mira), visible solo para ese viewer, y ahi SHALL quedar fijo 12 segundos (el render lo orienta al viewer). Si hay bloques en medio, el holo se SHALL reubicar al aire libre delante del bloqueo (anti-bloqueo `add-holo-always-visible`), nunca adentro del bloque. El boom suena UNA sola vez en el punto de muerte (sonido de mundo con atenuacion real por distancia, no per-viewer).
 
 #### Scenario: Dos jugadores juntos
 - WHEN dos viewers estan juntos al morir alguien
 - THEN cada uno ve su propio holo enfrente (privado, no compartido).
 
-#### Scenario: El muerto reaparece lejos
-- WHEN el caido reaparece en el spawn a 450 bloques
-- THEN su holo personal lo sigue ahi: lo ve en su vista 12s aunque este lejos del punto de muerte.
+#### Scenario: El muerto lo ve donde muere
+- WHEN el caido esta en superficie al morir (el mismo es viewer)
+- THEN su holo personal aparece enfrente de el ahi 12s; si reaparece lejos despues, el holo queda estatico en el sitio (no sigue).
 
 ### Requirement: Holo efimero estatico y no invasivo
 El holograma SHALL tener maximo 3 lineas de texto mas la cabeza del caido (player head por encima del texto), quedar fijo 12 segundos (tunable 8-20) y borrarse solo; SHALL desaparecer al disable/reload sin dejar fantasmas. Si la skin no resuelve (modo offline), SHALL mostrar el head default sin romper el show. Si el viewer se desconecta, su holo igual se borra a los 12s.
