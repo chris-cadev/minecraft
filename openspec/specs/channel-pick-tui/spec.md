@@ -55,11 +55,19 @@ La TUI SHALL mostrar barra de progreso porcentual durante upload y `process.py`,
 - **THEN** la pantalla muestra `Error:` + stderr recortado y opción `Enter para seguir`.
 
 ### Requirement: Metadata en una sola pantalla
-`MetaGenForm` SHALL ofrecer template + capítulos (auto/txt/sin) en un solo paso antes de generar, y seguir abriendo el editor externo al terminar.
+`MetaGenForm` SHALL ofrecer template + capítulos (resolve/txt/sin) en un solo paso antes de generar, con `Desde export de Resolve (.edl/.csv)` como primera opción (fuente prioritaria), y seguir abriendo el editor externo al terminar. La opción `auto` ya no se ofrece.
 
 #### Scenario: Generar con capítulos auto
-- **WHEN** el usuario elige template `gameplay` y capítulos `auto`
-- **THEN** se genera el `.toml` con capítulos del video y se abre en nvim; al salir vuelve a `home` con mensaje `Listo:`.
+- **WHEN** se intenta la vía automática anterior (comando o flujo viejo con `auto`)
+- **THEN** el sistema no detecta y devuelve error accionable que dirige al `.csv` de Resolve en vez de generar capítulos.
+
+#### Scenario: Generar desde export de Resolve (prioritaria)
+- **WHEN** el usuario elige template `gameplay` y `Desde export de Resolve (.edl/.csv)` con el path del `.csv`
+- **THEN** se genera el `.toml` con esos capítulos y se abre en nvim; al salir vuelve a `home` con mensaje `Listo:`.
+
+#### Scenario: Auto ya no se ofrece
+- **WHEN** el usuario abre las opciones de capítulos en `Generar metadata`
+- **THEN** no existe la opción `Automáticos del video` ni el paso de contexto `about`; solo `Desde export de Resolve (.edl/.csv)`, `Desde archivo .txt` y `Sin capítulos`.
 
 ### Requirement: Confirmaciones seguras
 Las acciones destructivas SHALL mantener doble confirmación y las subidas un resumen recortado (título, privacidad, tamaño, fuente toml/form).
@@ -73,7 +81,7 @@ La TUI y los `--help` SHALL usar español Tijuana casual sin jerga interna: sin 
 
 #### Scenario: Sin jerga en capítulos
 - **WHEN** el usuario abre opciones de capítulos
-- **THEN** ve `Automáticos del video`, `Desde archivo .txt` y `Sin capítulos` (sin mencionar lógica difusa).
+- **THEN** ve `Desde export de Resolve (.edl/.csv)`, `Desde archivo .txt` y `Sin capítulos` (sin mencionar lógica difusa ni VLM).
 
 #### Scenario: Sobrescribir consistente
 - **WHEN** ya existe `.meta.toml` o MP4 destino
