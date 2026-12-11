@@ -7,7 +7,7 @@ Production Astro website that looks and reads exactly like the approved static r
 ## Requirements
 
 ### Requirement: Visual parity with the reference design
-The system SHALL reproduce the reference visual system (color tokens, Silkscreen display + Inter body type, spacing rhythm, radii, card and button styles) and the full Spanish copy from `index.html` across all public sections, with rounded corners governed by the owned `--radio: 4px` token rather than the reference's radii — a documented deviation in the same class as the FAQ dialog.
+The system SHALL reproduce the reference visual system (color tokens, Silkscreen display + Inter body type, spacing rhythm, radii, card and button styles) and the full Spanish copy from `index.html` across all public sections, with rounded corners governed by the owned `--radio: 4px` token rather than the reference's radii. The donation section is an additional approved deviation: it shows meta bar, donor list, and a single donate button, with the form isolated in a modal dialog (no-JS fallback page keeps the same styles).
 
 #### Scenario: Public page matches reference
 - **WHEN** a visitor opens the home page at desktop width
@@ -21,8 +21,12 @@ The system SHALL reproduce the reference visual system (color tokens, Silkscreen
 - **WHEN** a visitor views any rounded element on a public page — cards, buttons, form fields, `details`, media figures, dialogs
 - **THEN** each renders at the 4px `--radio` token, while the admin surface keeps its own independent styling
 
+#### Scenario: Donation section shows button not inline form
+- **WHEN** a visitor reads `#donar` without opening the dialog
+- **THEN** the system shows the meta bar, donor list, and donate button with amount and month, without visible nick inputs
+
 ### Requirement: Section and navigation parity
-The system SHALL expose every reference section (empezar, servidores, discord, tutorial pasos, normas, preguntas, whitelist) with working in-page navigation and preserved heading hierarchy and skip-link. The site footer SHALL also link to the standalone pages `/support`, `/privacy-policy`, and `/terms-of-service`.
+The system SHALL expose every reference section (empezar, servidores, discord, tutorial pasos, normas, preguntas, whitelist, donar) with working in-page navigation and preserved heading hierarchy and skip-link. The site footer SHALL also link to the standalone pages `/support`, `/privacy-policy`, and `/terms-of-service`. The donar dialog SHALL trap focus, return focus on close, and fall back to `/donar` without JavaScript.
 
 #### Scenario: Anchor navigation works
 - **WHEN** a visitor clicks the Servidores nav link
@@ -35,6 +39,10 @@ The system SHALL expose every reference section (empezar, servidores, discord, t
 #### Scenario: Footer links to support and legal pages
 - **WHEN** a visitor reads the footer on any public page
 - **THEN** the system shows links to `/support`, `/privacy-policy`, and `/terms-of-service` alongside the existing secondary links
+
+#### Scenario: Donation dialog navigation
+- **WHEN** a visitor opens and closes the donation dialog
+- **THEN** the system moves focus into the dialog on open and returns it to the activating button on close without changing the page URL
 
 ### Requirement: Live server status on cards
 The system SHALL show per-world activity from the presence writer as a captioned graph with the current inside/capacity numbers, plus a per-transport live dot (green when reachable, plain "Sin respuesta" when not), rendered from the newest recorded sample without blocking the response on a live probe. A 0-player sample shows "En línea · 0/20", never "Sin respuesta". Before hydration the card SHALL show an accessible loading shell, never a zero count. Without JavaScript the cards show their addresses with a static neutral status line. A failed read SHALL never break the page.
