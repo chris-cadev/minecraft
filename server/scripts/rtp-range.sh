@@ -87,9 +87,9 @@ PYEOF
   grep -nE 'min-radius|max-radius' \"\$f\" | head -6
 "
 
-# Reload + verificación de relectura.
-reload_out="$(ssh_remote "tmux send-keys -t '=$TMUX_SESSION:' 'simpletp reload' C-m; sleep 4; tmux capture-pane -p -t '=$TMUX_SESSION:' -S -12")"
-printf '%s\n' "$reload_out" | tail -6
+# Reload via the shared simpletp step (live-apply.sh --only simpletp,
+# spec: live-apply) + verificación de relectura del archivo remoto.
+bash "$SCRIPT_DIR/live-apply.sh" --only simpletp
 cfg_check="$(ssh_remote "sed -n '/^rtp:/,/^limits:/p' '$REMOTE_CFG' | grep -E 'min-radius|max-radius|enabled:|cooldown|avoid-water|max-attempts' | head -20")"
 printf '%s\n' "$cfg_check"
 if printf '%s' "$cfg_check" | grep -q "min-radius: $WANT_MIN" && printf '%s' "$cfg_check" | grep -q "max-radius: $WANT_MAX"; then

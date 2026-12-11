@@ -10,7 +10,7 @@ ssh -p "$LABSERV_PORT" "$LABSERV_USER@$LABSERV_HOST" "crontab -l 2>/dev/null; ec
 # Then on labserv001 (`crontab -e`), with REMOTE_DIR=/home/chris/services/minecraft.
 # NOTE: cron has a minimal PATH and never loads mise shims — export them first
 # or the Java check will fail exactly like a bare-ssh preflight would:
-@reboot sleep 30 && export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin" && REMOTE_DIR=/home/chris/services/minecraft MC_VERSION=<ver> PAPER_BUILD=latest EULA=true /home/chris/services/minecraft/scripts/run.sh start >> /home/chris/services/minecraft/logs/autostart.log 2>&1
+@reboot sleep 30 && export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin" && REMOTE_DIR=/home/chris/services/minecraft MC_VERSION=<ver> PAPER_BUILD=latest EULA=true SLEEP_PERCENTAGE=20 /home/chris/services/minecraft/scripts/run.sh start >> /home/chris/services/minecraft/logs/autostart.log 2>&1
 @reboot sleep 60 && export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin" && /home/chris/services/minecraft/scripts/tunnel.sh start >> /home/chris/services/minecraft/logs/tunnel-autostart.log 2>&1
 ```
 
@@ -96,15 +96,32 @@ mise run deploy                              # full deploy: fetch + sync to surv
 Sleep rule (20% asleep skips the night, survival only, no plugin):
 
 ```sh
-mise run sleep:apply     # set + verify gamerule players_sleeping_percentage=20 (idempotent)
+mise run live:apply --dry-run   # preview the six hot-apply steps (sends nothing)
+mise run live:apply              # hot re-apply live state without restart (gamerule 20 + per-plugin reloads, verified)
+mise run sleep:apply --dry-run   # preview the gamerule-only escape hatch (sends nothing)
+mise run sleep:apply             # escape hatch: gamerule 20 only (delegates to live:apply --only gamerule)
 ```
 
+- Every survival boot (`start`, `restart`, host `@reboot` — all flow through
+  remote `run.sh`) polls for the server-ready marker and sets +
+  query-verifies `players_sleeping_percentage=20` automatically; no manual
+  step. The hook is loud but non-fatal (a failure warns and points at
+  `live:apply`, never kills the server). Gated by `SLEEP_PERCENTAGE=20`
+  (empty means skip; `creative:*` tasks export it empty so creative is never
+  touched).
+- `live:apply` is the hot path for config changes without restart: gamerule
+  → `simpletp reload` → `graves reload` → `sort reload` → `cjm reload`
+  → `whitelist reload`, each verified, aborting by name. Never sends Paper
+  global `/reload`. `sleep:apply` stays as the gamerule-only escape hatch.
 - MC 26.x renamed gamerules to snake_case — `playersSleepingPercentage` (the
   pre-26.x name) no longer parses on the console.
-- The world stores the gamerule, so it survives restarts and redeploys; re-run
-  `sleep:apply` after restoring a world from an older backup.
+- The world stores the gamerule, so it survives restarts and redeploys; after
+  restoring a world from an older backup the next boot re-applies 20
+  automatically (or run `live:apply` on a running server).
 - Rollback to vanilla: `gamerule players_sleeping_percentage 100` on the
-  survival console (no creative variant of this task exists on purpose).
+  survival console (no creative variant of these tasks exists on purpose).
+  Rolling back the code (revert scripts + `mise.toml`) leaves the gamerule at
+  20 — harmless until changed manually.
 
 Rollback (remove the gameplay set; rsync never deletes, so the remote must be
 cleaned explicitly):
@@ -282,7 +299,7 @@ mise run stop   # or creative:stop
 #   data/ (graves H2)         -> plugins/GravesX/data/
 #   world/                    -> ./world/ (replace whole dir)
 ssh -p "$LABSERV_PORT" "$LABSERV_USER@$LABSERV_HOST" "cd /home/chris/services/minecraft/plugins/Backuper/Backups && unzip -l '<name>.zip'"
-mise run start  # then sleep:apply (gamerule lives in the world, see above)
+mise run start  # boot hook re-applies sleep 20 automatically (or run live:apply on a running server)
 ```
 
 Notes:

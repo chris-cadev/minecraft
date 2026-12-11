@@ -87,12 +87,16 @@ unset _d
 : "${GEYSER_PORT:=19132}"
 # ONLINE_MODE off = offline (no-premium) + SkinsRestorer; on = premium-only Mojang auth.
 : "${ONLINE_MODE:=off}"
+# SLEEP_PERCENTAGE gates the survival night-skip hook (spec: night-skip /
+# live-apply). Survival sets 20 (see .env.example); unset/empty means skip —
+# creative tasks explicitly export it empty so the gate can never leak on.
+: "${SLEEP_PERCENTAGE:=}"
 
 # Assignments forwarded to remote run.sh invocations (wrappers + deploy).
 # Computed after .env load so task-level overrides win. REMOTE_DIR is FIRST
 # and mandatory: without it the remote side falls back to the main-server
 # default and one instance operates on the other's directory.
-REMOTE_RUN_ENV="REMOTE_DIR='$REMOTE_DIR' MC_VERSION='$MC_VERSION' PAPER_BUILD='$PAPER_BUILD' MC_MEMORY_MIN='$MC_MEMORY_MIN' MC_MEMORY_MAX='$MC_MEMORY_MAX' TMUX_SESSION='$TMUX_SESSION' EULA='$EULA' MC_SERVER_PORT='$MC_SERVER_PORT' LEVEL_TYPE='$LEVEL_TYPE' LEVEL_GENERATOR_SETTINGS='$LEVEL_GENERATOR_SETTINGS' GAME_MODE='$GAME_MODE' FORCE_GAMEMODE='$FORCE_GAMEMODE' GEYSER_PORT='$GEYSER_PORT' ONLINE_MODE='$ONLINE_MODE'"
+REMOTE_RUN_ENV="REMOTE_DIR='$REMOTE_DIR' MC_VERSION='$MC_VERSION' PAPER_BUILD='$PAPER_BUILD' MC_MEMORY_MIN='$MC_MEMORY_MIN' MC_MEMORY_MAX='$MC_MEMORY_MAX' TMUX_SESSION='$TMUX_SESSION' EULA='$EULA' MC_SERVER_PORT='$MC_SERVER_PORT' LEVEL_TYPE='$LEVEL_TYPE' LEVEL_GENERATOR_SETTINGS='$LEVEL_GENERATOR_SETTINGS' GAME_MODE='$GAME_MODE' FORCE_GAMEMODE='$FORCE_GAMEMODE' GEYSER_PORT='$GEYSER_PORT' ONLINE_MODE='$ONLINE_MODE' SLEEP_PERCENTAGE='$SLEEP_PERCENTAGE'"
 
 FILL_API="https://fill.papermc.io/v3/projects/paper"
 # NOTE (Nov 2026): Paper API v2 (api.papermc.io) is sunset (410 gone).

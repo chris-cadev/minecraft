@@ -194,6 +194,50 @@ ensure_instance_identity() {
   fi
 }
 
+# apply_sleep_hook — survival-only night-skip boot hook (spec: night-skip).
+# Polls the console for the server-ready marker (bounded), then sets +
+# query-verifies players_sleeping_percentage=$SLEEP_PERCENTAGE. Loud but
+# NON-FATAL by design: always returns 0 so a gamerule failure never kills a
+# booted server (a running server with the wrong gamerule is recoverable via
+# live:apply / sleep:apply; a killed server is an outage). Empty gate means
+# skip without touching the console (creative isolation).
+apply_sleep_hook() {
+  if [ -z "${SLEEP_PERCENTAGE:-}" ]; then
+    echo "sleep hook: skipped (SLEEP_PERCENTAGE unset/empty)."
+    return 0
+  fi
+  local pct="$SLEEP_PERCENTAGE" tries=0 pane=""
+  # Bounded poll for the Paper server-ready marker. Matches the full marker
+  # line ("Done (57.764s)! For help, type \"help\"") rather than bare "Done":
+  # a case-insensitive "Done" also matches plugin boot spam (false positive
+  # sends the gamerule before the console accepts input, failing verify).
+  while [ "$tries" -lt 24 ]; do
+    pane="$(tmux capture-pane -p -t "=$TMUX_SESSION:" -S -12 2>/dev/null || true)"
+    if printf '%s' "$pane" | grep -q 'Done ([0-9.]*s)! For help, type "help"'; then
+      break
+    fi
+    sleep 5
+    tries="$((tries + 1))"
+  done
+  if ! printf '%s' "$pane" | grep -q 'Done ([0-9.]*s)! For help, type "help"'; then
+    echo "warning: sleep hook: server-ready marker not seen after ~120s; skipping gamerule (run live:apply once the server is up)." >&2
+    return 0
+  fi
+  sleep 2 # settle: let the console finish enabling listeners before injecting
+  tmux send-keys -t "=$TMUX_SESSION:" "gamerule players_sleeping_percentage $pct" C-m 2>/dev/null || true
+  sleep 1
+  tmux send-keys -t "=$TMUX_SESSION:" "gamerule players_sleeping_percentage" C-m 2>/dev/null || true
+  sleep 2
+  pane="$(tmux capture-pane -p -t "=$TMUX_SESSION:" -S -10 2>/dev/null || true)"
+  if printf '%s' "$pane" | tr -d '\n' | grep -qE "currently set to $pct([^0-9]|$)"; then
+    echo "sleep hook: players_sleeping_percentage=$pct confirmed."
+    return 0
+  fi
+  echo "warning: sleep hook: could not confirm players_sleeping_percentage=$pct; run live:apply (or sleep:apply) once the server is up." >&2
+  printf '%s\n' "$pane" | tail -6 >&2 || true
+  return 0
+}
+
 # NOTE: all tmux targets below are EXACT session matches, never prefix.
 # tmux otherwise resolves a bare name as a unique PREFIX, and 'minecraft' is
 # a prefix of 'minecraft-creative': survival start/stop/logs would silently
@@ -242,12 +286,20 @@ do_start() {
   if [ "$DRY_RUN" = "1" ]; then
     # shellcheck disable=SC2086
     echo "would run in tmux '$TMUX_SESSION': java $(java_flags) -jar paper.jar nogui"
+    if [ -z "${SLEEP_PERCENTAGE:-}" ]; then
+      echo "(dry-run: post-boot sleep hook would skip — SLEEP_PERCENTAGE unset/empty, sends nothing)"
+    else
+      echo "(dry-run: post-boot sleep hook would poll for Done then set+query-verify players_sleeping_percentage=$SLEEP_PERCENTAGE)"
+    fi
     echo "(dry-run: server not started)"
     return 0
   fi
   # shellcheck disable=SC2086
   tmux send-keys -t "=$TMUX_SESSION:" "cd '$SERVER_DIR' && exec java $(java_flags) -jar paper.jar nogui" C-m
   echo "started PaperMC in tmux session '$TMUX_SESSION' (reattach: tmux attach -t $TMUX_SESSION)"
+  # Survival-only night-skip boot hook (covers start, restart, and host
+  # @reboot — all flow through do_start). Loud but non-fatal by design.
+  apply_sleep_hook || echo "warning: sleep hook failed; server keeps running (run live:apply)." >&2
 }
 
 do_stop() {

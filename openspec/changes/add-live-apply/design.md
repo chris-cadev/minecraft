@@ -56,7 +56,7 @@ New `server/scripts/live-apply.sh` (flags: `--dry-run`, `--only <step>` for esca
 
 ## Risks / Trade-offs
 
-- [Risk] Ready-marker text varies across Paper builds; poll never matches → Mitigation: bounded poll with timeout, case-insensitive match on `Done`, timeout degrades to loud warning (D2), never blocks boot.
+- [Risk] Ready-marker text varies across Paper builds; poll never matches → Mitigation: bounded poll with timeout, matching the full marker `Done (<time>)! For help, type "help"` (bare case-insensitive `Done` false-positives on plugin boot spam and injects before the console accepts input); timeout degrades to loud warning (D2), never blocks boot.
 - [Risk] Pane line-wrapping splits the confirmation value across lines → Mitigation: keep the existing `tr -d '\n'` before grep pattern from `sleep.sh`.
 - [Risk] Two operators inject console concurrently → Mitigation: steps are serial with short sleeps; no locking (accepted, same as today).
 - [Risk] Hook leaks gamerule onto creative → Mitigation: gate defaults to skip when env is empty (D3); creative tasks never set the var.
