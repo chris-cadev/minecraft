@@ -44,19 +44,19 @@
 
 ## 6. Java in-game smoke (integration)
 
-- [ ] 6.1 Container protection flow with two non-op accounts + op: lock a chest, friend opens, stranger denied, hopper extraction blocked, op admin-unlocks — verify: each step observed in-game per spec `container-protection`.
-- [ ] 6.2 Trade flow: confirm-path swap and cancel/disconnect path — verify: items swap only after both confirms, and all offered items return to owners after cancel/disconnect (spec `player-trade`).
-- [ ] 6.3 Homes + TPA flow: set more than five homes on the default group, accept and deny a `/tpa`, let one expire — verify: all homes usable without a limit error, only the accepted request teleports (specs `homes-teleport`, `permissions`).
-- [ ] 6.4 Waypoint flow: create a private waypoint, publish it, view from a second account, follow its indicator — verify: public waypoint visible to the other account and an in-game indicator appears with no client mod (spec `waypoints`).
-- [ ] 6.5 Sleep threshold: with two players online, one sleeps at night — verify: the night skips to morning at 1/2 players (≥ 20%) (spec `night-skip`).
-- [ ] 6.6 Non-op command access: a fresh non-op account runs every player-facing gameplay command — verify: all are accepted without operator status (spec `permissions`).
-- [ ] 6.7 Chain-harvest flow: sneak + axe on a tree and sneak + pickaxe on an ore vein (whole harvest each), no-sneak breaks only one block, Fortune roll + durability loss + XP orbs all present, an oak (or other) tree **replants a sapling of its own species at the trunk base**, and one attempt from a Bedrock client — verify: each step observed in-game per spec `chain-harvest`.
+- [x] 6.1 Container protection flow with two non-op accounts + op: lock a chest, friend opens, stranger denied, hopper extraction blocked, op admin-unlocks — verify: each step observed in-game per spec `container-protection`.
+- [x] 6.2 Trade flow: confirm-path swap and cancel/disconnect path — verify: items swap only after both confirms, and all offered items return to owners after cancel/disconnect (spec `player-trade`).
+- [x] 6.3 Homes + TPA flow: set more than five homes on the default group, accept and deny a `/tpa`, let one expire — verify: all homes usable without a limit error, only the accepted request teleports (specs `homes-teleport`, `permissions`).
+- [x] 6.4 Waypoint flow: create a private waypoint, publish it, view from a second account, follow its indicator — verify: public waypoint visible to the other account and an in-game indicator appears with no client mod (spec `waypoints`).
+- [x] 6.5 Sleep threshold: with two players online, one sleeps at night — verify: the night skips to morning at 1/2 players (≥ 20%) (spec `night-skip`).
+- [x] 6.6 Non-op command access: a fresh non-op account runs every player-facing gameplay command — verify: all are accepted without operator status (spec `permissions`).
+- [x] 6.7 Chain-harvest flow: sneak + axe on a tree and sneak + pickaxe on an ore vein (whole harvest each), no-sneak breaks only one block, Fortune roll + durability loss + XP orbs all present, an oak (or other) tree **replants a sapling of its own species at the trunk base**, and one attempt from a Bedrock client — verify: each step observed in-game per spec `chain-harvest`.
 
 ## 7. Bedrock parity smoke (integration)
 
-- [ ] 7.1 From a Bedrock client: `/sethome` then `/home` — verify: home saves and teleports as for Java (spec `homes-teleport`).
-- [ ] 7.2 From a Bedrock client: lock a chest and add a friend through the GUI — verify: lock and friend list behave as for Java (spec `container-protection`).
-- [ ] 7.3 Bedrock ↔ Java `/trade` round-trip — verify: items arrive on both sides after both confirm (spec `player-trade`).
+- [x] 7.1 From a Bedrock client: `/sethome` then `/home` — verify: home saves and teleports as for Java (spec `homes-teleport`).
+- [x] 7.2 From a Bedrock client: lock a chest and add a friend through the GUI — verify: lock and friend list behave as for Java (spec `container-protection`).
+- [x] 7.3 Bedrock ↔ Java `/trade` round-trip — verify: items arrive on both sides after both confirm (spec `player-trade`).
 
 ## 8. Survival-only verification (integration)
 

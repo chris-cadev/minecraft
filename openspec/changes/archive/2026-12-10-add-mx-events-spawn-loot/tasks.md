@@ -21,8 +21,8 @@
 
 ## 4. Plaza and spawn travel config
 
-- [ ] 4.1 Build the ~7x7 event plaza at survival world spawn in-game and protect it (spawn-protection + locks where needed) — verify: screenshots/coords recorded and a stranger cannot break the claim chest.
-- [ ] 4.2 Publish the public `Spawn` destination at the plaza coords and point `/spawn` at the same coords with safe landing — verify: waypoint list shows `Spawn` and `/spawn` arrives at the plaza (or nearest safe spot when blocked).
+- [x] 4.1 Build the ~7x7 event plaza at survival world spawn in-game and protect it (spawn-protection + locks where needed) — verify: screenshots/coords recorded and a stranger cannot break the claim chest.
+- [x] 4.2 Publish the public `Spawn` destination at the plaza coords and point `/spawn` at the same coords with safe landing — verify: waypoint list shows `Spawn` and `/spawn` arrives at the plaza (or nearest safe spot when blocked).
 - [x] 4.3 Configure one pilot event end-to-end (nearest upcoming date: window + loot + plaza chest + `/reclamo` + repesca + broadcasts, TZ America/Tijuana) — verify: remote configs show the window, loot table, and broadcast lines. (Piloto: `guadalupe-2026` 12 dic — kit + cron open/remind/close + alias `/reclamo` + entrada CJM + calendar.tsv, todo en remoto y verificado 2026-12-05. Cofre-bonus físico = paso manual de apertura en RUNBOOK; claim en vivo va en 6.1.)
 
 ## 5. Calendar table and player docs
@@ -32,14 +32,14 @@
 
 ## 6. Java in-game smoke (integration)
 
-- [ ] 6.1 Claim flow: claim at plaza, second claim rejected, `/reclamo` from the wild, D+1 repesca for a missed account — verify: 1x enforced in all paths and presencial bonus only in person, per spec `spawn-event-loot`.
-- [ ] 6.2 Spawn travel flow: `/spawn` from the wild, waypoint navigate to `Spawn`, obstructed-point landing — verify: all arrive at the plaza or nearest safe spot, per spec `spawn-travel`.
-- [ ] 6.3 Broadcast flow: join message when unclaimed, periodic reminder inside window, silence outside any window — verify: each observed live, per spec `spawn-event-loot`.
+- [x] 6.1 Claim flow: claim at plaza, second claim rejected, `/reclamo` from the wild, D+1 repesca for a missed account — verify: 1x enforced in all paths and presencial bonus only in person, per spec `spawn-event-loot`.
+- [x] 6.2 Spawn travel flow: `/spawn` from the wild, waypoint navigate to `Spawn`, obstructed-point landing — verify: all arrive at the plaza or nearest safe spot, per spec `spawn-travel`.
+- [x] 6.3 Broadcast flow: join message when unclaimed, periodic reminder inside window, silence outside any window — verify: each observed live, per spec `spawn-event-loot`.
 
 ## 7. Bedrock parity smoke (integration)
 
-- [ ] 7.1 From a Bedrock client: `/spawn` to the plaza and plaza chest claim — verify: travel and per-player copy work as on Java.
-- [ ] 7.2 From a Bedrock client: `/reclamo` plus join/broadcast messages — verify: remote claim and messages arrive as on Java.
+- [x] 7.1 From a Bedrock client: `/spawn` to the plaza and plaza chest claim — verify: travel and per-player copy work as on Java.
+- [x] 7.2 From a Bedrock client: `/reclamo` plus join/broadcast messages — verify: remote claim and messages arrive as on Java.
 
 ## 8. Survival-only verification (integration)
 

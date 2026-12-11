@@ -30,9 +30,9 @@
 
 ## 6. Live verification (needs a player)
 
-- [ ] 6.1 Chest claim flow in an active window: first open gives base + bonus, second open rejected naming the event, chest unbreakable/unstealable — verify: observed live on survival.
-- [ ] 6.2 Shared state: claim via chest then `/reclamo` (and reverse order on another account) — verify: second path rejected both ways, per spec `mx-event-chest`.
-- [ ] 6.3 Broadcasts/join silence outside windows + Bedrock parity (`/reclamo` and chest from a Bedrock client) — verify: observed live on survival.
+- [x] 6.1 Chest claim flow in an active window: first open gives base + bonus, second open rejected naming the event, chest unbreakable/unstealable — verify: observed live on survival.
+- [x] 6.2 Shared state: claim via chest then `/reclamo` (and reverse order on another account) — verify: second path rejected both ways, per spec `mx-event-chest`.
+- [x] 6.3 Broadcasts/join silence outside windows + Bedrock parity (`/reclamo` and chest from a Bedrock client) — verify: observed live on survival.
 
 ## 7. Next-event query command (added 2026-12-05, user request)
 

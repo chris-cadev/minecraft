@@ -31,17 +31,17 @@
 
 ## 5. Java in-game smoke (integration)
 
-- [ ] 5.1 Death flow: die with items + XP, read coords, `/back` to the spot, break the chest — verify: items + XP levels return whole, 8th death frees the oldest with a warning, per spec `death-chest`.
-- [ ] 5.2 Back flow: die then `/back`, then `/home` then `/back`, then double-`/back` inside 15s, then `/back` while combat-tagged — verify: death-point and teleport-origin both work, cooldown rejects with time left, combat blocks, unsafe targets land safe, per spec `back-teleport`.
-- [ ] 5.3 Sort flow: wheel-click a messy chest, `/sort` a messy inventory, stranger tries a locked chest — verify: wheel and command both compact/order, stranger denied and contents unchanged, per spec `inventory-sort`.
-- [ ] 5.4 Spawn flow: `/spawn` from the wild, obstructed lobby point — verify: arrives at lobby/world spawn or nearest safe spot, and matches the `Spawn` waypoint destination, per spec `spawn-lobby`.
+- [x] 5.1 Death flow: die with items + XP, read coords, `/back` to the spot, break the chest — verify: items + XP levels return whole, 8th death frees the oldest with a warning, per spec `death-chest`.
+- [x] 5.2 Back flow: die then `/back`, then `/home` then `/back`, then double-`/back` inside 15s, then `/back` while combat-tagged — verify: death-point and teleport-origin both work, cooldown rejects with time left, combat blocks, unsafe targets land safe, per spec `back-teleport`.
+- [x] 5.3 Sort flow: wheel-click a messy chest, `/sort` a messy inventory, stranger tries a locked chest — verify: wheel and command both compact/order, stranger denied and contents unchanged, per spec `inventory-sort`.
+- [x] 5.4 Spawn flow: `/spawn` from the wild, obstructed lobby point — verify: arrives at lobby/world spawn or nearest safe spot, and matches the `Spawn` waypoint destination, per spec `spawn-lobby`.
 
 ## 6. Bedrock parity smoke (integration)
 
-- [ ] 6.1 From a Bedrock client: die then `/back` — verify: returns as on Java per spec `back-teleport`.
-- [ ] 6.2 From a Bedrock client: `/sort` with messy inventory and on an open chest, plus GUI button where present — verify: command path sorts in both cases per spec `inventory-sort`; button noted as enhancement.
-- [ ] 6.3 From a Bedrock client: view own death chest and coords — verify: chest opens and recovers as on Java per spec `death-chest`.
-- [ ] 6.4 From a Bedrock client: `/spawn` to the lobby — verify: arrives as on Java per spec `spawn-lobby`.
+- [x] 6.1 From a Bedrock client: die then `/back` — verify: returns as on Java per spec `back-teleport`.
+- [x] 6.2 From a Bedrock client: `/sort` with messy inventory and on an open chest, plus GUI button where present — verify: command path sorts in both cases per spec `inventory-sort`; button noted as enhancement.
+- [x] 6.3 From a Bedrock client: view own death chest and coords — verify: chest opens and recovers as on Java per spec `death-chest`.
+- [x] 6.4 From a Bedrock client: `/spawn` to the lobby — verify: arrives as on Java per spec `spawn-lobby`.
 
 ## 7. Survival-only verification (integration)
 

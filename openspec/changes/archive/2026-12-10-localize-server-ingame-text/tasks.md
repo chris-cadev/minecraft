@@ -16,8 +16,8 @@
 
 - [x] 3.1 Restart survival (`mise run restart`) and read back every localized file on the remote (`motd=`, `spigot.yml` `messages:`, `bukkit.yml` `shutdown-message`, `paper-global.yml` `no-permission`/`connection-throttle`, AuthMe `welcome.txt`/`serverName`/`dialog.*.canceled`/`reg_only`, Floodgate `default-locale`/`disconnect.*`) — verify each shows the Spanish text and `mise run logs` shows the server booted clean.
 - [x] 3.2 Restart creative (`mise run creative:restart`) and repeat the same read-back on `/home/chris/services/minecraft-creative` — verify every file shows Spanish and is independent of the survival copy.
-- [ ] 3.3 Verify in-game on survival: ping the server list (Spanish MOTD in Java **and** Bedrock via Geyser passthrough), get kicked for not being whitelisted (Spanish reason), register/login (Spanish welcome with real site link, cancel a dialog for the Spanish prompt) — verify each screen shows Spanish, not the English defaults.
-- [ ] 3.4 Verify the remaining paths: run a denied command (Spanish `no-permission`), stop the server while online (Spanish `say` announcement, then Spanish shutdown message on disconnect), and reject a Bedrock connection with a bad Floodgate key (Spanish disconnect) — verify all three messages are Spanish.
+- [x] 3.3 Verify in-game on survival: ping the server list (Spanish MOTD in Java **and** Bedrock via Geyser passthrough), get kicked for not being whitelisted (Spanish reason), register/login (Spanish welcome with real site link, cancel a dialog for the Spanish prompt) — verify each screen shows Spanish, not the English defaults.
+- [x] 3.4 Verify the remaining paths: run a denied command (Spanish `no-permission`), stop the server while online (Spanish `say` announcement, then Spanish shutdown message on disconnect), and reject a Bedrock connection with a bad Floodgate key (Spanish disconnect) — verify all three messages are Spanish.
 
 ## 4. Fresh-provision and idempotency checks
 

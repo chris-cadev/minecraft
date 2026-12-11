@@ -20,21 +20,21 @@
 
 ## 4. Java in-game smoke (integration)
 
-- [ ] 4.1 Build guard: as non-op survival, try to break and place at y46–65 inside; as non-op creative-gamemode, same; as op, same — verify: every attempt denied with a guard message, per spec `spawn-guard`.
-- [ ] 4.2 Underground open: mine below y46 inside the x/z square — verify: blocks break normally, per spec `spawn-guard`.
-- [ ] 4.3 Entry and flows: walk in, `/spawn`, respawn at world spawn, claim the event lot at the plaza — verify: arrival normal, no push-out, claim works, per spec `spawn-guard`.
+- [x] 4.1 Build guard: as non-op survival, try to break and place at y46–65 inside; as non-op creative-gamemode, same; as op, same — verify: every attempt denied with a guard message, per spec `spawn-guard`.
+- [x] 4.2 Underground open: mine below y46 inside the x/z square — verify: blocks break normally, per spec `spawn-guard`.
+- [x] 4.3 Entry and flows: walk in, `/spawn`, respawn at world spawn, claim the event lot at the plaza — verify: arrival normal, no push-out, claim works, per spec `spawn-guard`.
 
 ## 5. Vanilla handoff
 
-- [ ] 5.1 Set survival `spawn-protection=0` + restart (vanilla stays `16` until 4.x passes) — verify: remote `server.properties` shows `0` and a reboot keeps it.
-- [ ] 5.2 Re-smoke the cuboid edge just outside (x/z ±5) — verify: building allowed there under vanilla rules alone, per spec `spawn-guard` single-enforcement.
+- [x] 5.1 Set survival `spawn-protection=0` + restart (vanilla stays `16` until 4.x passes) — verify: remote `server.properties` shows `0` and a reboot keeps it.
+- [x] 5.2 Re-smoke the cuboid edge just outside (x/z ±5) — verify: building allowed there under vanilla rules alone, per spec `spawn-guard` single-enforcement.
 
 ## 6. Bedrock parity + survival-only (integration)
 
-- [ ] 6.1 From a Bedrock client (non-member): try to break a plaza block — verify: denied as on Java per spec `spawn-guard`.
-- [ ] 6.2 Run `mise run creative:deploy` — verify: the remote creative `plugins/` directory contains zero of the two new jars while core jars state is unchanged (gameplay jars absent, core present).
+- [x] 6.1 From a Bedrock client (non-member): try to break a plaza block — verify: denied as on Java per spec `spawn-guard`.
+- [x] 6.2 Run `mise run creative:deploy` — verify: the remote creative `plugins/` directory contains zero of the two new jars while core jars state is unchanged (gameplay jars absent, core present).
 
 ## 7. Docs and state backup
 
-- [ ] 7.1 Add the WorldGuard `worlds/` region dir to Backuper `addDirectoryToBackup` (repo source of truth) + RUNBOOK restore mapping — verify: next backup cycle includes it with no new WARNs on survival.
-- [ ] 7.2 Document the guard in `docs/PLAYER_ACCESS.md` (plaza is build-protected, mines below y45 open) and the new pins/table/region/rollback in `docs/RUNBOOK.md` — verify: each documented statement matches in-game behavior and the region restore steps are unambiguous.
+- [x] 7.1 Add the WorldGuard `worlds/` region dir to Backuper `addDirectoryToBackup` (repo source of truth) + RUNBOOK restore mapping — verify: next backup cycle includes it with no new WARNs on survival.
+- [x] 7.2 Document the guard in `docs/PLAYER_ACCESS.md` (plaza is build-protected, mines below y45 open) and the new pins/table/region/rollback in `docs/RUNBOOK.md` — verify: each documented statement matches in-game behavior and the region restore steps are unambiguous.
