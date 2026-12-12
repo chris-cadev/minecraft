@@ -32,6 +32,9 @@ channel/.secrets/
 # bun/Node del TUI (deps reproducibles vía bun install)
 channel/tui/node_modules/
 channel/tui/dist/
+# PDM del backend python (venv local; pdm.lock SÍ se commitea para builds reproducibles)
+channel/.venv/
+channel/.pdm-python
 # Affinity/Editor lock files (transient, never commit)
 *.af~lock~
 *~lock~

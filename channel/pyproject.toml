@@ -1,0 +1,17 @@
+[build-system]
+requires = ["pdm-backend"]
+build-backend = "pdm.backend"
+
+[project]
+name = "otro-server-channel"
+version = "0.1.0"
+description = "Backend python del canal Otro Server (YouTube Data API v3 + prefill de metadata)"
+requires-python = ">=3.11"
+dependencies = [
+    "google-api-python-client",  # upload.py / manage.py / auth.py (vía yt.py)
+    "google-auth-oauthlib",      # OAuth login (vía yt.py)
+    "Pillow",                    # valida thumbnail 1280x720 <2MB en manage.py
+]
+
+[tool.pdm]
+# El resto (prefill, local_list, resolve_markers, meta, process) es stdlib.

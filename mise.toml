@@ -245,11 +245,11 @@ run = "bash www/scripts/www-admin.sh tunnel-stop"
 # YouTube channel ops (Ink TUI + python Data API v3, secrets host-only)
 [tasks."channel:auth"]
 description = "Login OAuth de YouTube una vez (scope youtube, token en channel/.secrets/)"
-run = "python3 channel/scripts/auth.py"
+run = "cd channel && pdm run python scripts/auth.py"
 
 [tasks."channel:process"]
 description = "Procesa raw/ -> exports/ (normaliza YouTube preservando fuente + corta muertos OR): channel:process <raw> --serie S --titulo T [--dry-run] [--crf N] [--height H] [--force]"
-run = "python3 channel/scripts/process.py"
+run = "cd channel && pdm run python scripts/process.py"
 
 [tasks."channel:pick"]
 description = "TUI del canal: elegir de exports/ para subir, o gestionar lo publicado"
