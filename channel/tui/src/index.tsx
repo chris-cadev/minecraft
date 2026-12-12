@@ -1,8 +1,14 @@
 import React, {useEffect, useState} from 'react';
+import {existsSync} from 'node:fs';
 import {render, Box, Text, useApp} from 'ink';
 import {Select, TextInput, Msg, Header, ProgressBar, parseProgress, YT_LIMITS, validateTitle, validateTags, validateDescription, titleWarning} from './components.js';
+import {readToml, writeToml, openTomlInEditor, validateToml, type TomlInfo} from './toml.js';
 
-const PY = 'python3';
+const PY = (() => {
+  // Prefiere el venv de PDM (channel/.venv); fallback al python del sistema.
+  const venv = new URL('../../.venv/bin/python', import.meta.url).pathname;
+  return existsSync(venv) ? venv : 'python3';
+})();
 const SCRIPTS = new URL('../../scripts/', import.meta.url).pathname;
 const RAW_DIR = new URL('../../videos/raw/', import.meta.url).pathname;
 
@@ -94,62 +100,161 @@ function LocalList({go, pick}: {go: (s: string) => void; pick: (it: LocalItem) =
 }
 
 function UploadForm({file, go}: {file: LocalItem; go: (s: string) => void}) {
-  const [step, setStep] = useState<'load' | 'title' | 'desc' | 'tags' | 'privacy' | 'confirm' | 'run' | 'done' | 'fail'>('load');
-  const [form, setForm] = useState({title: '', description: '', tags: '', privacy: 'private'});
+  const {suspendTerminal} = useApp();
+  const [step, setStep] = useState<'load' | 'choose' | 'txtpath' | 'gen' | 'gate' | 'confirm' | 'run' | 'done' | 'fail'>('load');
+  const [toml, setToml] = useState<TomlInfo | null>(null);
+  const [problems, setProblems] = useState<string[]>([]);
   const [result, setResult] = useState('');
   const [progress, setProgress] = useState('');
   const [pct, setPct] = useState(0);
-  const [blockMsg, setBlockMsg] = useState('');
+  // Generación (igual que MetaGenForm: template primero, capítulos después).
+  const [templates, setTemplates] = useState<string[]>([]);
+  const [tpl, setTpl] = useState('');
+  const [caps, setCaps] = useState<'txt' | 'resolve' | 'no' | ''>('');
+  const [pathErr, setPathErr] = useState('');
+
+  // Puerta de validación sobre el contenido fresco del toml (lo editado en nvim manda).
+  const gate = async (info: TomlInfo) => {
+    setToml(info);
+    const ps = await validateToml(runPy, SCRIPTS + 'prefill.py', info);
+    setProblems(ps);
+    setStep(ps.length > 0 ? 'gate' : 'confirm');
+  };
+  const openAndGate = async (info: TomlInfo) => {
+    await openTomlInEditor(suspendTerminal, info.path);
+    const r = await readToml(runPy, SCRIPTS + 'prefill.py', file.path);
+    await gate(r.info ?? info);
+  };
 
   useEffect(() => {
-    runPy([SCRIPTS + 'prefill.py', file.name]).then(r => {
-      try { const j = JSON.parse(r.out); setForm({title: j.title, description: j.description, tags: j.tags, privacy: j.privacy}); }
-      catch { setForm(f => ({...f, title: file.name})); }
-      setStep('title');
+    runPy([SCRIPTS + 'prefill.py', '--list-templates']).then(r => {
+      try { setTemplates((JSON.parse(r.out).templates ?? []) as string[]); }
+      catch { setTemplates([]); }
     });
+    // Lectura fresca con path absoluto: si hay sidecar, el JSON trae "from".
+    readToml(runPy, SCRIPTS + 'prefill.py', file.path).then(async r => {
+      if (r.exists && r.info) await openAndGate(r.info);
+      else setStep('choose');
+    }).catch(e => { setResult(`no se pudo leer metadata: ${String(e?.message ?? e)}`); setStep('fail'); });
   }, []);
 
+  const gen = (template: string, capsSrc: string) => {
+    setStep('gen');
+    writeToml(runPy, SCRIPTS + 'prefill.py', file.path, template, capsSrc, false).then(async r => {
+      const rd = await readToml(runPy, SCRIPTS + 'prefill.py', file.path);
+      await openAndGate(rd.info ?? {path: r.file, title: '', description: '', tags: '', privacy: 'private'});
+    }).catch(e => { setResult(String(e?.message ?? e)); setStep('fail'); });
+  };
+
   useEffect(() => {
-    if (step !== 'run') return;
-    const args = file.has_meta && file.meta_path
-      ? [SCRIPTS + 'upload.py', file.path, '--from-file', file.meta_path]
-      : [SCRIPTS + 'upload.py', file.path, '--title', form.title, '--description', form.description, '--tags', form.tags, '--privacy', form.privacy];
-    runPy(args,
+    if (step !== 'run' || !toml) return;
+    runPy([SCRIPTS + 'upload.py', file.path, '--from-file', toml.path],
       line => { const p = pctOf(line); if (p !== null) { setPct(p); setProgress(line); } else if (line) setProgress(line); })
       .then(r => { setResult(r.code === 0 ? r.out : `falló: ${r.err || r.out}`); setStep(r.code === 0 ? 'done' : 'fail'); });
   }, [step]);
 
-  if (step === 'load') return <Text>Generando prefill desde naming.md + copy/…</Text>;
-  if (step === 'title') {
-    const warn = titleWarning(form.title, file.name.split('_').pop()?.split('-').length ?? 0);
-    return (<Box flexDirection="column"><Header crumb="home > subir > formulario" title="Paso 1/4 · Título" /><TextInput limit={YT_LIMITS.title} warn={warn} initial={form.title} onSubmit={v => { const e = validateTitle(v); if (e) { setBlockMsg(e); return; } setBlockMsg(''); setForm(f => ({...f, title: v})); setStep('desc'); }} onBack={() => go('local')} />{blockMsg && <Text color="red">{blockMsg}</Text>}</Box>);
-  }
-  if (step === 'desc') return (<Box flexDirection="column"><Header crumb="home > subir > formulario" title="Paso 2/4 · Descripción" /><Text dimColor>Enter = salto de línea; Ctrl+S para seguir</Text><TextInput multiline limit={YT_LIMITS.description} initial={form.description} onSubmit={v => { const e = validateDescription(v || form.description); if (e) { setBlockMsg(e); return; } setBlockMsg(''); setForm(f => ({...f, description: v || f.description})); setStep('tags'); }} onBack={() => setStep('title')} />{blockMsg && <Text color="red">{blockMsg}</Text>}</Box>);
-  if (step === 'tags') return (<Box flexDirection="column"><Header crumb="home > subir > formulario" title="Paso 3/4 · Tags" /><Text dimColor>Separados por coma</Text><TextInput limit={YT_LIMITS.tags} initial={form.tags} onSubmit={v => { const e = validateTags(v); if (e) { setBlockMsg(e); return; } setBlockMsg(''); setForm(f => ({...f, tags: v})); setStep('privacy'); }} onBack={() => setStep('desc')} />{blockMsg && <Text color="red">{blockMsg}</Text>}</Box>);
-  if (step === 'privacy') return (<Box flexDirection="column"><Header crumb="home > subir > formulario" title="Paso 4/4 · Privacidad" /><Select items={['private', 'unlisted', 'public'].map(p => ({label: p, value: p}))} onSelect={v => { setForm(f => ({...f, privacy: v})); setStep('confirm'); }} onBack={() => setStep('tags')} /></Box>);
-  if (step === 'confirm') {
-    const tErr = validateTitle(form.title);
-    const warn = titleWarning(form.title, file.name.split('_').pop()?.split('-').length ?? 0);
+  if (step === 'load') return <Text>Leyendo .toml junto al video…</Text>;
+  if (step === 'gen') return <Text>Generando .toml…</Text>;
+  if (step === 'txtpath')
+    return (
+      <Box flexDirection="column">
+        <Header crumb="home > subir > capítulos" title={caps === 'resolve' ? `Capítulos desde export de Resolve · ${file.name}` : `Capítulos desde archivo · ${file.name}`} />
+        <Text dimColor>{caps === 'resolve' ? 'Path del .edl o .csv de Resolve (Timeline Markers o Edit Index)' : 'Path del .txt con capítulos (MM:SS título por línea)'}</Text>
+        {pathErr && <Text color="red">{pathErr}</Text>}
+        <TextInput
+          initial=""
+          onSubmit={v => {
+            const p = v.trim();
+            if (!p) { setStep('choose'); return; }
+            if (caps === 'resolve' && !/\.((edl)|(csv))$/i.test(p)) {
+              setPathErr('Necesito un .edl o .csv de Resolve (Timeline Markers o Edit Index).');
+              return;
+            }
+            setPathErr('');
+            gen(tpl, p.trim());
+          }}
+          onBack={() => { setPathErr(''); setStep('choose'); }}
+        />
+      </Box>
+    );
+  // Sin toml: un solo Select activo a la vez (dos Select montados pelean el foco).
+  if (!tpl)
+    return (
+      <Box flexDirection="column">
+        <Header crumb="home > subir" title={`Sin .toml · ${file.name}`} />
+        <Text dimColor>1) Elige template:</Text>
+        <Select
+          items={[...templates.map(t => ({label: t, value: `tpl:${t}`})),
+            {label: 'Volver', value: 'back'}]}
+          onSelect={v => {
+            if (v === 'back') { go('local'); return; }
+            setTpl(v.replace(/^tpl:/, ''));
+          }}
+        />
+      </Box>
+    );
+  if (step === 'choose')
+    return (
+      <Box flexDirection="column">
+        <Header crumb="home > subir" title={`Sin .toml · ${file.name}`} />
+        <Text color="green">Template: {tpl}</Text>
+        <Text dimColor>2) Capítulos:</Text>
+        <Select
+          items={[
+            {label: 'Desde export de Resolve (.edl/.csv)', value: 'resolve'},
+            {label: 'Desde archivo .txt', value: 'txt'},
+            {label: 'Sin capítulos', value: 'no'},
+            {label: 'Cambiar template', value: 'retpl'},
+            {label: 'Volver', value: 'back'},
+          ]}
+          onSelect={v => {
+            if (v === 'back') { go('local'); return; }
+            if (v === 'retpl') { setTpl(''); return; }
+            if (v === 'txt') { setCaps('txt'); setPathErr(''); setStep('txtpath'); return; }
+            if (v === 'resolve') { setCaps('resolve'); setPathErr(''); setStep('txtpath'); return; }
+            setCaps(v as 'txt' | 'resolve' | 'no');
+            gen(tpl, '');
+          }}
+        />
+      </Box>
+    );
+  if (step === 'gate')
+    return (
+      <Box flexDirection="column">
+        <Header crumb="home > subir > validar" title="El .toml necesita ajustes" />
+        {toml && <Text dimColor>{toml.path}</Text>}
+        {problems.map((p, i) => <Text key={i} color="red">• {p}</Text>)}
+        <Text dimColor>Edítalo en nvim y se re-valida al salir.</Text>
+        <Select
+          items={[{label: 'Reabrir en nvim', value: 'edit'}, {label: 'Volver', value: 'back'}]}
+          onSelect={async v => {
+            if (v === 'back') { go('local'); return; }
+            if (toml) await openAndGate(toml);
+          }}
+        />
+      </Box>
+    );
+  if (step === 'confirm' && toml) {
     return (
       <Box flexDirection="column">
         <Header crumb="home > subir > confirmar" title="Confirma antes de subir" />
         <Text>Archivo: {file.name} ({file.size_mb}MB)</Text>
-        {file.has_meta
-          ? <Text dimColor>Usa {file.meta_path} (lo editado a mano manda).</Text>
-          : <Text dimColor>Sin .toml: se sube lo del formulario.</Text>}
-        <Text>Título ({form.title.length}/{YT_LIMITS.title}): {form.title}</Text>
-        {warn && <Text color="yellow">{warn}</Text>}
-        <Text>Descripción ({form.description.length}/{YT_LIMITS.description}):</Text>
-        <Text dimColor>{short(form.description || '(vacía)')}</Text>
-        <Text>Privacidad: {form.privacy}</Text>
-        {tErr && <Text color="red">{tErr}</Text>}
+        <Text dimColor>Fuente: {toml.path}</Text>
+        <Text>Título ({toml.title.length}/{YT_LIMITS.title}): {toml.title}</Text>
+        <Text>Descripción ({toml.description.length}/{YT_LIMITS.description}):</Text>
+        <Text dimColor>{short(toml.description || '(vacía)')}</Text>
+        <Text>Tags ({toml.tags.length}/{YT_LIMITS.tags}): {short(toml.tags || '(sin tags)')}</Text>
+        <Text>Privacidad: {toml.privacy}</Text>
         <Select
-          items={[{label: file.has_meta ? `Subir usando .toml como ${form.privacy}` : `Subir a YouTube como ${form.privacy}`, value: 'go'}, {label: 'Volver', value: 'back'}]}
-          onSelect={v => {
-            if (v === 'go') {
-              if (tErr) return;
-              setStep('run');
-            } else setStep('privacy');
+          items={[
+            {label: `Subir a YouTube como ${toml.privacy}`, value: 'go'},
+            {label: 'Editar en nvim', value: 'edit'},
+            {label: 'Volver', value: 'back'},
+          ]}
+          onSelect={async v => {
+            if (v === 'go') { setStep('run'); return; }
+            if (v === 'edit') { await openAndGate(toml); return; }
+            go('local');
           }}
         />
       </Box>
@@ -208,24 +313,13 @@ function MetaGenForm({file, go}: {file: LocalItem; go: (s: string) => void}) {
   }, []);
   const gen = (template: string, capsMode: string, capsSrc: string) => {
     setStep('run');
-    const args = [SCRIPTS + 'prefill.py', file.path, '--write', '--template', template];
-    if (file.has_meta) args.push('--force');
-    if (capsSrc) args.push('--chapters', capsSrc);
-    runPy(args).then(async r => {
-      let created = '';
-      try { const j = JSON.parse(r.out); created = j.file ?? ''; }
-      catch { setResult(`falló: ${r.err || r.out}`); setStep('fail'); return; }
+    writeToml(runPy, SCRIPTS + 'prefill.py', file.path, template, capsSrc, file.has_meta ?? false).then(async r => {
       // Se abre solo en nvim (o $EDITOR/vi): al salir del editor vuelve al menú.
       setStep('edit');
-      const bin = Bun.which('nvim') ?? null;
-      const cmd = bin ? [bin, created] : (process.env.EDITOR ?? 'vi').split(' ').concat(created);
-      await suspendTerminal(async () => {
-        const proc = Bun.spawn(cmd, {stdin: 'inherit', stdout: 'inherit', stderr: 'inherit'});
-        await proc.exited;
-      });
-      setResult(`Listo: ${created} (template ${template}). Ya puedes subirlo o actualizar el video.`);
+      await openTomlInEditor(suspendTerminal, r.file);
+      setResult(`Listo: ${r.file} (template ${template}). Ya puedes subirlo o actualizar el video.`);
       setStep('done');
-    });
+    }).catch(e => { setResult(String(e?.message ?? e)); setStep('fail'); });
   };
   if (step === 'run') return <Text>Generando .toml…</Text>;
   if (step === 'edit') return <Text>Abriendo editor… (al salir vuelves aquí)</Text>;
