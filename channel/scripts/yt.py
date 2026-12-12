@@ -27,6 +27,26 @@ def die(msg, code=1):
     raise SystemExit(code)
 
 
+def drop_token_if_dead() -> bool:
+    """Para channel:auth: si el token guardado ya no refresca (revocado,
+    expirado o corrupto), lo borra y devuelve True para que get_service()
+    haga login completo en vez de morir con ERR_REAUTH."""
+    if not TOKEN_FILE.exists():
+        return False
+    try:
+        from google.oauth2.credentials import Credentials
+        from google.auth.transport.requests import Request
+        creds = Credentials.from_authorized_user_file(str(TOKEN_FILE), SCOPES)
+        if creds and creds.expired and creds.refresh_token:
+            creds.refresh(Request())
+    except ImportError:
+        die("Faltan las deps python del canal. Corre: cd channel && pdm install")
+    except Exception:
+        TOKEN_FILE.unlink(missing_ok=True)
+        return True
+    return False
+
+
 def get_service():
     """Construye el cliente de YouTube Data API v3 o muere con mensaje claro."""
     if not CLIENT_SECRETS.exists():
@@ -37,7 +57,7 @@ def get_service():
         from google_auth_oauthlib.flow import InstalledAppFlow
         from googleapiclient.discovery import build
     except ImportError:
-        die("Faltan google-api-python-client y google-auth-oauthlib. Instala con: pip install google-api-python-client google-auth-oauthlib")
+        die("Faltan las deps python del canal. Corre: cd channel && pdm install")
 
     creds = None
     if TOKEN_FILE.exists():
