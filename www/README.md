@@ -15,7 +15,7 @@ maqueta de referencia (no editar):
 |---|---|---|
 | `index.html` cabecera/nav (`.cabecera`) | `src/components/Header.astro` | pendiente (2.1) |
 | `index.html` héroe `#empezar` (`.heroe`) | `src/components/Hero.astro` | pendiente (2.1) |
-| `index.html` servidores `#servidores` | `src/components/ServerGrid.astro` (lista plana agrupada por `backend`: un `h3` por mundo + su gráfica de actividad con los números adentro/capacidad, filas Java/Bedrock con dirección copiable, botón de icono y punto de estado; sin pestañas ni descripciones por mundo — desvío documentado de la paridad) | hecho (5.6) |
+| `index.html` servidores `#servidores` | `src/components/ServerGrid.astro` (lista plana agrupada por `backend`: un `h3` por mundo + su gráfica de actividad con los números adentro/capacidad, filas Java/Bedrock con **IP y Puerto por separado**, cada uno con su chip etiquetado y su botón de icono propio, más el punto de estado al final; sin pestañas ni descripciones por mundo — desvío documentado de la paridad) | hecho (5.6) |
 | `index.html` discord `#discord` (`.discord-marco`) | `src/components/Discord.astro` | pendiente (2.1) |
 | `index.html` tutorial `#paso1` (pasos 0–3, `.pasos`) | `src/components/Tutorial.astro` | pendiente (2.1) |
 | `index.html` normas `#normas` + FAQ `details` | `src/components/RulesFaq.astro` (anidado en `Tutorial.astro`, misma sección `#paso1`) | pendiente (2.1) |
@@ -631,8 +631,13 @@ Notas: el doble clic en **Aprobar** (o misma acción en chat) es idempotente —
 
 - `SERVERS_JSON` (array `[{name, host?, port?, edition?, backend?,
   version?, description?, pieIzq?, pieDer?}]`, `edition`: `java` (defecto)
-  o `bedrock`; puerto por defecto 25565/19132). El puerto se muestra
-  siempre explícito (`host:puerto`) para copiar-pegar sin fallos.
+  o `bedrock`; puerto por defecto 25565/19132). La fila del listado
+  muestra **IP y puerto por separado** (cambio
+  `split-address-copy-graph-width`), los dos siempre explícitos para
+  copiar-pegar sin fallos: el `host` crudo y el número de puerto, nunca
+  el string combinado `host:puerto` pegado. Ese combinado sigue existiendo
+  como dato (`direccion` en `loadServidores()`) para `/bonito`, que lo
+  muestra tal cual; `ServerGrid` solo usa `host`/`port`.
   `backend` agrupa Java + Bedrock del mismo servidor: un encabezado por mundo
   con sus filas de transporte a la vista (sin pestañas, cambio
   `flatten-server-address-rows`) y el conteo compartido. Se parsea por request; inválido o ausente →
@@ -647,8 +652,13 @@ Notas: el doble clic en **Aprobar** (o misma acción en chat) es idempotente —
   no "Sin respuesta": son cosas distintas. Sin escritor activado y sin muestras,
   la fila muestra el punto ámbar con su texto de siempre;
   no se hace ningún ping en el render (haría exactamente lo que este cambio
-  quita). El botón de copiar es de solo icono (`aria-label` "Copiar dirección
-  de …", confirma con el glifo + anuncio accesible, sin cambiar el layout).
+  quita). Los botones de copiar son de solo icono y hay **uno por campo**:
+  el de la IP (`aria-label` "Copiar IP de …") y el del puerto (`aria-label`
+  "Copiar puerto de …"), con su propio anuncio accesible (`sr-only`), sin
+  cambiar el layout. Copian el valor crudo: el host sin esquema y el puerto
+  como número (listo para el campo Puerto de Bedrock); sin JS se seleccionan
+  a mano (`user-select:all`). El evento `server-copiar` lleva
+  edición/backend + `campo` (`ip`/`puerto`), nunca valores de red.
   Bedrock con transporte NetherNet no responde al ping RakNet por diseño:
   si el puerto TCP acepta, se muestra "En línea" sin conteo.
   Mismo backend Java + Bedrock (Paper + Geyser): el conteo SLP del Java ya
@@ -661,8 +671,14 @@ Notas: el doble clic en **Aprobar** (o misma acción en chat) es idempotente —
 
 El resumen de actividad se monta **una vez por mundo**, como panel de gráfica
 con los números adentro/capacidad (`ServerGrid.astro`, variante `grafica` de
-`Trafico.astro`), nunca dentro de una fila de dirección: la curva describe el
+`Trafico.astro`), nunca dentro de una fila de campos: la curva describe el
 patrón del mundo, el punto de cada fila describe el endpoint de esa fila.
+El panel de la variante `grafica` **llena el ancho del bloque del mundo**
+(tiene la misma medida que las filas de campos de abajo): `.trafico-grafica`
+levanta el tope con `max-width:none`. Las variantes `completa`/`compacto`
+conservan su `max-width` de 52ch en `.trafico`
+(`src/styles/trafico.css`), porque se pensaron para laterales
+angostos.
 
 Un solo escritor sondea cada mundo en segundo plano y guarda **solo conteos**
 (cambio `add-presence-traffic-indicator`): nunca nicks, UUIDs ni pieles, y ningún
