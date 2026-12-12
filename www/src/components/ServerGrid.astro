@@ -10,6 +10,10 @@ export interface Insignia {
 export interface EntradaServidor {
   edition: string;
   direccion: string;
+  /** Host crudo (sin esquema, sin barra): el valor que se copia como IP. */
+  host: string;
+  /** Puerto numérico: el valor que se copia como puerto (Bedrock lo pega tal cual). */
+  port: number;
   /** Unidad de presencia de este backend (para el chip y el widget). */
   unidad?: string;
   /** false = "IP por mensaje privado": no hay dirección que probar ni copiar. */
@@ -41,6 +45,8 @@ export interface Servidor {
   backend?: string;
   /** Dirección del backend (ausente = IP por mensaje privado). */
   host?: string;
+  /** Puerto del backend (número, tal cual se pega en el campo Puerto). */
+  port?: number;
   live?: { online: boolean; players?: number; max?: number };
 }
 
@@ -82,6 +88,10 @@ for (const s of servidores) {
   g.entradas.push({
     edition,
     direccion: s.direccion,
+    // La fila copia campo por campo (IP y puerto sueltos): el host y el
+    // puerto viajan por separado, sin recomponer `host:puerto`.
+    host: s.host ?? '',
+    port: s.port ?? 0,
     unidad: s.backend || s.nombre,
     visible: Boolean(s.host),
     live: s.live,
@@ -109,7 +119,7 @@ const tituloServidores =
     <h2 id="titulo-servidores">{tituloServidores}</h2>
     <ul class="descripcion">
       <li>Mundos con whitelist: pide acceso con tu nick en Discord.</li>
-      <li>Si una fila dice IP por privado, esa dirección va por Discord.</li>
+      <li>Si tu fila dice IP por privado, esa dirección va por Discord.</li>
       <li>Java y Bedrock entran a los mismos mundos.</li>
     </ul>
     <p class="version-aviso"><strong>◆ No actualices el juego hasta el aviso en Discord.</strong></p>
@@ -139,7 +149,102 @@ const tituloServidores =
                     <span class="etiqueta">{e.edition}</span>
                     {e.visible ? (
                       <>
-                        <code class="direccion-chip">{e.direccion}</code>
+                        {/* Copia por campo: la IP y el puerto se copian sueltos
+                            (decisión del change: nada de `host:puerto` junto).
+                            Cada campo lleva su etiqueta, su valor seleccionable y
+                            su propio botón con nombre accesible. */}
+                        <span class="campos">
+                          <span class="campo">
+                            <span class="campo-nombre">IP</span>
+                            <code class="direccion-chip" data-campo="ip">{e.host}</code>
+                            <button
+                              class="btn-copiar"
+                              type="button"
+                              data-copiar={e.host}
+                              data-campo="ip"
+                              data-edition={e.edition}
+                              data-backend={e.unidad ?? ''}
+                              data-copiado=""
+                              aria-label={`Copiar IP de ${e.edition}`}
+                            >
+                              <svg
+                                class="icono-copiar"
+                                viewBox="0 0 24 24"
+                                width="20"
+                                height="20"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                              >
+                                <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                              </svg>
+                              <svg
+                                class="icono-copiado"
+                                viewBox="0 0 24 24"
+                                width="20"
+                                height="20"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                              >
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                              </svg>
+                              <span class="sr-only" data-copiar-msg aria-live="polite"></span>
+                            </button>
+                          </span>
+                          <span class="campo">
+                            <span class="campo-nombre">Puerto</span>
+                            <code class="direccion-chip" data-campo="puerto">{e.port}</code>
+                            <button
+                              class="btn-copiar"
+                              type="button"
+                              data-copiar={String(e.port)}
+                              data-campo="puerto"
+                              data-edition={e.edition}
+                              data-backend={e.unidad ?? ''}
+                              data-copiado=""
+                              aria-label={`Copiar puerto de ${e.edition}`}
+                            >
+                              <svg
+                                class="icono-copiar"
+                                viewBox="0 0 24 24"
+                                width="20"
+                                height="20"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                              >
+                                <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                                <path d="M5 15H4a2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                              </svg>
+                              <svg
+                                class="icono-copiado"
+                                viewBox="0 0 24 24"
+                                width="20"
+                                height="20"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                              >
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                              </svg>
+                              <span class="sr-only" data-copiar-msg aria-live="polite"></span>
+                            </button>
+                          </span>
+                        </span>
                         <span
                           class="punto-viva"
                           data-badge={e.unidad}
@@ -148,46 +253,6 @@ const tituloServidores =
                         >
                           <span class="sr-only">{textoEstado}</span>
                         </span>
-                        <button
-                          class="btn-copiar"
-                          type="button"
-                          data-copiar={e.direccion}
-                          data-edition={e.edition}
-                          data-backend={e.unidad ?? ''}
-                          data-copiado=""
-                          aria-label={`Copiar dirección de ${e.edition}`}
-                        >
-                          <svg
-                            class="icono-copiar"
-                            viewBox="0 0 24 24"
-                            width="20"
-                            height="20"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            aria-hidden="true"
-                          >
-                            <rect x="9" y="9" width="13" height="13" rx="2"></rect>
-                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                          </svg>
-                          <svg
-                            class="icono-copiado"
-                            viewBox="0 0 24 24"
-                            width="20"
-                            height="20"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            aria-hidden="true"
-                          >
-                            <polyline points="20 6 9 17 4 12"></polyline>
-                          </svg>
-                          <span class="sr-only" data-copiar-msg aria-live="polite"></span>
-                        </button>
                       </>
                     ) : (
                       <span class="privado">IP por privado en Discord.</span>
@@ -203,7 +268,7 @@ const tituloServidores =
             dirección ya está arriba, una sola vez. Queda lo único de ese
             bloque, con el id conservado para enlaces ya compartidos. */}
         <p class="nota-conexion" id="entrada-rapida">
-          <strong>¿Ya tienes acceso?</strong> Copia la dirección de tu edición con el icono y, la primera
+          <strong>¿Ya tienes acceso?</strong> Copia la IP y el puerto con los iconos y, la primera
           vez, <code>/register</code> y <code>/login</code>. {AVISO_CORTO}
         </p>
       </div>
@@ -245,10 +310,12 @@ const tituloServidores =
         area.remove();
       }
       btn.setAttribute('data-copiado', ok ? 'ok' : 'error');
-      // Analítica (3.2): solo edición/backend + resultado, nunca la dirección.
+      // Analítica (3.2): solo edición/backend + campo copiado + resultado.
+      // Nunca la dirección ni los valores de red (ni host ni puerto).
       (window as any).umamiTrack?.('server-copiar', {
         edition: btn.getAttribute('data-edition') ?? '',
         backend: btn.getAttribute('data-backend') ?? '',
+        campo: btn.getAttribute('data-campo') === 'puerto' ? 'puerto' : 'ip',
         result: ok ? 'copiado' : 'manual',
       });
       if (msg) msg.textContent = ok ? '¡Copiado!' : 'Selecciona el texto manualmente';
@@ -283,11 +350,23 @@ const tituloServidores =
     border-radius:var(--radio);padding:10px 12px;
   }
   .etiqueta{font-size:13px;font-weight:700;padding:6px 10px;border-radius:20px;border:1px solid var(--borde-claro);color:var(--texto-suave);background:#141b14;display:inline-flex;align-items:center;gap:6px;flex:none}
-  .punto-viva{width:10px;height:10px;border-radius:50%;flex:none;background:var(--texto-tenue)}
+  .punto-viva{width:10px;height:10px;border-radius:50%;flex:none;background:var(--texto-tenue);margin-left:auto}
   .punto-viva[data-viva="si"]{background:var(--verde)}
   .punto-viva[data-viva="no"]{background:var(--ambar)}
   .punto-viva[data-viva="cargando"]{background:var(--texto-tenue);animation:trafico-pulso 1.6s ease-in-out infinite}
   @keyframes trafico-pulso{0%,100%{opacity:1}50%{opacity:.35}}
+  /* Campos de la fila: IP y Puerto por separado, cada uno con su botón.
+     El grupo se va a la derecha en desktop (flex:1 + justify-content) y
+     envuelve a 390px; el punto vivo queda al final de la fila. */
+  .campos{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;flex:1 1 auto;min-width:0;justify-content:flex-end}
+  /* En angosto los campos ya no caben en una línea: se alinean a la izquierda
+     para que la línea del campo siga pegada a la etiqueta de la edición. */
+  @media(max-width:640px){.campos{justify-content:flex-start}}
+  .campo{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+  .campo-nombre{
+    font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--texto-tenue);flex:none;
+  }
   .direccion-chip{
     font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
     font-size:14px;color:#fff;user-select:all;min-width:0;overflow-wrap:anywhere;
@@ -296,7 +375,7 @@ const tituloServidores =
     font:inherit;
     color:var(--texto);background:#141b14;border:1px solid var(--borde-claro);
     border-radius:var(--radio);padding:10px;min-width:44px;min-height:44px;cursor:pointer;
-    display:inline-flex;align-items:center;justify-content:center;flex:none;margin-left:auto;
+    display:inline-flex;align-items:center;justify-content:center;flex:none;
   }
   .btn-copiar:hover{border-color:var(--verde);color:var(--texto)}
   .btn-copiar .icono-copiar,.btn-copiar .icono-copiado{width:20px;height:20px;flex:none}

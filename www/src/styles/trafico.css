@@ -27,8 +27,11 @@
 .trafico-vacio,.trafico-ayuda{margin:0;font-size:14px;color:var(--texto-suave);border:1px dashed var(--borde-claro);border-radius:var(--radio);padding:10px 12px;background:#0e130e}
 .trafico-hoy{margin:0;font-size:14px;color:var(--texto-suave)}
 .trafico-edad{margin:0;font-size:12px;color:var(--texto-tenue)}
-/* Variante gráfica: curva + números adentro/capacidad, sin párrafos visibles. */
-.trafico-grafica{padding:12px}
+/* Variante gráfica: curva + números adentro/capacidad, sin párrafos visibles.
+   Esta variante es la única que se monta en la sección de mundos: llena el
+   ancho del bloque del mundo (sin tope de medida). Las variantes
+   completa/compacto conservan el tope de 52ch de `.trafico`. */
+.trafico-grafica{padding:12px;max-width:none}
 .trafico-titulo-visible{margin:0 0 2px;font-size:13px;font-weight:700;color:var(--texto-suave)}
 .trafico-grafica-cuerpo{display:flex;gap:12px;align-items:stretch}
 .trafico-grafica-cuerpo .trafico-curva{flex:1 1 auto;min-width:0}
