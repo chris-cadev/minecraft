@@ -87,3 +87,16 @@ CRON_TZ=America/Tijuana
 1 0 20 11 * /home/chris/services/minecraft/scripts/mx-event.sh open revolucion-2027
 0 9,13,17,20 20 11 * /home/chris/services/minecraft/scripts/mx-event.sh remind revolucion-2027
 1 0 21 11 * /home/chris/services/minecraft/scripts/mx-event.sh close revolucion-2027
+
+# Repesca D+1: 09:00 del último día de ventana (solo grandes)
+0 9 26 12 * /home/chris/services/minecraft/scripts/mx-event.sh repesca posada-2026
+0 9 2 1 * /home/chris/services/minecraft/scripts/mx-event.sh repesca anonuevo-2027
+0 9 7 1 * /home/chris/services/minecraft/scripts/mx-event.sh repesca reyes-2027
+0 9 15 2 * /home/chris/services/minecraft/scripts/mx-event.sh repesca amor-2027
+0 9 30 4 * /home/chris/services/minecraft/scripts/mx-event.sh repesca nino-2027
+0 9 11 5 * /home/chris/services/minecraft/scripts/mx-event.sh repesca madres-2027
+0 9 17 9 * /home/chris/services/minecraft/scripts/mx-event.sh repesca grito-2027
+0 9 3 11 * /home/chris/services/minecraft/scripts/mx-event.sh repesca muertos-2027
+
+# Reconciliación diaria: repara puntero/permiso si el cron se perdió una transición
+5 0 * * * /home/chris/services/minecraft/scripts/mx-event.sh reconcile
