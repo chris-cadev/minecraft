@@ -46,11 +46,10 @@ CRON_TZ=America/Tijuana
 0 9,13,17,20 28-31 3 * /home/chris/services/minecraft/scripts/mx-event.sh remind semanasanta-2027
 0 9,13,17,20 1-4 4 * /home/chris/services/minecraft/scripts/mx-event.sh remind semanasanta-2027
 1 0 5 4 * /home/chris/services/minecraft/scripts/mx-event.sh close semanasanta-2027
-# Niño 2027 (29 abr – 1 may)
+# Niño 2027 (29–30 abr)
 1 0 29 4 * /home/chris/services/minecraft/scripts/mx-event.sh open nino-2027
 0 9,13,17,20 29,30 4 * /home/chris/services/minecraft/scripts/mx-event.sh remind nino-2027
-0 9,13,17,20 1 5 * /home/chris/services/minecraft/scripts/mx-event.sh remind nino-2027
-1 0 2 5 * /home/chris/services/minecraft/scripts/mx-event.sh close nino-2027
+1 0 1 5 * /home/chris/services/minecraft/scripts/mx-event.sh close nino-2027
 # Trabajo 2027 (1 may)
 1 0 1 5 * /home/chris/services/minecraft/scripts/mx-event.sh open trabajo-2027
 0 9,13,17,20 1 5 * /home/chris/services/minecraft/scripts/mx-event.sh remind trabajo-2027
