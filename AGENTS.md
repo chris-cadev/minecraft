@@ -51,11 +51,11 @@ Jars are fetched by `deploy.sh` from Modrinth (pins in `.env`, exact versions fr
 
 **Core (both instances):** Geyser, Floodgate, AuthMe (+ PacketEvents dep), SkinsRestorer, Backuper.
 
-**Survival-only gameplay:** LuckPerms (sole permissions provider), SimpleTP (homes/tpa/back/spawn — `/back` and `/spawn` reuse it, no separate jars), BlockProt Reloaded (locks), SimpleTrading (`/trade`), Server Waypoint (`server_waypoint` slug — primary `waypoints` pick has no 26.3 build), VeinMiner, Timberella, GravesX (death chests, cap 7 FIFO), BetterSort, WorldEdit + WorldGuard (`spawn` cuboid), BlueMap (overworld web map), CustomJoinMessages + PlayerKits2 + `mx-event-chest` (MX events stack).
+**Survival-only gameplay:** LuckPerms (sole permissions provider), SimpleTP (homes/tpa/back/spawn — `/back` and `/spawn` reuse it, no separate jars), BlockProt Reloaded (locks), SimpleTrading (`/trade`), Server Waypoint (`server_waypoint` slug — primary `waypoints` pick has no 26.3 build), VeinMiner, Timberella, GravesX (death chests, cap 7 FIFO), BetterSort, WorldEdit + WorldGuard (`spawn` cuboid), BlueMap (overworld web map), CustomJoinMessages + `mx-event-chest` (MX events stack).
 
 **Custom micro-plugin (`server/plugins-src/mx-event-chest/`):** `MxEventChest` — 1x-per-player event chest. Built locally, versioned via `MXEVENTCHEST_VERSION`. The chest at plaza `3, 47, 0` sells from config only.
 
-**MX events calendar (`server/plugins/mx-events/calendar.tsv`):** date-driven kits (guadalupe, posada, anonuevo, reyes … muertos, revolucion). Host cron opens/closes LuckPerms grants `mxevent.<kit>`; `/reclamo` alias resolves the active event. Nether/End excluded from map snapshots v1.
+**MX events calendar (`server/plugins/mx-events/calendar.tsv`):** date-driven kits (guadalupe, posada, anonuevo, reyes … muertos, revolucion). Host cron opens/closes LuckPerms grants `mxevent.<kit>`; `/reclamo` is native in `mx-event-chest`, the last window day is the repesca, and `mx-event.sh reconcile` repairs a missed transition. `server/scripts/mx-events-check.py` checks calendar/kits/windows/CJM/crontab drift. Nether/End excluded from map snapshots v1.
 
 Key tunables: sleep `players_sleeping_percentage=20` (`mise run sleep:apply`, survival only); SimpleTP `back.cooldown 15`; BlueMap renders overworld ±5000 only.
 

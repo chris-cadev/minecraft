@@ -102,7 +102,7 @@ Nuevos en `add-gameplay-plugins`. Igual para Java y Bedrock, sin mods.
 
 ## Eventos mexicanos (calendario)
 
-Nuevos en `add-mx-events-spawn-loot`. Solo survival, Java y Bedrock igual.
+Nuevos con el stack de eventos MX. Solo survival, Java y Bedrock igual.
 
 **La plaza y cómo llegar**
 
@@ -111,8 +111,8 @@ Nuevos en `add-mx-events-spawn-loot`. Solo survival, Java y Bedrock igual.
 
 **Reclamar tu lote (1x por jugador y evento)**
 
-- En la plaza: abre el cofre del evento en **3, 47, 0** y toma tu copia (lote base + pilón presencial). La primera persona **no lo vacía**: cada quien ve su propio lote completo.
-- Desde donde estés: `/reclamo` — te da el mismo lote base, sin viajar.
+- En la plaza: abre el cofre del evento en **3, 47, 0** y toma tu copia (lote base + pilón presencial). La primera persona **no lo vacía**: cada quien ve su propio lote completo. El cofre abre **tu** lote aunque la plaza esté protegida: click derecho, con o sin item en mano.
+- Desde donde estés: `/reclamo` — te da el mismo lote base, sin viajar (el pilón extra es solo en el cofre de la plaza).
 - ¿Cuándo es lo próximo? `/proxevento` — te dice el siguiente evento, la fecha y cuánto falta; `/proxevento lista` muestra los que vienen.
 - Si llegaste tarde: el **último día de la ventana es repesca** — aún alcanzas tu 1x.
 - Segunda reclamada en la misma ventana: se rechaza y te dice que ya lo tienes.

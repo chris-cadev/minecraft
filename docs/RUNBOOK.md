@@ -166,27 +166,32 @@ Death/back/sort tuning (add-death-back-sort, survival only):
   exists yet (`ServerWaypoint/waypoints` is empty); when creating one, point
   it at the world spawn so `/spawn` and the waypoint cannot drift.
 
-## Eventos mexicanos (add-mx-events-spawn-loot)
+## Eventos mexicanos (`mx-event-chest`)
 
-Calendario de fechas MX como datos (survival only): kits 1x por jugador
-(PlayerKits2), aviso al entrar (Custom Join Messages, privado), `/spawn` a la
-plaza (SimpleTP, ya instalado) y `/reclamo` como alias al kit vigente. El
-disparo por fecha lo hace el **cron del host** (el scheduler TimerCommand se
-evaluó y se retiró: su `MONTHLY_DAY` dispara cada mes, no sirve para fechas
-exactas; ver design D1 del change).
+Calendario de fechas MX como datos (survival only): el micro-plugin
+`MxEventChest` sirve el cofre per-player de la plaza, `/reclamo` remoto y
+`/proxevento`; Custom Join Messages manda el aviso privado de entrada y
+SimpleTP lleva `/spawn` a la plaza. El disparo por fecha lo hace el **cron del
+host** (el scheduler TimerCommand se evaluó y se retiró: su `MONTHLY_DAY`
+dispara cada mes, no sirve para fechas exactas).
+
+Regla del pilón: el **cofre** de la plaza entrega el lote del kit **más** el
+pilón; `/reclamo` entrega **solo el kit**.
 
 | Pin (`.env`) | Plugin (Modrinth) | Para |
 |---|---|---|
-| `PLAYERKITS_VERSION` | `playerkits-2` | kits 1x (`permission_required` + `one_time`), claim por comando y GUI |
 | `CUSTOMJOINMESSAGES_VERSION` | `custom-join-messages` | aviso privado al entrar, por permiso `mxevent.<kit>` |
+| `MXEVENTCHEST_VERSION` | local (`plugins-src`) | cofre, `/reclamo`, `/proxevento`, estado de claims |
 
 Fuentes de verdad (todo en repo, se sincroniza con `mise run deploy`):
 
-- `server/plugins/PlayerKits2/kits/<evento>-<año>.yml` — loot + placa por evento.
-- `server/plugins/mx-events/calendar.tsv` — mensajes de apertura/recordatorio/cierre.
+- `server/plugins/MxEventChest/kits/<evento>-<año>.yml` — lote base por evento.
+- `server/plugins/MxEventChest/bonus.yml` — pilón presencial de los grandes.
+- `server/plugins/MxEventChest/windows.yml` — ventanas para `/proxevento` y reconciliación.
+- `server/plugins/mx-events/calendar.tsv` — mensajes de apertura/recordatorio/repesca/cierre.
 - `server/plugins/CustomJoinMessages/messages/chat.yml` — aviso privado por evento.
-- `server/commands.yml` — alias `reclamo` → kit vigente (ver procedimiento).
-- `server/scripts/mx-event.sh` + `server/scripts/mx-event.crontab` — transiciones.
+- `server/scripts/mx-event.sh` + `server/scripts/mx-event.crontab` — transiciones, repesca y reconciliación.
+- `server/scripts/mx-events-check.py` — verificación de deriva antes de desplegar.
 
 Ventanas (America/Tijuana, apertura 00:01 día 1, cierre 00:01 día siguiente):
 
@@ -202,7 +207,7 @@ Ventanas (America/Tijuana, apertura 00:01 día 1, cierre 00:01 día siguiente):
 | `petrolera-2027` | 18 mar 2027 (chica) |
 | `juarez-2027` | 21 mar 2027 (chica) |
 | `semanasanta-2027` | 28 mar – 4 abr 2027 (chica, MOVIBLE: reconfirmar cada año) |
-| `nino-2027` | 29 abr – 1 may 2027 (grande) |
+| `nino-2027` | 29–30 abr 2027 (grande) |
 | `trabajo-2027` | 1 may 2027 (chica) |
 | `puebla-2027` | 5 may 2027 (chica) |
 | `madres-2027` | 9–11 may 2027 (grande) |
@@ -213,21 +218,50 @@ Ventanas (America/Tijuana, apertura 00:01 día 1, cierre 00:01 día siguiente):
 | `muertos-2027` | 31 oct – 3 nov 2027 (grande) |
 | `revolucion-2027` | 20 nov 2027 (chica) |
 
-Procedimiento por ventana (manual; el cron abre/cierra grants, evento activo y avisos solo):
+Procedimiento por ventana (el cron abre/cierra el evento activo, el grant de
+LuckPerms y los avisos; el cofre no se surte a mano):
 
 ```sh
-# 1. Nada que re-apuntar: /reclamo lo sirve el plugin leyendo el evento activo.
-#    Solo redeploy si cambió loot/config:
-mise run deploy
-# 2. En juego: redecorar 2–4 bloques de la fecha en la plaza (el cofre en
-#    3, 47, 0 ya no se surte: vende solo desde configuración).
-# 3. Verificar tras la apertura del cron: `mxevent status` en consola y
+# 0. Antes de desplegar: deriva entre calendario, kits, ventanas, CJM y crontab.
+python3 server/scripts/mx-events-check.py
+mise run deploy                      # solo si cambió loot/config/scripts
+# 1. Si el servidor estuvo apagado a medianoche, reparar a mano en labserv001:
+REMOTE_DIR=/home/chris/services/minecraft \
+  /home/chris/services/minecraft/scripts/mx-event.sh reconcile
+# 2. En juego: redecorar 2–4 bloques de la fecha en la plaza.
+# 3. Verificar: `mxevent status` en consola y
 #    `lp group default permission info` muestra mxevent.<kit>.
+# 4. Set manual (solo si hace falta) + grant del aviso:
+#    mxevent set <kit>
+#    lp group default permission set mxevent.<kit> true
+#    lp group default permission unset mxevent.<kit-anterior>
 ```
+
+El aviso de entrada sale en cada join durante la ventana (CJM no conoce el
+estado de claim): es una aproximación aceptada. El día de repesca es el último
+día de la ventana y se anuncia a las 09:00 con `mx-event.sh repesca <kit>`.
+
+Cofre del evento — troubleshooting (fix-event-chest-open):
+
+- **Click derecho no abre el loot** (antes se veía `Esta plaza está protegida…`):
+  WorldGuard evalúa los cofres con `build` + `chest-access` juntos, así que una
+  región con `build: deny` cancela el interact aunque `chest-access` esté en
+  allow. Lo cubre la región `event-chest` (1 bloque en `3, 47, 0`, prioridad
+  300): `build`/`chest-access`/`interact`/`use` = allow, `block-break`/
+  `block-place`/`tnt`/explosiones = deny. Si falta: recrear con `rg flag ...`
+  desde consola o restaurar `plugins/WorldGuard/worlds/world/regions.yml`
+  (backup `regions.yml.bak-pre-event-chest`) con el servidor detenido.
+- **Aviso de spawn protection vanilla**: `spawn-protection=16` cubre el cofre y
+  WorldGuard avisa que no puede sobreescribirlo; es inofensivo para el claim
+  (el evento de interacción sí dispara y el plugin abre su propio inventario).
+- **Lock de BlockProt**: el cofre no debe tener lock (audit sin `ACCESS_DENIED`
+  en esa coord). Si lo tiene, destrabarlo desde el menú de BlockProt.
+- **Log del plugin**: `Interacción del cofre cancelada por otro plugin:` con
+  jugador, coords, item y agachado = diagnóstico de quién bloquea.
 
 Pilón presencial por grande (lo añade el cofre al lote base; `/reclamo` no lo da):
 
-| Kit | Pilón a depositar |
+| Kit | Pilón que entrega el cofre |
 |---|---|
 | `posada-2026` | 16 cohetes + 8 galletas |
 | `anonuevo-2027` | 16 cohetes + 16 galletas |
@@ -244,8 +278,10 @@ Crontab (labserv001, `CRON_TZ=America/Tijuana`; reinstalar tras editar
 `server/scripts/mx-event.crontab`):
 
 ```sh
-scp -P 42069 -i ~/.ssh/id_ed25519 server/scripts/mx-event.crontab chris@labserv001:/tmp/mx-event.crontab
-ssh -p 42069 -i ~/.ssh/id_ed25519 chris@labserv001 "(crontab -l 2>/dev/null | grep -v 'mx-event.sh'; grep -v '^#' /tmp/mx-event.crontab | grep -v '^$') | crontab -"
+scp -P "$LABSERV_PORT" -i ~/.ssh/id_ed25519 server/scripts/mx-event.crontab \
+  "$LABSERV_USER@$LABSERV_HOST:/tmp/mx-event.crontab"
+ssh -p "$LABSERV_PORT" -i ~/.ssh/id_ed25519 "$LABSERV_USER@$LABSERV_HOST" \
+  "(crontab -l 2>/dev/null | grep -v 'mx-event.sh'; grep -v '^#' /tmp/mx-event.crontab | grep -v '^$') | crontab -"
 ```
 
 Rollback (quitar el stack de eventos; rsync nunca borra, limpiar a mano):
