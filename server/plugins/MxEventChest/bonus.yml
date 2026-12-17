@@ -7,6 +7,10 @@ posada-2026:
     name: "&eCohetes de Pilon"
     lore:
       - "&7Pilon presencial de Posada."
+    firework_data:
+      rocket_effects:
+        - "BALL;16711680,65280,16777215;16777215;false;true"
+      power: 1
   - id: COOKIE
     amount: 8
     name: "&6Galletas de Pilon"
@@ -18,6 +22,10 @@ anonuevo-2027:
     name: "&eCohetes de Pilon"
     lore:
       - "&7Pilon presencial de Ano Nuevo."
+    firework_data:
+      rocket_effects:
+        - "BALL;16711680,16777215,65280;16777215;false;true"
+      power: 1
   - id: COOKIE
     amount: 16
     name: "&6Galletas de Pilon"
