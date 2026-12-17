@@ -25,6 +25,10 @@ public final class ReclamoCommand implements CommandExecutor {
             sender.sendMessage("Solo jugadores.");
             return true;
         }
+        if (args.length > 0) {
+            sender.sendMessage("Uso: /reclamo");
+            return true;
+        }
         Player p = (Player) sender;
         String kitId;
         try {
@@ -54,12 +58,21 @@ public final class ReclamoCommand implements CommandExecutor {
     }
 
     private String resolveKit(Player p) throws ClaimException {
-        String kitId = plugin.readActiveKit();
-        if (kitId == null) {
+        ActiveEvent active = plugin.activeForClaim();
+        if (active.status() == ActiveEvent.Status.MISCONFIGURED) {
+            throw new ClaimException("misconfigured", null);
+        }
+        if (active.status() != ActiveEvent.Status.ACTIVE) {
             throw new ClaimException("no-active", null);
         }
-        if (plugin.hasClaimed(p, kitId)) {
-            throw new ClaimException("already-claimed", kitId);
+        String kitId = active.kit();
+        try {
+            if (plugin.hasClaimed(p, kitId)) {
+                throw new ClaimException("already-claimed", kitId);
+            }
+        } catch (ClaimStore.ClaimStateException e) {
+            plugin.getLogger().warning("Claim ilegible de " + p.getName() + ": " + e.getMessage());
+            throw new ClaimException("misconfigured", kitId);
         }
         return kitId;
     }

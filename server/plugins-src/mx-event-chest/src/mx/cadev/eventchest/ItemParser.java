@@ -303,6 +303,7 @@ public final class ItemParser {
     }
 
     private static Component component(String s) {
-        return LegacyComponentSerializer.legacySection().deserialize(s);
+        // Los kits del stack usan códigos `&` (legacy ampersand), no `§`.
+        return LegacyComponentSerializer.legacyAmpersand().deserialize(s);
     }
 }

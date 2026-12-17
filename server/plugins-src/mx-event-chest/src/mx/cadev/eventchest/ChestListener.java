@@ -65,13 +65,24 @@ public final class ChestListener implements Listener {
         }
         e.setCancelled(true);
         Player p = e.getPlayer();
-        String kitId = plugin.readActiveKit();
-        if (kitId == null) {
+        ActiveEvent active = plugin.activeForClaim();
+        if (active.status() == ActiveEvent.Status.MISCONFIGURED) {
+            p.sendMessage(plugin.msg("misconfigured", null));
+            return;
+        }
+        if (active.status() != ActiveEvent.Status.ACTIVE) {
             p.sendMessage(plugin.msg("no-active", null));
             return;
         }
-        if (plugin.hasClaimed(p, kitId)) {
-            p.sendMessage(plugin.msg("already-claimed", kitId));
+        String kitId = active.kit();
+        try {
+            if (plugin.hasClaimed(p, kitId)) {
+                p.sendMessage(plugin.msg("already-claimed", kitId));
+                return;
+            }
+        } catch (ClaimStore.ClaimStateException ex) {
+            plugin.getLogger().warning("Claim ilegible de " + p.getName() + ": " + ex.getMessage());
+            p.sendMessage(plugin.msg("misconfigured", kitId));
             return;
         }
         java.util.List<ItemStack> items;

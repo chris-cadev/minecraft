@@ -1,13 +1,13 @@
 package mx.cadev.eventchest;
 
 import java.io.File;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -40,30 +40,70 @@ public final class MxEventChest extends JavaPlugin {
         } else {
             getLogger().severe("Comando /mxevent no registrado en plugin.yml");
         }
-        String active = readActiveKit();
+        String active = activeForClaim().kit();
         getLogger().info("MxEventChest enabled. active=" + (active == null ? "(none)" : active));
+        warnOverlap();
+        checkChestBlock();
     }
 
-    /** Kit activo según plugins/MxEventChest/active.txt (vacío/ausente = sin ventana). */
-    public String readActiveKit() {
-        File f = new File(getDataFolder(), "active.txt");
-        if (!f.isFile()) {
-            return null;
-        }
+    /** Evento para reclamar: limpia puntero vencido/inválido, conserva si el calendario está roto. */
+    public ActiveEvent activeForClaim() {
+        return ActiveEvent.resolve(getDataFolder(), getLogger()::warning);
+    }
+
+    /** Evento para status: nunca muta active.txt. */
+    public ActiveEvent activeForStatus() {
+        return ActiveEvent.inspect(getDataFolder());
+    }
+
+    public void clearActive() {
+        ActiveEvent.clear(getDataFolder());
+    }
+
+    public boolean clearClaim(UUID player, String kitId) {
+        return claims.remove(player, kitId);
+    }
+
+    public List<String> claimedKits(UUID player) {
+        return claims.claimed(player);
+    }
+
+    private void warnOverlap() {
         try {
-            String s = Files.readString(f.toPath(), StandardCharsets.UTF_8).trim();
-            return s.isEmpty() ? null : s;
-        } catch (IOException e) {
-            getLogger().warning("No se pudo leer active.txt: " + e.getMessage());
-            return null;
+            List<EventWindows.Window> covering =
+                    EventWindows.covering(EventWindows.load(getDataFolder()), EventWindows.today());
+            if (covering.size() > 1) {
+                StringBuilder sb = new StringBuilder();
+                for (EventWindows.Window w : covering) {
+                    if (sb.length() > 0) {
+                        sb.append(", ");
+                    }
+                    sb.append(w.kit());
+                }
+                getLogger().warning("Ventanas solapadas hoy: " + sb + ". No se abre ninguna automaticamente.");
+            }
+        } catch (IllegalStateException e) {
+            getLogger().warning("No se pudo leer windows.yml: " + e.getMessage());
+        }
+    }
+
+    private void checkChestBlock() {
+        World w = getServer().getWorld(chestWorld());
+        if (w == null) {
+            getLogger().severe("Mundo del cofre inexistente: " + chestWorld());
+            return;
+        }
+        if (w.getBlockAt(chestX(), chestY(), chestZ()).getType() != Material.CHEST) {
+            getLogger().severe("No hay cofre en " + chestWorld() + " "
+                    + chestX() + "," + chestY() + "," + chestZ());
         }
     }
 
     /** Items base del kit (sin bonus). Falla cerrado: lista vacía + log si algo está mal. */
     public List<ItemStack> loadBaseItems(String kitId) {
-        File kitFile = new File(new File(getDataFolder(), "kits"), kitId + ".yml");
-        if (!kitFile.isFile()) {
-            getLogger().severe("Kit inexistente: " + kitFile.getName());
+        File kitFile = ActiveEvent.kitFile(getDataFolder(), kitId);
+        if (kitFile == null) {
+            getLogger().severe("Kit inexistente o invalido: " + kitId);
             return List.of();
         }
         try {
@@ -124,7 +164,8 @@ public final class MxEventChest extends JavaPlugin {
     }
 
     public static Component component(String s) {
-        return LegacyComponentSerializer.legacySection().deserialize(s);
+        // Los mensajes y kits del stack usan códigos `&` (legacy ampersand).
+        return LegacyComponentSerializer.legacyAmpersand().deserialize(s);
     }
 
     public String chestWorld() {
