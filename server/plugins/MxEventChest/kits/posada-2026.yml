@@ -1,8 +1,5 @@
 # Posada 2026 (ventana 16–26 dic 2026) — add-mx-events-spawn-loot.
 # Fuente de verdad en repo: editar aquí + redeploy. 1x por jugador.
-permission_required: true
-one_time: true
-cooldown: 0
 items:
   1:
     id: IRON_AXE
@@ -42,27 +39,3 @@ items:
       - "&7Coleccionable: del 16 al 24 de diciembre"
       - "&7se cantan las Posadas y el 25 se celebra"
       - "&7la Navidad. &8Guarda tu placa cada ano."
-display:
-  default:
-    id: IRON_AXE
-    name: "&6&lPosada &e&l2026"
-    lore:
-      - "&fLote 1x: hacha, galletas, gorro y arbolito."
-      - ""
-      - "&71x por jugador. &aClick para reclamar!"
-    item_flags:
-      - HIDE_ATTRIBUTES
-  cooldown:
-    id: IRON_AXE
-    name: "&6&lPosada &e&l2026"
-    lore:
-      - "&cYa reclamaste este evento."
-    item_flags:
-      - HIDE_ATTRIBUTES
-actions:
-  claim:
-    1:
-      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;2"
-  error:
-    1:
-      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;0.1"

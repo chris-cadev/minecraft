@@ -1,7 +1,4 @@
 # Padre/Corpus 2027 (ventana 3–20 jun 2027: Corpus 3 jun, Dia del Padre 20 jun) — chica. add-mx-events-spawn-loot.
-permission_required: true
-one_time: true
-cooldown: 0
 items:
   1:
     id: FISHING_ROD
@@ -21,27 +18,3 @@ items:
     name: "&fFlores de Corpus"
     lore:
       - "&7Del Corpus Christi."
-display:
-  default:
-    id: FISHING_ROD
-    name: "&b&lPadre-Corpus &e&l2027"
-    lore:
-      - "&fDetalle: cana de pesca y flores."
-      - ""
-      - "&71x por jugador. &aClick para reclamar!"
-    item_flags:
-      - HIDE_ATTRIBUTES
-  cooldown:
-    id: FISHING_ROD
-    name: "&b&lPadre-Corpus &e&l2027"
-    lore:
-      - "&cYa reclamaste este evento."
-    item_flags:
-      - HIDE_ATTRIBUTES
-actions:
-  claim:
-    1:
-      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;2"
-  error:
-    1:
-      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;0.1"

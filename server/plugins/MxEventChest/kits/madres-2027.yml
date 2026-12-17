@@ -1,8 +1,5 @@
 # Madres 2027 / Día de las Madres (ventana 9–11 may 2027) — add-mx-events-spawn-loot.
 # Fuente de verdad en repo: editar aquí + redeploy. 1x por jugador.
-permission_required: true
-one_time: true
-cooldown: 0
 items:
   1:
     id: ALLIUM
@@ -40,27 +37,3 @@ items:
       - "&7Coleccionable: 10 de mayo,"
       - "&7Dia de las Madres."
       - "&8Guarda tu placa cada ano."
-display:
-  default:
-    id: ALLIUM
-    name: "&d&lMadres &e&l2027"
-    lore:
-      - "&fLote 1x: flores, azadon y fertilizante."
-      - ""
-      - "&71x por jugador. &aClick para reclamar!"
-    item_flags:
-      - HIDE_ATTRIBUTES
-  cooldown:
-    id: ALLIUM
-    name: "&d&lMadres &e&l2027"
-    lore:
-      - "&cYa reclamaste este evento."
-    item_flags:
-      - HIDE_ATTRIBUTES
-actions:
-  claim:
-    1:
-      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;2"
-  error:
-    1:
-      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;0.1"

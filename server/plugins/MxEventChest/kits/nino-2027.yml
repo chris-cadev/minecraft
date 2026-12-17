@@ -1,8 +1,5 @@
 # Niño 2027 / Día del Niño (ventana 29 abr – 1 may 2027) — add-mx-events-spawn-loot.
 # Fuente de verdad en repo: editar aquí + redeploy. 1x por jugador.
-permission_required: true
-one_time: true
-cooldown: 0
 items:
   1:
     id: SHIELD
@@ -36,27 +33,3 @@ items:
       - "&7Coleccionable: 30 de abril,"
       - "&7Dia del Nino."
       - "&8Guarda tu placa cada ano."
-display:
-  default:
-    id: SHIELD
-    name: "&b&lNino &e&l2027"
-    lore:
-      - "&fLote 1x: escudo, pastel y globos."
-      - ""
-      - "&71x por jugador. &aClick para reclamar!"
-    item_flags:
-      - HIDE_ATTRIBUTES
-  cooldown:
-    id: SHIELD
-    name: "&b&lNino &e&l2027"
-    lore:
-      - "&cYa reclamaste este evento."
-    item_flags:
-      - HIDE_ATTRIBUTES
-actions:
-  claim:
-    1:
-      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;2"
-  error:
-    1:
-      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;0.1"

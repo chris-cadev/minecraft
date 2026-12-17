@@ -1,7 +1,4 @@
 # Raza 2027 (12 oct 2027, Día de la Raza / Pluriculturalidad) — chica. add-mx-events-spawn-loot.
-permission_required: true
-one_time: true
-cooldown: 0
 items:
   1:
     id: RED_TULIP
@@ -21,27 +18,3 @@ items:
     name: "&6Pan de Maiz"
     lore:
       - "&7Cosecha del 12 de octubre."
-display:
-  default:
-    id: RED_TULIP
-    name: "&c&lRaza &e&l2027"
-    lore:
-      - "&fDetalle: flores y pan."
-      - ""
-      - "&71x por jugador. &aClick para reclamar!"
-    item_flags:
-      - HIDE_ATTRIBUTES
-  cooldown:
-    id: RED_TULIP
-    name: "&c&lRaza &e&l2027"
-    lore:
-      - "&cYa reclamaste este evento."
-    item_flags:
-      - HIDE_ATTRIBUTES
-actions:
-  claim:
-    1:
-      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;2"
-  error:
-    1:
-      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;0.1"

@@ -46,119 +46,119 @@ Private:
       Permission: mxevent.guadalupe-2026
       Messages:
         1:
-          - "&6¡Guadalupe! &fReclama tu detalle 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
-          - "&71x por jugador."
+          - "&6Guadalupe &f1x: &e/reclamo &fdonde estés, o &e/spawn &f→ plaza."
+          - "&7Cofre de la plaza. Solo 1 vez por jugador."
     3:
       Permission: mxevent.posada-2026
       Messages:
         1:
-          - "&6¡Posada! &fReclama tu lote 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
-          - "&71x por jugador. En la plaza hay pilón."
+          - "&6Posada &f1x: &e/reclamo &fdonde estés, o &e/spawn &f→ plaza."
+          - "&7Cofre de la plaza: pilón extra. Solo 1 vez por jugador."
     4:
       Permission: mxevent.anonuevo-2027
       Messages:
         1:
-          - "&6¡Año Nuevo! &fReclama tu lote 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
-          - "&71x por jugador. En la plaza hay pilón."
+          - "&6Año Nuevo &f1x: &e/reclamo &fdonde estés, o &e/spawn &f→ plaza."
+          - "&7Cofre de la plaza: pilón extra. Solo 1 vez por jugador."
     5:
       Permission: mxevent.reyes-2027
       Messages:
         1:
-          - "&6¡Reyes! &fReclama tu lote 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
-          - "&71x por jugador. En la plaza hay pilón."
+          - "&6Reyes &f1x: &e/reclamo &fdonde estés, o &e/spawn &f→ plaza."
+          - "&7Cofre de la plaza: pilón extra. Solo 1 vez por jugador."
     6:
       Permission: mxevent.constitucion-2027
       Messages:
         1:
-          - "&6¡Constitución! &fReclama tu detalle 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
-          - "&71x por jugador."
+          - "&6Constitución &f1x: &e/reclamo &fdonde estés, o &e/spawn &f→ plaza."
+          - "&7Cofre de la plaza. Solo 1 vez por jugador."
     7:
       Permission: mxevent.bandera-2027
       Messages:
         1:
-          - "&6¡Día de la Bandera! &fReclama tu detalle 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
-          - "&71x por jugador."
+          - "&6Bandera &f1x: &e/reclamo &fdonde estés, o &e/spawn &f→ plaza."
+          - "&7Cofre de la plaza. Solo 1 vez por jugador."
     8:
       Permission: mxevent.amor-2027
       Messages:
         1:
-          - "&6¡Día del Amor! &fReclama tu lote 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
-          - "&71x por jugador. En la plaza hay pilón."
+          - "&6Amor &f1x: &e/reclamo &fdonde estés, o &e/spawn &f→ plaza."
+          - "&7Cofre de la plaza: pilón extra. Solo 1 vez por jugador."
     9:
       Permission: mxevent.petrolera-2027
       Messages:
         1:
-          - "&6¡Expropiación Petrolera! &fReclama tu detalle 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
-          - "&71x por jugador."
+          - "&6Petrolera &f1x: &e/reclamo &fdonde estés, o &e/spawn &f→ plaza."
+          - "&7Cofre de la plaza. Solo 1 vez por jugador."
     10:
       Permission: mxevent.juarez-2027
       Messages:
         1:
-          - "&6¡Natalicio de Juárez! &fReclama tu detalle 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
-          - "&71x por jugador."
+          - "&6Juárez &f1x: &e/reclamo &fdonde estés, o &e/spawn &f→ plaza."
+          - "&7Cofre de la plaza. Solo 1 vez por jugador."
     11:
       Permission: mxevent.semanasanta-2027
       Messages:
         1:
-          - "&6¡Semana Santa! &fReclama tu detalle 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
-          - "&71x por jugador."
+          - "&6Semana Santa &f1x: &e/reclamo &fdonde estés, o &e/spawn &f→ plaza."
+          - "&7Cofre de la plaza. Solo 1 vez por jugador."
     12:
       Permission: mxevent.nino-2027
       Messages:
         1:
-          - "&6¡Día del Niño! &fReclama tu lote 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
-          - "&71x por jugador. En la plaza hay pilón."
+          - "&6Niño &f1x: &e/reclamo &fdonde estés, o &e/spawn &f→ plaza."
+          - "&7Cofre de la plaza: pilón extra. Solo 1 vez por jugador."
     13:
       Permission: mxevent.trabajo-2027
       Messages:
         1:
-          - "&6¡Día del Trabajo! &fReclama tu detalle 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
-          - "&71x por jugador."
+          - "&6Trabajo &f1x: &e/reclamo &fdonde estés, o &e/spawn &f→ plaza."
+          - "&7Cofre de la plaza. Solo 1 vez por jugador."
     14:
       Permission: mxevent.puebla-2027
       Messages:
         1:
-          - "&6¡5 de Mayo! &fReclama tu detalle 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
-          - "&71x por jugador."
+          - "&6Puebla &f1x: &e/reclamo &fdonde estés, o &e/spawn &f→ plaza."
+          - "&7Cofre de la plaza. Solo 1 vez por jugador."
     15:
       Permission: mxevent.madres-2027
       Messages:
         1:
-          - "&6¡Día de las Madres! &fReclama tu lote 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
-          - "&71x por jugador. En la plaza hay pilón."
+          - "&6Madres &f1x: &e/reclamo &fdonde estés, o &e/spawn &f→ plaza."
+          - "&7Cofre de la plaza: pilón extra. Solo 1 vez por jugador."
     16:
       Permission: mxevent.maestro-2027
       Messages:
         1:
-          - "&6¡Día del Maestro! &fReclama tu detalle 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
-          - "&71x por jugador."
+          - "&6Maestro &f1x: &e/reclamo &fdonde estés, o &e/spawn &f→ plaza."
+          - "&7Cofre de la plaza. Solo 1 vez por jugador."
     17:
       Permission: mxevent.padrecorpus-2027
       Messages:
         1:
-          - "&6¡Padre y Corpus! &fReclama tu detalle 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
-          - "&71x por jugador."
+          - "&6Padre-Corpus &f1x: &e/reclamo &fdonde estés, o &e/spawn &f→ plaza."
+          - "&7Cofre de la plaza. Solo 1 vez por jugador."
     18:
       Permission: mxevent.grito-2027
       Messages:
         1:
-          - "&6¡Grito de Independencia! &fReclama tu lote 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
-          - "&71x por jugador. En la plaza hay pilón."
+          - "&6Grito &f1x: &e/reclamo &fdonde estés, o &e/spawn &f→ plaza."
+          - "&7Cofre de la plaza: pilón extra. Solo 1 vez por jugador."
     19:
       Permission: mxevent.raza-2027
       Messages:
         1:
-          - "&6¡Día de la Raza! &fReclama tu detalle 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
-          - "&71x por jugador."
+          - "&6Raza &f1x: &e/reclamo &fdonde estés, o &e/spawn &f→ plaza."
+          - "&7Cofre de la plaza. Solo 1 vez por jugador."
     20:
       Permission: mxevent.muertos-2027
       Messages:
         1:
-          - "&6¡Día de Muertos! &fReclama tu lote 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
-          - "&71x por jugador. En la plaza hay pilón."
+          - "&6Muertos &f1x: &e/reclamo &fdonde estés, o &e/spawn &f→ plaza."
+          - "&7Cofre de la plaza: pilón extra. Solo 1 vez por jugador."
     21:
       Permission: mxevent.revolucion-2027
       Messages:
         1:
-          - "&6¡Revolución! &fReclama tu detalle 1x con &e/reclamo &fo en la plaza (&e/spawn&f)."
-          - "&71x por jugador."
+          - "&6Revolución &f1x: &e/reclamo &fdonde estés, o &e/spawn &f→ plaza."
+          - "&7Cofre de la plaza. Solo 1 vez por jugador."

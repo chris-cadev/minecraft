@@ -1,7 +1,4 @@
 # Juárez 2027 (21 mar 2027, natalicio) — chica. add-mx-events-spawn-loot.
-permission_required: true
-one_time: true
-cooldown: 0
 items:
   1:
     id: BOOK
@@ -15,27 +12,3 @@ items:
     name: "&fLeyes de Reforma"
     lore:
       - "&7Entre los individuos, como entre las naciones."
-display:
-  default:
-    id: BOOK
-    name: "&e&lJuarez &6&l2027"
-    lore:
-      - "&fDetalle: libro del Benemerito."
-      - ""
-      - "&71x por jugador. &aClick para reclamar!"
-    item_flags:
-      - HIDE_ATTRIBUTES
-  cooldown:
-    id: BOOK
-    name: "&e&lJuarez &6&l2027"
-    lore:
-      - "&cYa reclamaste este evento."
-    item_flags:
-      - HIDE_ATTRIBUTES
-actions:
-  claim:
-    1:
-      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;2"
-  error:
-    1:
-      action: "playsound: BLOCK_NOTE_BLOCK_PLING;10;0.1"
