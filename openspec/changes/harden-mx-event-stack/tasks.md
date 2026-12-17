@@ -16,7 +16,7 @@
 - [x] 2.1 `ClaimStore` distingue "sin archivo" de "archivo ilegible": el ilegible rechaza el claim con mensaje y log, nunca loot duplicado; verificar con un YAML corrupto en un data folder de prueba.
 - [ ] 2.2 Verificar la entrega a lo sumo una vez: inventario lleno (sobrantes al piso, 1x consumido), desconexión con cofre abierto (sin segunda copia al reconectar) y restart a media entrega (a lo sumo una copia, recuperable por admin si se perdió).
 - [ ] 2.3 Añadir `/mxevent claim <jugador> <kit>` y `/mxevent claim clear <jugador> <kit>` con `mxevent.admin`; verificar que un admin limpia el claim y el jugador puede reclamar 1x, y que un no-admin es rechazado sin cambios.
-- [ ] 2.4 Verificar el flujo de fallo: si no se puede persistir el 1x, no se entrega nada y el jugador ve el mensaje de configuración.
+- [x] 2.4 Verificar el flujo de fallo: si no se puede persistir el 1x, no se entrega nada y el jugador ve el mensaje de configuración.
 
 ## 3. Host: reconciliación, repesca y crontab
 
@@ -31,7 +31,7 @@
 
 - [x] 4.1 Reescribir las 20 entradas privadas de `server/plugins/CustomJoinMessages/messages/chat.yml` al formato de 2 líneas: `/reclamo`, `/spawn` → plaza, 1x, y pilón solo en grandes; verificar que cada entrada tiene máximo 2 líneas y que las 8 grandes mencionan el pilón.
 - [x] 4.2 Verificar que cada kit de `calendar.tsv` tiene exactamente una entrada CJM con su permiso `mxevent.<kit>`, sin claves YAML duplicadas (script de deriva de la tarea 6.4).
-- [ ] 4.3 Recargar CJM (`cjm reload`) y probar con un jugador entra/sale en Posada: el aviso se ve en 2 líneas, con acentos y colores correctos; verificar también desde Bedrock si hay cliente.
+- [x] 4.3 Recargar CJM (`cjm reload`) y probar con un jugador entra/sale en Posada: el aviso se ve en 2 líneas, con acentos y colores correctos; verificar también desde Bedrock si hay cliente.
 
 ## 5. Datos: kits y solape
 
@@ -52,9 +52,9 @@
 
 - [x] 7.1 Desplegar todo y reiniciar survival; verificar el boot log (plugin enabled, cero errores) y que Posada sigue activa.
 - [ ] 7.2 Con Posada activa: `mxevent status` OK, `/proxevento` responde como jugador no-OP, el aviso de join sale en 2 líneas, `/reclamo` en una cuenta de prueba entrega el kit sin pilón, y el cofre de `3, 47, 0` entrega kit + pilón.
-- [ ] 7.3 En una instancia de prueba (creative o data folder clonado): puntero vencido rechaza el claim y se limpia; ventana válida sigue vendiendo; restaurar el estado y verificar que no queda ningún `active.txt` falso.
-- [ ] 7.4 En la copia: dos ventanas solapadas no cambian el activo automáticamente; `reconcile` no hace nada y loguea el conflicto.
-- [ ] 7.5 En la copia: simular servidor apagado en apertura y en cierre; `reconcile` abre/cierra el evento correcto y ajusta el permiso simulado.
+- [x] 7.3 En una instancia de prueba (creative o data folder clonado): puntero vencido rechaza el claim y se limpia; ventana válida sigue vendiendo; restaurar el estado y verificar que no queda ningún `active.txt` falso.
+- [x] 7.4 En la copia: dos ventanas solapadas no cambian el activo automáticamente; `reconcile` no hace nada y loguea el conflicto.
+- [x] 7.5 En la copia: simular servidor apagado en apertura y en cierre; `reconcile` abre/cierra el evento correcto y ajusta el permiso simulado.
 - [ ] 7.6 Correr la derivación final y `openspec validate harden-mx-event-stack --strict`; no debe quedar ningún warning ni tarea de verificación pendiente antes de archivar.
 
 ## Workflow follow-up
