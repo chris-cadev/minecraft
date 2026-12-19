@@ -258,3 +258,24 @@ run = "bash channel/scripts/pick.sh"
 [tasks."channel:upload"]
 description = "Alias de channel:pick (flujo de subida)"
 run = "bash channel/scripts/pick.sh upload"
+
+# Cola de subidas programadas (TOML = intención, SQLite = estado, binario fijado)
+[tasks."channel:queue"]
+description = "Cola de videos programados: channel:queue list|add FILE --from-file META|cancel STEM|status|tick|doctor"
+run = "cd channel && pdm run python scripts/queue.py"
+
+[tasks."channel:token:export"]
+description = "Traduce el token OAuth de yt.py al formato que lee youtubeuploader (mismo client, mismo refresh)"
+run = "cd channel && pdm run python scripts/export-uploader-token.py"
+
+[tasks."channel:scheduler:start"]
+description = "Construye la imagen del uploader de un solo uso (no levanta ningún daemon)"
+run = "docker compose -f channel/docker-compose.yml build"
+
+[tasks."channel:scheduler:stop"]
+description = "Limpia contenedores huérfanos del uploader (no hay servicio permanente)"
+run = "docker compose -f channel/docker-compose.yml down --remove-orphans"
+
+[tasks."channel:scheduler:logs"]
+description = "Muestra las últimas líneas del registro de la cola"
+run = "tail -n 50 channel/.state/queue.log 2>/dev/null || true"
