@@ -2,7 +2,7 @@ import React, {useEffect, useState} from 'react';
 import {existsSync} from 'node:fs';
 import {render, Box, Text, useApp} from 'ink';
 import {Select, TextInput, Msg, Header, ProgressBar, parseProgress, YT_LIMITS, validateTitle, validateTags, validateDescription, titleWarning} from './components.js';
-import {readToml, writeToml, openTomlInEditor, validateToml, type TomlInfo} from './toml.js';
+import {readToml, writeToml, openTomlInEditor, validateToml, validatePublish, zoneOffset, formatPublish, DEFAULT_TIMEZONE, type TomlInfo} from './toml.js';
 
 const PY = (() => {
   // Prefiere el venv de PDM (channel/.venv); fallback al python del sistema.
@@ -10,6 +10,8 @@ const PY = (() => {
   return existsSync(venv) ? venv : 'python3';
 })();
 const SCRIPTS = new URL('../../scripts/', import.meta.url).pathname;
+const QUEUE_PY = SCRIPTS + 'queue.py';
+const LOG_FILE = new URL('../../.state/queue.log', import.meta.url).pathname;
 const RAW_DIR = new URL('../../videos/raw/', import.meta.url).pathname;
 
 type LocalItem = {name: string; path: string; mtime: string; size_mb: number; duration_s: number; width: number; height: number; has_meta?: boolean; meta_path?: string};
@@ -30,6 +32,21 @@ async function runPy(args: string[], onProgress?: (line: string) => void): Promi
     }
   };
   await pump();
+  await proc.exited;
+  const out = await new Response(proc.stdout).text();
+  return {code: proc.exitCode ?? 1, out: out.trim(), err: err.trim()};
+}
+
+async function runRaw(cmd: string[]): Promise<{code: number; out: string; err: string}> {
+  const proc = Bun.spawn(cmd, {stdout: 'pipe', stderr: 'pipe'});
+  const errReader = proc.stderr.getReader();
+  const dec = new TextDecoder();
+  let err = '';
+  while (true) {
+    const {done, value} = await errReader.read();
+    if (done) break;
+    err += dec.decode(value);
+  }
   await proc.exited;
   const out = await new Response(proc.stdout).text();
   return {code: proc.exitCode ?? 1, out: out.trim(), err: err.trim()};
@@ -60,6 +77,7 @@ function Home({go}: {go: (s: string) => void}) {
           {label: 'Generar metadata (.toml)', value: 'meta'},
           {label: 'Preparar raw -> exports/', value: 'prep'},
           {label: 'Gestionar videos del canal', value: 'remote'},
+          {label: 'Programar / ver cola', value: 'queue'},
           {label: 'Salir', value: 'exit'},
         ]}
         onSelect={v => (v === 'exit' ? process.exit(0) : go(v))}
@@ -99,9 +117,11 @@ function LocalList({go, pick}: {go: (s: string) => void; pick: (it: LocalItem) =
   );
 }
 
-function UploadForm({file, go}: {file: LocalItem; go: (s: string) => void}) {
+function UploadForm({file, go, mode = 'upload'}: {file: LocalItem; go: (s: string) => void; mode?: 'upload' | 'queue'}) {
   const {suspendTerminal} = useApp();
-  const [step, setStep] = useState<'load' | 'choose' | 'txtpath' | 'gen' | 'gate' | 'confirm' | 'run' | 'done' | 'fail'>('load');
+  const [step, setStep] = useState<'load' | 'choose' | 'txtpath' | 'gen' | 'gate' | 'when' | 'confirm' | 'run' | 'done' | 'fail'>('load');
+  const [publish, setPublish] = useState('');
+  const [publishErr, setPublishErr] = useState('');
   const [toml, setToml] = useState<TomlInfo | null>(null);
   const [problems, setProblems] = useState<string[]>([]);
   const [result, setResult] = useState('');
@@ -118,7 +138,8 @@ function UploadForm({file, go}: {file: LocalItem; go: (s: string) => void}) {
     setToml(info);
     const ps = await validateToml(runPy, SCRIPTS + 'prefill.py', info);
     setProblems(ps);
-    setStep(ps.length > 0 ? 'gate' : 'confirm');
+    setPublish(info.publish_at || '');
+    setStep(ps.length > 0 ? 'gate' : (mode === 'queue' ? 'when' : 'confirm'));
   };
   const openAndGate = async (info: TomlInfo) => {
     await openTomlInEditor(suspendTerminal, info.path);
@@ -148,7 +169,10 @@ function UploadForm({file, go}: {file: LocalItem; go: (s: string) => void}) {
 
   useEffect(() => {
     if (step !== 'run' || !toml) return;
-    runPy([SCRIPTS + 'upload.py', file.path, '--from-file', toml.path],
+    const args = mode === 'queue'
+      ? [QUEUE_PY, 'add', file.path, '--from-file', toml.path, '--publish-at', publish, '--timezone', toml.timezone || DEFAULT_TIMEZONE]
+      : [SCRIPTS + 'upload.py', file.path, '--from-file', toml.path];
+    runPy(args,
       line => { const p = pctOf(line); if (p !== null) { setPct(p); setProgress(line); } else if (line) setProgress(line); })
       .then(r => { setResult(r.code === 0 ? r.out : `falló: ${r.err || r.out}`); setStep(r.code === 0 ? 'done' : 'fail'); });
   }, [step]);
@@ -218,6 +242,26 @@ function UploadForm({file, go}: {file: LocalItem; go: (s: string) => void}) {
         />
       </Box>
     );
+  if (step === 'when')
+    return (
+      <Box flexDirection="column">
+        <Header crumb="home > programar > fecha" title={`¿Cuándo se publica? · ${file.name}`} />
+        <Text dimColor>Formato YYYY-MM-DD HH:mm · zona {toml?.timezone || DEFAULT_TIMEZONE}</Text>
+        {publishErr && <Text color="red">{publishErr}</Text>}
+        <TextInput
+          initial={publish}
+          onSubmit={v => {
+            const value = v.trim();
+            const problems = validatePublish(value, toml?.timezone || DEFAULT_TIMEZONE);
+            if (problems.length) { setPublishErr(problems.join(' · ')); return; }
+            setPublishErr('');
+            setPublish(value);
+            setStep('confirm');
+          }}
+          onBack={() => go(mode === 'queue' ? 'queuemenu' : 'local')}
+        />
+      </Box>
+    );
   if (step === 'gate')
     return (
       <Box flexDirection="column">
@@ -244,10 +288,18 @@ function UploadForm({file, go}: {file: LocalItem; go: (s: string) => void}) {
         <Text>Descripción ({toml.description.length}/{YT_LIMITS.description}):</Text>
         <Text dimColor>{short(toml.description || '(vacía)')}</Text>
         <Text>Tags ({toml.tags.length}/{YT_LIMITS.tags}): {short(toml.tags || '(sin tags)')}</Text>
-        <Text>Privacidad: {toml.privacy}</Text>
+        {mode === 'queue' ? (
+          <>
+            <Text>Publicación: {formatPublish(publish)} · {toml.timezone || DEFAULT_TIMEZONE} ({zoneOffset(publish, toml.timezone || DEFAULT_TIMEZONE)})</Text>
+            <Text color="green">Privacidad: private — YouTube publica solo en esa fecha</Text>
+            <Text dimColor>Se sube cuando elijas «Subir pendientes ahora»; la hora exacta la mantiene YouTube.</Text>
+          </>
+        ) : (
+          <Text>Privacidad: {toml.privacy}</Text>
+        )}
         <Select
           items={[
-            {label: `Subir a YouTube como ${toml.privacy}`, value: 'go'},
+            {label: mode === 'queue' ? `Programar para ${formatPublish(publish)}` : `Subir a YouTube como ${toml.privacy}`, value: 'go'},
             {label: 'Editar en nvim', value: 'edit'},
             {label: 'Volver', value: 'back'},
           ]}
@@ -636,9 +688,142 @@ function DeleteAction({video, done, back}: {video: RemoteItem; done: (m: {text: 
   );
 }
 
+type QueueItem = {
+  stem: string; title: string; publish_local: string; timezone: string; publish_at: string;
+  status: string; video_id: string | null; error: string;
+};
+type QueueBadge = 'pending' | 'uploading' | 'uploaded' | 'failed';
+
+function QueueList({go, pick}: {go: (s: string) => void; pick: (it: QueueItem) => void}) {
+  const {data, error} = useAsync(async () => {
+    const r = await runPy([QUEUE_PY, 'list', '--json']);
+    if (r.code !== 0) throw new Error(r.err || r.out || 'falló la lista de programados');
+    return JSON.parse(r.out || '[]') as QueueItem[];
+  });
+  if (error) return <Msg text={error} ok={false} onOk={() => go('home')} />;
+  if (!data) return <Text>Cargando cola…</Text>;
+  if (data.length === 0)
+    return (
+      <Box flexDirection="column">
+        <Header crumb="home > cola" title="Videos programados" />
+        <Text>No hay videos programados. Genera metadata con fecha en el .toml o elige «Programar video».</Text>
+        <Select
+          items={[{label: 'Programar video', value: 'add'}, {label: 'Volver', value: 'back'}]}
+          onSelect={v => go(v === 'add' ? 'queueadd' : 'home')}
+        />
+      </Box>
+    );
+  const badgeOf = (s: string): QueueBadge =>
+    (s === 'pending' || s === 'uploading' || s === 'uploaded' ? s : 'failed');
+  return (
+    <Select
+      crumb="home > cola" title="Videos programados" filterable
+      items={[
+        ...data.map(d => ({
+          label: d.title || d.stem,
+          detail: `${formatPublish(d.publish_local)} ${d.timezone} · ${d.status}${d.video_id ? ` · ${d.video_id}` : ''}${d.error ? ` · ${short(d.error, 60)}` : ''}`,
+          badge: badgeOf(d.status),
+          value: d.stem,
+        })),
+        {label: 'Programar video', value: 'add'},
+        {label: 'Volver', value: 'back'},
+      ]}
+      onSelect={v => (v === 'back' ? go('home') : v === 'add' ? go('queueadd') : pick(data.find(d => d.stem === v)!))}
+    />
+  );
+}
+
+function QueueUploadNow({done}: {done: (m: {text: string; ok: boolean}) => void}) {
+  const [pct, setPct] = useState(0);
+  const [progress, setProgress] = useState('');
+  useEffect(() => {
+    runPy([QUEUE_PY, 'tick'], line => {
+      const p = pctOf(line);
+      if (p !== null) { setPct(p); setProgress(line); } else if (line) setProgress(line);
+    }).then(r => done({text: r.code === 0 ? (r.out || 'Listo: cola procesada') : (r.err || r.out), ok: r.code === 0}));
+  }, []);
+  return (
+    <Box flexDirection="column">
+      <Header crumb="home > cola > subir" title="Subiendo pendientes…" />
+      <ProgressBar pct={pct} label={progress} />
+    </Box>
+  );
+}
+
+function QueueStatusView({back}: {back: () => void}) {
+  const {data, error} = useAsync(async () => {
+    const r = await runPy([QUEUE_PY, 'status']);
+    if (r.code !== 0) throw new Error(r.err || r.out || 'falló el estado');
+    const logs = await runRaw(['tail', '-n', '10', LOG_FILE]);
+    return `${r.out}\n${logs.out || '(sin registros todavía)'}`;
+  });
+  if (error) return <Msg text={error} ok={false} onOk={back} />;
+  if (!data) return <Text>Leyendo estado…</Text>;
+  return (
+    <Box flexDirection="column">
+      <Header crumb="home > cola > estado" title="Estado de la cola" />
+      <Text>{data}</Text>
+      <Select items={[{label: 'Listo', value: 'ok'}]} onSelect={back} />
+    </Box>
+  );
+}
+
+function QueueCancel({item, done, back}: {
+  item: QueueItem; done: (m: {text: string; ok: boolean}) => void; back: () => void;
+}) {
+  const [step, setStep] = useState(1);
+  if (step === 1)
+    return (
+      <Box flexDirection="column">
+        <Text color="red" bold>Cancelar la programación de "{item.title || item.stem}" no subirá el video. ¿Seguro? (1/2)</Text>
+        <Select items={[{label: 'Sí, seguir', value: 'y'}, {label: 'No, cancelar', value: 'n'}]}
+          onSelect={v => (v === 'y' ? setStep(2) : back())} />
+      </Box>
+    );
+  return (
+    <Box flexDirection="column">
+      <Text color="red" bold>Última oportunidad. Escribe el nombre exacto para confirmar (2/2): {item.stem}</Text>
+      <TextInput
+        initial=""
+        onSubmit={async v => {
+          if (v.trim() !== item.stem) { done({text: 'no coincide: cancelado, nada se borró', ok: false}); return; }
+          const r = await runPy([QUEUE_PY, 'cancel', item.stem]);
+          done({text: r.code === 0 ? r.out : (r.err || r.out), ok: r.code === 0});
+        }}
+        onBack={back}
+      />
+    </Box>
+  );
+}
+
+function QueueMenu({item, go}: {item: QueueItem; go: (s: string) => void}) {
+  const [action, setAction] = useState('');
+  const [msg, setMsg] = useState<{text: string; ok: boolean} | null>(null);
+  if (msg) return <Msg text={msg.text} ok={msg.ok} onOk={() => go(msg.ok ? 'queue' : 'queuemenu')} />;
+  if (action === 'now') return <QueueUploadNow done={setMsg} />;
+  if (action === 'status') return <QueueStatusView back={() => setAction('')} />;
+  if (action === 'cancel') return <QueueCancel item={item} done={setMsg} back={() => setAction('')} />;
+  return (
+    <Box flexDirection="column">
+      <Header crumb="home > cola > video" title={short(item.title || item.stem, 60)} />
+      <Text dimColor>{formatPublish(item.publish_local)} {item.timezone} · {item.status}{item.video_id ? ` · ${item.video_id}` : ''}</Text>
+      <Select
+        items={[
+          {label: 'Subir pendientes ahora', value: 'now'},
+          {label: 'Ver estado / logs', value: 'status'},
+          {label: 'Cancelar programación (doble confirmación)', value: 'cancel'},
+          {label: 'Volver', value: 'back'},
+        ]}
+        onSelect={v => (v === 'back' ? go('queue') : setAction(v))}
+      />
+    </Box>
+  );
+}
+
 function App({initial}: {initial: string}) {
-  const [screen, setScreen] = useState(initial === 'manage' ? 'remote' : initial === 'upload' ? 'local' : initial === 'prep' ? 'prep' : initial === 'meta' ? 'meta' : 'home');
+  const [screen, setScreen] = useState(initial === 'manage' ? 'remote' : initial === 'upload' ? 'local' : initial === 'prep' ? 'prep' : initial === 'meta' ? 'meta' : initial === 'queue' ? 'queue' : 'home');
   const [file, setFile] = useState<LocalItem | null>(null);
+  const [queueItem, setQueueItem] = useState<QueueItem | null>(null);
   const [metaFile, setMetaFile] = useState<LocalItem | null>(null);
   const [raw, setRaw] = useState<LocalItem | null>(null);
   const [video, setVideo] = useState<RemoteItem | null>(null);
@@ -651,6 +836,10 @@ function App({initial}: {initial: string}) {
   if (screen === 'prepform' && raw) return <ProcessForm file={raw} go={setScreen} />;
   if (screen === 'remote') return <RemoteList go={setScreen} pick={it => { setVideo(it); setScreen('item'); }} />;
   if (screen === 'item' && video) return <ItemMenu video={video} go={setScreen} />;
+  if (screen === 'queue') return <QueueList go={setScreen} pick={it => { setQueueItem(it); setScreen('queuemenu'); }} />;
+  if (screen === 'queueadd') return <LocalList go={setScreen} pick={it => { setFile(it); setScreen('queueform'); }} />;
+  if (screen === 'queueform' && file) return <UploadForm file={file} go={setScreen} mode="queue" />;
+  if (screen === 'queuemenu' && queueItem) return <QueueMenu item={queueItem} go={setScreen} />;
   return <Home go={setScreen} />;
 }
 

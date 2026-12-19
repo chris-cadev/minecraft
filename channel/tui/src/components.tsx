@@ -1,7 +1,7 @@
 import React, {useState} from 'react';
 import {Box, Text, useInput, usePaste} from 'ink';
 
-export type Item = {label: string; value: string; detail?: string; badge?: 'toml' | 'notoml' | 'private' | 'unlisted' | 'public'};
+export type Item = {label: string; value: string; detail?: string; badge?: 'toml' | 'notoml' | 'private' | 'unlisted' | 'public' | 'pending' | 'uploading' | 'uploaded' | 'failed'};
 
 export const BRAND = {accent: '#9fd08a', warn: 'yellow' as const, danger: 'red' as const};
 
@@ -20,6 +20,10 @@ export function Badge({kind}: {kind: NonNullable<Item['badge']>}) {
   if (kind === 'notoml') return <Text color="yellow">[sin toml] </Text>;
   if (kind === 'private') return <Text color="yellow">[privado] </Text>;
   if (kind === 'unlisted') return <Text color="blue">[no listado] </Text>;
+  if (kind === 'pending') return <Text color="yellow">[pendiente] </Text>;
+  if (kind === 'uploading') return <Text color="cyan">[subiendo] </Text>;
+  if (kind === 'uploaded') return <Text color="green">[subido] </Text>;
+  if (kind === 'failed') return <Text color="red">[falló] </Text>;
   return <Text color="green">[público] </Text>;
 }
 
