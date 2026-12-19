@@ -148,6 +148,7 @@ def main(argv=None) -> int:
         meta = load_sidecar(existing)
         print(json.dumps({"title": meta["title"], "description": meta["description"],
                           "tags": ", ".join(meta["tags"]), "privacy": meta["privacy"],
+                          "publish_at": meta["publish_at"], "timezone": meta["timezone"],
                           "from": str(existing)}, ensure_ascii=False))
         return 0
 
@@ -190,7 +191,8 @@ def main(argv=None) -> int:
         return 0
 
     print(json.dumps({"title": meta["title"], "description": meta["description"],
-                      "tags": ", ".join(meta["tags"]), "privacy": meta["privacy"]},
+                      "tags": ", ".join(meta["tags"]), "privacy": meta["privacy"],
+                      "publish_at": meta.get("publish_at", ""), "timezone": meta.get("timezone", "America/Tijuana")},
                      ensure_ascii=False))
     return 0
 

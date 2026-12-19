@@ -16,6 +16,7 @@ TEMPLATES = CHANNEL_DIR / "copy" / "templates"
 SELECTABLE = TEMPLATES / "selectable"
 
 SERIES_LABEL = {"recopilacion": "RECOPILACIÓN", "gameplay": "GAMEPLAY", "tutorial": "TUTORIAL"}
+DEFAULT_TIMEZONE = "America/Tijuana"
 
 PLACEHOLDER = re.compile(r"\{\{\s*(\w+)\s*\}\}")
 BODY_MARKER = "[ESCRIBE AQUÍ qué pasa en este video]"
@@ -204,6 +205,8 @@ def dump_sidecar(meta: dict) -> str:
         f"tags = [{tags}]\n"
         f'privacy = "{_q(meta.get("privacy", "private"))}"\n'
         f'category = "{_q(meta.get("category", "20"))}"\n'
+        f'publish_at = "{_q(meta.get("publish_at", ""))}"\n'
+        f'timezone = "{_q(meta.get("timezone", DEFAULT_TIMEZONE))}"\n'
         "\n[description]\n"
         f'body = """{_q(meta.get("description", ""))}"""\n'
     )
@@ -249,4 +252,6 @@ def load_sidecar(path: Path) -> dict:
         "tags": list(tags),
         "privacy": str(video.get("privacy", "private")),
         "category": str(video.get("category", "20")),
+        "publish_at": str(video.get("publish_at", "") or "").strip(),
+        "timezone": str(video.get("timezone", "") or DEFAULT_TIMEZONE).strip() or DEFAULT_TIMEZONE,
     }
