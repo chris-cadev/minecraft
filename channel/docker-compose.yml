@@ -1,0 +1,22 @@
+# Contenedor de un solo uso para subir un video programado.
+# Sin puertos publicados, sin socket de Docker, sin daemon permanente.
+# Requiere ejecutar install-uploader.sh en la host antes de darle uso local,
+# o construir la imagen (el Dockerfile verifica el SHA-256 por su cuenta).
+services:
+  channel-upload:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VERSION: "1.26.0"
+    image: mc-channel-upload:1.26.0
+    user: "65532:65532"
+    environment:
+      HOME: /tmp
+      TZ: America/Tijuana
+    volumes:
+      - ./videos:/videos:rw
+      - ./.secrets:/secrets:rw
+      - ./.state:/state:rw
+      - ./queue:/config:ro
+    entrypoint: ["/usr/local/bin/youtubeuploader"]

@@ -1,0 +1,13 @@
+# Configuración de la cola de subidas programadas (se commitea).
+# El estado de cada video vive en .state/queue.sqlite, nunca aquí.
+[queue]
+lead_hours = 24
+default_timezone = "America/Tijuana"
+
+[uploader]
+# "docker" corre el binario en un contenedor de un solo uso; "binary" lo corre en la host.
+runner = "docker"
+image = "mc-channel-upload:1.26.0"
+compose_file = "channel/docker-compose.yml"
+service = "channel-upload"
+binary = "channel/.bin/youtubeuploader"
