@@ -23,3 +23,33 @@ Tono: español, Tijuana casual (igual que la web).
 2. Sube `brand/profile/profile-800.png` y `brand/banner/banner-2560x1440.png`.
 3. Pega `copy/about-es.md`, `copy/links.md` y configura defaults de `copy/upload-defaults.md`.
 4. Guarda video nuevo en `videos/` con nombres de `checklists/naming.md`.
+
+## Programar una subida
+
+La fecha de publicación se escribe en el `.meta.toml`, junto al mp4, dentro de `[video]`:
+
+```toml
+publish_at = "2027-01-15 18:00"        # vacío = subir de inmediato
+timezone = "America/Tijuana"           # default; se resuelve a -08:00 / -07:00 según la fecha
+```
+
+Flujo:
+
+1. `mise run channel:pick` → *Programar / ver cola* → *Programar video* (o *Generar metadata* y edita el `.toml` en nvim).
+2. Elige el render, confirma la fecha y la hora. El sistema guarda la intención en el TOML y la registra en SQLite.
+3. Cuando tengas oportunidad: *Subir pendientes ahora* en la misma cola, o `mise run channel:queue tick`. YouTube publica solo en la fecha; tu PC no necesita estar encendida entonces.
+
+Comandos:
+
+- `mise run channel:queue list --json` — estado de la cola.
+- `mise run channel:queue status` — resumen y lo que ya se puede subir.
+- `mise run channel:queue add <mp4> --from-file <meta.toml>` — programar desde terminal.
+- `mise run channel:queue cancel <stem>` — cancelar una programación pendiente.
+- `mise run channel:queue doctor` — revisa binario, credenciales, base y videos.
+- `mise run channel:scheduler:start|stop|logs` — construir la imagen / limpiar / ver registros.
+- `bash channel/scripts/install-uploader.sh` — instala `youtubeuploader v1.26.0` con SHA-256 verificado.
+- `cd channel && pdm run python scripts/test_queue.py` — pruebas locales, sin tocar YouTube.
+
+El `.meta.toml` manda en **qué** quieres publicar y **cuándo**; SQLite (`.state/queue.sqlite`, gitignored) solo recuerda **qué ya pasó** (estado, `video_id`, fecha de subida, errores). El token y las credenciales siguen siendo host-only en `.secrets/` y nunca se commitean.
+
+Antes del primer uso real: `mise run channel:auth` y luego `mise run channel:token:export`. El exportador reutiliza el **mismo** `client_secrets.json` y el **mismo** refresh token: solo traduce `token.json` (formato google-auth) a `youtubeuploader.token.json` (formato `oauth2.Token` de Go, con `access_token`). El binario acepta client `installed` o `web`; con el token cache ya armado no corre su propio login ni pide scopes extra. `mise run channel:queue doctor` verifica todo esto.
