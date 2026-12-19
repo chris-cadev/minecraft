@@ -43,8 +43,15 @@ class QueueTests(unittest.TestCase):
         self.stub_ok.write_text("#!/bin/sh\necho 'https://www.youtube.com/watch?v=abcdefghijk'\n")
         self.stub_bad = self.root / "stub-bad.sh"
         self.stub_bad.write_text("#!/bin/sh\necho 'fallo de red' >&2\nexit 1\n")
+        self.stub_progress = self.root / "stub-progress.sh"
+        self.stub_progress.write_text(
+            "#!/bin/sh\n"
+            "printf 'Progress: 1.00 Mbit/s (0.12 MiB/s), 42k / 100k (42.00%%) ETA 2s, Elapsed 1s\\r'\n"
+            "echo 'Upload successful! Video ID: abcdefghijk'\n"
+        )
         self.stub_ok.chmod(0o755)
         self.stub_bad.chmod(0o755)
+        self.stub_progress.chmod(0o755)
 
         self.env_keys = [
             "QUEUE_STATE_DIR", "QUEUE_DB", "QUEUE_CONFIG", "QUEUE_RUNNER",
@@ -146,6 +153,16 @@ class QueueTests(unittest.TestCase):
         # Un segundo tick no vuelve a subir.
         with contextlib.redirect_stdout(io.StringIO()):
             q.cmd_tick(argparse.Namespace(), self.cfg)
+        self.assertEqual(self.listing()[0]["video_id"], "abcdefghijk")
+
+    def test_tick_reemite_progreso_como_upload_py(self):
+        os.environ["YOUTUBEUPLOADER_BIN"] = str(self.stub_progress)
+        self.add()
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            q.cmd_tick(argparse.Namespace(), self.cfg)
+        self.assertIn("progreso: 42%", err.getvalue())
+        self.assertIn("progreso: 100%", err.getvalue())
         self.assertEqual(self.listing()[0]["video_id"], "abcdefghijk")
 
     def test_tick_fallo_no_marca_subido(self):

@@ -37,6 +37,7 @@ Kit operativo del canal. Tono: español, Tijuana casual (igual que la web).
 - `publish_at` vacío conserva el flujo actual: `upload.py`/`manage.py` ignoran los campos nuevos y suben de inmediato como `private`.
 - El uploader programado **reutiliza** el `client_secrets.json` y el refresh token de `channel:auth`: `export-uploader-token.py` traduce `token.json` (google-auth: `token`) a `youtubeuploader.token.json` (Go: `access_token`). El binario acepta client `installed` o `web`; con el cache armado no corre su propio OAuth. Si hiciera login él, pediría tres scopes, así que nunca lo dejamos hacerlo.
 - Preferir tokens con scope solo `youtube.upload` para la ruta programada; el exportador avisa si el token trae scopes más amplios.
+- La cola traduce `Progress: … (42%) …` del binario Go a `progreso: 42%` en stderr, el mismo protocolo de `upload.py`; la barra de la TUI es compartida. Al terminar emite `progreso: 100%`.
 - Pruebas y smoke local con stubs; **nunca** correr subidas reales ni `channel:auth` desde un agente. Esas verificaciones las hace el humano.
 
 ## Comandos

@@ -28,7 +28,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 CHANNEL_DIR = Path(__file__).resolve().parent.parent
 REPO_DIR = CHANNEL_DIR.parent
 DEFAULT_TIMEZONE = "America/Tijuana"
-VIDEO_ID = re.compile(r"(?:^|watch\?v=|youtu\.be/|=)([A-Za-z0-9_-]{11})(?:\b|$)", re.MULTILINE)
+VIDEO_ID = re.compile(r"(?:^|watch\?v=|youtu\.be/|=|Video ID:\s*)([A-Za-z0-9_-]{11})(?:\b|$)", re.MULTILINE)
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (
     stem          TEXT PRIMARY KEY,
@@ -378,8 +378,16 @@ def container_path(file: Path) -> str:
 
 
 def run_uploader(job, meta_json: Path, cfg) -> subprocess.CompletedProcess:
+    """Corre el uploader y re-emite su progreso como `progreso: N%`.
+
+    Ese es el mismo protocolo que ya usa upload.py, así que la barra de la TUI
+    sirve igual para la subida manual y para la programada. El binario escribe
+    `Progress: ... (42%) ...` en stdout cada segundo (con \\r cuando no es TTY);
+    aquí lo traducimos a stderr sin duplicar porcentajes repetidos.
+    """
+    # Sin -quiet: con -quiet el binario no emite progreso periódico.
     base = [
-        "-filename", "", "-metaJSON", "", "-secrets", "", "-cache", "", "-quiet", "-notify=false",
+        "-filename", "", "-metaJSON", "", "-secrets", "", "-cache", "", "-notify=false",
     ]
     if cfg["runner"] == "docker":
         cmd = [
@@ -398,7 +406,46 @@ def run_uploader(job, meta_json: Path, cfg) -> subprocess.CompletedProcess:
         base[base.index("-metaJSON") + 1] = str(meta_json)
         base[base.index("-secrets") + 1] = str(secrets_dir() / "client_secrets.json")
         base[base.index("-cache") + 1] = str(secrets_dir() / "youtubeuploader.token.json")
-    return subprocess.run(cmd + base, capture_output=True, text=True)
+    proc = subprocess.Popen(
+        cmd + base, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        text=True, bufsize=1,
+    )
+    collected: list[str] = []
+    last_pct = -1
+    buf = ""
+
+    def emit(line: str):
+        nonlocal last_pct
+        line = line.strip()
+        if not line:
+            return
+        m = re.search(r"Progress:.*?\((\d+(?:\.\d+)?)%\)", line)
+        if m:
+            pct = int(float(m.group(1)))
+            if pct != last_pct:
+                print(f"progreso: {pct}%", file=sys.stderr, flush=True)
+                last_pct = pct
+            return
+        collected.append(line)
+        log(line)
+
+    with proc.stdout:
+        while True:
+            chunk = proc.stdout.read(4096)
+            if not chunk:
+                break
+            buf += chunk
+            while True:
+                cuts = [i for i in (buf.find("\r"), buf.find("\n")) if i >= 0]
+                if not cuts:
+                    break
+                i = min(cuts)
+                emit(buf[:i])
+                buf = buf[i + 1:]
+        if buf.strip():
+            emit(buf)
+    code = proc.wait()
+    return subprocess.CompletedProcess(cmd + base, code, stdout="\n".join(collected), stderr="")
 
 
 def extract_video_id(text: str) -> str:
@@ -479,9 +526,6 @@ def cmd_tick(args, cfg):
         try:
             meta_json = build_meta_json(job, Path(job["meta"]), state)
             proc = run_uploader(job, meta_json, cfg)
-            for line in (proc.stderr or "").splitlines():
-                if line.strip():
-                    log(line.strip())
             vid = extract_video_id(proc.stdout) or extract_video_id(proc.stderr)
             if proc.returncode == 0 and vid:
                 con = connect()
@@ -491,9 +535,10 @@ def cmd_tick(args, cfg):
                 )
                 con.commit()
                 con.close()
+                print("progreso: 100%", file=sys.stderr, flush=True)
                 print(f"OK: {job['stem']} → https://www.youtube.com/watch?v={vid}")
             else:
-                err = (proc.stderr or proc.stdout or f"uploader salió con código {proc.returncode}").strip()
+                err = (proc.stdout or proc.stderr or f"uploader salió con código {proc.returncode}").strip()
                 con = connect()
                 con.execute(
                     "UPDATE jobs SET status='failed', error=?, updated_at=? WHERE stem=?",

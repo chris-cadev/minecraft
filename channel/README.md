@@ -50,6 +50,8 @@ Comandos:
 - `bash channel/scripts/install-uploader.sh` — instala `youtubeuploader v1.26.0` con SHA-256 verificado.
 - `cd channel && pdm run python scripts/test_queue.py` — pruebas locales, sin tocar YouTube.
 
+Durante la subida, la cola re-emite el progreso del binario como `progreso: N%` en stderr: la misma barra de la TUI sirve para la subida manual y para la programada.
+
 El `.meta.toml` manda en **qué** quieres publicar y **cuándo**; SQLite (`.state/queue.sqlite`, gitignored) solo recuerda **qué ya pasó** (estado, `video_id`, fecha de subida, errores). El token y las credenciales siguen siendo host-only en `.secrets/` y nunca se commitean.
 
 Antes del primer uso real: `mise run channel:auth` y luego `mise run channel:token:export`. El exportador reutiliza el **mismo** `client_secrets.json` y el **mismo** refresh token: solo traduce `token.json` (formato google-auth) a `youtubeuploader.token.json` (formato `oauth2.Token` de Go, con `access_token`). El binario acepta client `installed` o `web`; con el token cache ya armado no corre su propio login ni pide scopes extra. `mise run channel:queue doctor` verifica todo esto.
