@@ -36,9 +36,9 @@
 
 ## 6. Verificación final
 
-- [ ] 6.1 Correr un smoke end-to-end con un video privado de prueba: programar día/hora desde la TUI, `tick` manual y comprobar en YouTube Studio que el video queda con `publishAt` en la fecha local indicada
+- [x] 6.1 Correr un smoke end-to-end con un video privado de prueba: programar día/hora desde la TUI, `tick` manual y comprobar en YouTube Studio que el video queda con `publishAt` en la fecha local indicada
 - [x] 6.2 Verificar que `git status --porcelain` no lista videos, `.secrets/`, la SQLite ni el binario descargado, y que no hay puertos ni socket de Docker en la configuración del compose
-- [ ] 6.3 Verificar que `mise run channel:queue doctor`, `upload_queue.py list --json` y las pruebas de `test_queue.py` pasan en la máquina de desarrollo con `/mnt/Persist` montado
+- [x] 6.3 Verificar que `mise run channel:queue doctor`, `upload_queue.py list --json` y las pruebas de `test_queue.py` pasan en la máquina de desarrollo con `/mnt/Persist` montado
 
 ## Workflow follow-up
 
