@@ -333,6 +333,20 @@ def cmd_doctor(args, cfg):
             f"falta {token}: corre mise run channel:auth y luego mise run channel:token:export "
             "(usa el mismo client y el mismo refresh token)"
         )
+    elif cfg["runner"] == "docker":
+        # El archivo es 0600 del usuario host: verificar que el UID del compose
+        # realmente puede leerlo dentro del contenedor.
+        readable = subprocess.run(
+            ["docker", "compose", "-f", str(_resolve(cfg["compose"], REPO_DIR)),
+             "run", "--rm", "-T", "--entrypoint", "sh", cfg["service"],
+             "-c", "test -r /secrets/youtubeuploader.token.json"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        if readable.returncode != 0:
+            problems.append(
+                "el contenedor no puede leer /secrets/youtubeuploader.token.json: "
+                "revisa UID/GID en channel/docker-compose.yml"
+            )
 
     con = connect()
     for r in con.execute("SELECT stem, file, publish_at FROM jobs WHERE status='pending'"):

@@ -10,7 +10,9 @@ services:
       args:
         VERSION: "1.26.0"
     image: mc-channel-upload:1.26.0
-    user: "65532:65532"
+    # El token se guarda 0600 propiedad del usuario host; el contenedor debe
+    # correr con ese mismo UID/GID para poder leerlo (sigue siendo non-root).
+    user: "${UID:-1000}:${GID:-1000}"
     environment:
       HOME: /tmp
       TZ: America/Tijuana

@@ -50,7 +50,7 @@ Comandos:
 - `bash channel/scripts/install-uploader.sh` — instala `youtubeuploader v1.26.0` con SHA-256 verificado.
 - `cd channel && pdm run python scripts/test_queue.py` — pruebas locales, sin tocar YouTube.
 
-Durante la subida, la cola re-emite el progreso del binario como `progreso: N%` en stderr: la misma barra de la TUI sirve para la subida manual y para la programada.
+Durante la subida, la cola re-emite el progreso del binario como `progreso: N%` en stderr: la misma barra de la TUI sirve para la subida manual y para la programada. El compose corre con tu UID/GID (non-root) para poder leer el token `0600`.
 
 El `.meta.toml` manda en **qué** quieres publicar y **cuándo**; SQLite (`.state/queue.sqlite`, gitignored) solo recuerda **qué ya pasó** (estado, `video_id`, fecha de subida, errores). El token y las credenciales siguen siendo host-only en `.secrets/` y nunca se commitean.
 
