@@ -21,7 +21,7 @@ Kit operativo del canal. Tono: español, Tijuana casual (igual que la web).
 - `.secrets/` — `client_secrets.json` + `token.json` (flujo manual) y `youtubeuploader.token.json` (ruta programada). Host-only, gitignored, nunca se commitea ni se imprime.
 - `queue/config.toml` — configuración de la cola (`lead_hours`, zona por defecto y cómo corre el uploader: `docker` o `binary`). Se commitea; el estado NO vive aquí.
 - `.state/queue.sqlite` + `.state/queue.log` — estado y registro de la cola. Gitignored, se crean solos.
-- `scripts/queue.py` — backend de subidas programadas: `list --json`, `add --from-file`, `cancel`, `status`, `tick`, `doctor`. Lee `publish_at`/`timezone` del sidecar, resuelve el offset con `zoneinfo`, escribe SQLite y delega el MP4 a `youtubeuploader` con `publishAt` + `privacyStatus=private`.
+- `scripts/upload_queue.py` — backend de subidas programadas: `list --json`, `add --from-file`, `cancel`, `status`, `tick`, `doctor`. Lee `publish_at`/`timezone` del sidecar, resuelve el offset con `zoneinfo`, escribe SQLite y delega el MP4 a `youtubeuploader` con `publishAt` + `privacyStatus=private`.
 - `scripts/install-uploader.sh` — instala `porjo/youtubeuploader v1.26.0` en `.bin/` verificando SHA-256 contra el `checksums.txt` del release (nunca `latest`).
 - `scripts/test_queue.py` — pruebas stdlib con stubs: defaults del sidecar, DST, idempotencia, fecha vencida, cancel, `tick` y reconciliación. No contacta YouTube.
 - `Dockerfile` + `docker-compose.yml` — imagen de un solo uso con el binario fijado; sin puertos, sin socket de Docker, non-root. `videos/`, `.secrets/` y `.state/` se montan en runtime.

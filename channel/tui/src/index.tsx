@@ -10,7 +10,7 @@ const PY = (() => {
   return existsSync(venv) ? venv : 'python3';
 })();
 const SCRIPTS = new URL('../../scripts/', import.meta.url).pathname;
-const QUEUE_PY = SCRIPTS + 'queue.py';
+const QUEUE_PY = SCRIPTS + 'upload_queue.py';
 const LOG_FILE = new URL('../../.state/queue.log', import.meta.url).pathname;
 const RAW_DIR = new URL('../../videos/raw/', import.meta.url).pathname;
 

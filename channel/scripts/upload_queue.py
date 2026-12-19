@@ -5,12 +5,12 @@ TOML = intención legible por el humano. SQLite = estado de lo que ya pasó.
 El MP4 lo sube youtubeuploader (binario fijado) con publishAt en el -metaJSON.
 
 Uso:
-  queue.py list [--json]
-  queue.py add ARCHIVO.mp4 [--from-file META.toml] [--publish-at "YYYY-MM-DD HH:mm"] [--timezone America/Tijuana]
-  queue.py cancel STEM
-  queue.py status
-  queue.py tick
-  queue.py doctor
+  upload_queue.py list [--json]
+  upload_queue.py add ARCHIVO.mp4 [--from-file META.toml] [--publish-at "YYYY-MM-DD HH:mm"] [--timezone America/Tijuana]
+  upload_queue.py cancel STEM
+  upload_queue.py status
+  upload_queue.py tick
+  upload_queue.py doctor
 """
 import argparse
 import json

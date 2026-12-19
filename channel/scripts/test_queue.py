@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
-import queue as q  # noqa: E402
+import upload_queue as q  # noqa: E402
 
 
 class QueueTests(unittest.TestCase):

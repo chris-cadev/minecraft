@@ -262,7 +262,7 @@ run = "bash channel/scripts/pick.sh upload"
 # Cola de subidas programadas (TOML = intención, SQLite = estado, binario fijado)
 [tasks."channel:queue"]
 description = "Cola de videos programados: channel:queue list|add FILE --from-file META|cancel STEM|status|tick|doctor"
-run = "cd channel && pdm run python scripts/queue.py"
+run = "cd channel && pdm run python scripts/upload_queue.py"
 
 [tasks."channel:token:export"]
 description = "Traduce el token OAuth de yt.py al formato que lee youtubeuploader (mismo client, mismo refresh)"

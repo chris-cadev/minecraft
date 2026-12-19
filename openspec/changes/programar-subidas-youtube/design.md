@@ -38,7 +38,7 @@ Alternativa descartada: usar el TOML como base de datos — sin escritura atómi
 
 ### 3. Zona IANA resuelta en el backend
 
-`queue.py` convierte `YYYY-MM-DD HH:mm` + zona IANA a ISO 8601 con offset numérico usando `zoneinfo` de la stdlib. Se calcula el offset **de la fecha elegida**, por lo que `America/Tijuana` da `-08:00` en diciembre y `-07:00` en julio. YouTube recibe `2026-12-22T18:00:00-08:00`. La TUI solo muestra el resultado para confirmación; no calcula el offset para no duplicar la regla.
+`upload_queue.py` convierte `YYYY-MM-DD HH:mm` + zona IANA a ISO 8601 con offset numérico usando `zoneinfo` de la stdlib. Se calcula el offset **de la fecha elegida**, por lo que `America/Tijuana` da `-08:00` en diciembre y `-07:00` en julio. YouTube recibe `2026-12-22T18:00:00-08:00`. La TUI solo muestra el resultado para confirmación; no calcula el offset para no duplicar la regla.
 
 ### 4. Publicar antes de la fecha, con colchón
 
@@ -50,7 +50,7 @@ La acción `tick` es un comando que el operador corre cuando tiene oportunidad (
 
 ### 6. TUI como cliente delgado
 
-Un solo `queue.py` con `list --json`, `add --from-file`, `cancel`, `status`, `tick` y `doctor`, invocado con el mismo `runPy` que ya existe. `UploadForm` recibe `mode: 'upload' | 'queue'`: conserva template, capítulos, nvim, validación de límites y `Msg`, y solo cambia el paso de fecha, el texto de confirmación y el comando final. `components.tsx` amplía los badges; `toml.ts` amplía `TomlInfo` con los dos campos nuevos. Se mantiene la regla de un solo `Select` activo por pantalla y la doble confirmación al cancelar.
+Un solo `upload_queue.py` con `list --json`, `add --from-file`, `cancel`, `status`, `tick` y `doctor`, invocado con el mismo `runPy` que ya existe. `UploadForm` recibe `mode: 'upload' | 'queue'`: conserva template, capítulos, nvim, validación de límites y `Msg`, y solo cambia el paso de fecha, el texto de confirmación y el comando final. `components.tsx` amplía los badges; `toml.ts` amplía `TomlInfo` con los dos campos nuevos. Se mantiene la regla de un solo `Select` activo por pantalla y la doble confirmación al cancelar.
 
 ### 7. Seguridad
 
