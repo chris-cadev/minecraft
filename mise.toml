@@ -164,6 +164,10 @@ run = "bash server/scripts/sleep.sh"
 description = "Hot re-apply live survival state without restart (gamerule 20 + simpletp/graves/sort/cjm/whitelist reloads, verified; survival only)"
 run = "bash server/scripts/live-apply.sh"
 
+[tasks."archive:monthly"]
+description = "Archive survival world/ only to this machine (archive/worlds/YYYY-MM-world.zip); optional --month=YYYY-MM --force"
+run = "bash server/scripts/monthly-archive.sh"
+
 
 [tasks."rtp-range"]
 description = "Apply versioned RTP range (server/simpletp/rtp-range.yml) to survival SimpleTP + simpletp reload (no restart)"
