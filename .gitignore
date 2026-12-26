@@ -38,6 +38,9 @@ channel/.pdm-python
 # Programación de subidas: binario fijado y estado SQLite (host-only, se recrean)
 channel/.bin/
 channel/.state/
+# Monthly local world archives (host-only history, never commit)
+archive/worlds/
+
 # Affinity/Editor lock files (transient, never commit)
 *.af~lock~
 *~lock~
