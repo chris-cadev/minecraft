@@ -349,6 +349,26 @@ Notes:
 - `backuper backup local` from the console always forces; the hourly
   scheduler is what skips on no-change.
 
+### Monthly local archive (this machine, world history)
+
+Once a month the survival **world only** is archived on the dev machine —
+independent of Backuper's 24-zip rolling retention on labserv001 — so there
+is a permanent history of how the server evolved:
+
+- `archive/worlds/YYYY-MM-world.zip` contains `world/` only (no state files,
+  jars, configs or logs); restore by unzipping into the survival root.
+- `archive/worlds/YYYY-MM-world.json` records source Backuper zip + mtime,
+  archived_at, byte size and sha256; `archive/worlds/archive.log` is the
+  append-only run log. Directory is gitignored (host-only).
+- `server/scripts/monthly-archive.sh` triggers a fresh `backuper backup local`
+  on survival via tmux, downloads the newest zip, verifies `unzip -tq`, keeps
+  only `world/`, and writes the archive atomically. It fails loudly if the
+  server or Backuper is down (no silent skipped month).
+- Scheduled by user systemd `mc-world-archive.timer` (1st at 03:30 America/Tijuana,
+  `Persistent=true` so a missed month runs on next boot). Manual run:
+  `mise run archive:monthly` (add `--month=YYYY-MM --force` to redo a month).
+- ~150 MB/month; no rotation/pruning — archival is the point.
+
 ## Common failures
 
 | Symptom | Cause → fix |
