@@ -1,7 +1,6 @@
 # Configuración de la cola de subidas programadas (se commitea).
-# El estado de cada video vive en .state/queue.sqlite, nunca aquí.
+# La intención de programación vive en el .meta.toml de cada video, no aquí.
 [queue]
-lead_hours = 24
 default_timezone = "America/Tijuana"
 
 [uploader]
