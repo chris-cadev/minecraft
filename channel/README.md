@@ -35,23 +35,20 @@ timezone = "America/Tijuana"           # default; se resuelve a -08:00 / -07:00 
 
 Flujo:
 
-1. `mise run channel:pick` → *Programar / ver cola* → *Programar video* (o *Generar metadata* y edita el `.toml` en nvim).
-2. Elige el render, confirma la fecha y la hora. El sistema guarda la intención en el TOML y la registra en SQLite.
-3. Cuando tengas oportunidad: *Subir pendientes ahora* en la misma cola, o `mise run channel:queue tick`. YouTube publica solo en la fecha; tu PC no necesita estar encendida entonces.
+1. `mise run channel:pick` → *Programar video (fecha del .toml)* (o *Generar metadata* y edita el `.toml` en nvim).
+2. Elige el render y confirma la fecha, la hora y la privacidad `private`. El sistema sube el video de inmediato con `publishAt`; YouTube lo hace público solo en esa fecha, sin cola ni estado local.
+3. Para subir sin fecha, elige *Subir video de exports/ (inmediato)*: si el sidecar tiene `publish_at`, la TUI avisa antes de ignorarlo.
 
 Comandos:
 
-- `mise run channel:queue list --json` — estado de la cola.
-- `mise run channel:queue status` — resumen y lo que ya se puede subir.
-- `mise run channel:queue add <mp4> --from-file <meta.toml>` — programar desde terminal.
-- `mise run channel:queue cancel <stem>` — cancelar una programación pendiente.
-- `mise run channel:queue doctor` — revisa binario, credenciales, base y videos.
-- `mise run channel:scheduler:start|stop|logs` — construir la imagen / limpiar / ver registros.
+- `mise run channel:schedule <mp4> --from-file <meta.toml>` — subir con `publishAt` desde terminal.
+- `mise run channel:schedule:doctor` — revisa binario, credenciales y videos.
+- `docker compose -f channel/docker-compose.yml build` — construye la imagen del uploader de un solo uso.
 - `bash channel/scripts/install-uploader.sh` — instala `youtubeuploader v1.26.0` con SHA-256 verificado.
 - `cd channel && pdm run python scripts/test_queue.py` — pruebas locales, sin tocar YouTube.
 
-Durante la subida, la cola re-emite el progreso del binario como `progreso: N%` en stderr: la misma barra de la TUI sirve para la subida manual y para la programada. El compose corre con tu UID/GID (non-root) para poder leer el token `0600`.
+Durante la subida, el backend re-emite el progreso del binario como `progreso: N%` en stderr: la misma barra de la TUI sirve para la subida manual y para la programada. El compose corre con tu UID/GID (non-root) para poder leer el token `0600`.
 
-El `.meta.toml` manda en **qué** quieres publicar y **cuándo**; SQLite (`.state/queue.sqlite`, gitignored) solo recuerda **qué ya pasó** (estado, `video_id`, fecha de subida, errores). El token y las credenciales siguen siendo host-only en `.secrets/` y nunca se commitean.
+El `.meta.toml` manda en **qué** quieres publicar y **cuándo**; YouTube conserva el `publishAt` y es el único registro de lo publicado (junto con YouTube Studio / `manage.py list`). No hay base local ni guarda de duplicados: antes de reintentar una subida, revisa el canal. El token y las credenciales siguen siendo host-only en `.secrets/` y nunca se commitean.
 
-Antes del primer uso real: `mise run channel:auth` y luego `mise run channel:token:export`. El exportador reutiliza el **mismo** `client_secrets.json` y el **mismo** refresh token: solo traduce `token.json` (formato google-auth) a `youtubeuploader.token.json` (formato `oauth2.Token` de Go, con `access_token`). El binario acepta client `installed` o `web`; con el token cache ya armado no corre su propio login ni pide scopes extra. `mise run channel:queue doctor` verifica todo esto.
+Antes del primer uso real: `mise run channel:auth` y luego `mise run channel:token:export`. El exportador reutiliza el **mismo** `client_secrets.json` y el **mismo** refresh token: solo traduce `token.json` (formato google-auth) a `youtubeuploader.token.json` (formato `oauth2.Token` de Go, con `access_token`). El binario acepta client `installed` o `web`; con el token cache ya armado no corre su propio login ni pide scopes extra. `mise run channel:schedule:doctor` verifica todo esto.
