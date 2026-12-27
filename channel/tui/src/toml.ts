@@ -19,30 +19,29 @@ export type TomlInfo = {
 };
 
 export const DEFAULT_TIMEZONE = 'America/Tijuana';
+const QUEUE_PY = new URL('../../scripts/upload_queue.py', import.meta.url).pathname;
 
-/** Valida fecha local futura y zona IANA. Devuelve problemas en español claro. */
-export function validatePublish(publishAt: string, timezone: string): string[] {
+/** Valida fecha local futura y zona IANA con la misma resolución que upload_queue.py. */
+export async function validatePublish(run: RunFn, publishAt: string, timezone: string): Promise<string[]> {
   const value = (publishAt || '').trim();
   if (!value) return ['Falta la fecha de publicación: escribe YYYY-MM-DD HH:mm'];
   if (!/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}$/.test(value) && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$/.test(value))
     return ['Fecha inválida: usa YYYY-MM-DD HH:mm'];
-  const parsed = new Date(value.replace(' ', 'T') + (/(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? '' : 'Z'));
-  if (isNaN(parsed.getTime())) return ['Fecha inválida: revisa día y hora'];
-  if (parsed.getTime() <= Date.now()) return ['La fecha ya pasó: elige una futura'];
-  try {
-    new Intl.DateTimeFormat('en-US', {timeZone: timezone || DEFAULT_TIMEZONE});
-  } catch {
-    return [`Zona horaria inválida: ${timezone || DEFAULT_TIMEZONE}`];
-  }
+  const tz = (timezone || '').trim();
+  if (!tz) return ['Falta la zona horaria: define timezone en el .meta.toml'];
+  const r = await run([QUEUE_PY, 'check-date', value, '--timezone', tz]);
+  if (r.code !== 0)
+    return [(r.err || r.out || 'Fecha inválida: usa YYYY-MM-DD HH:mm').split('\n')[0].replace(/^channel:\s*/, '')];
   return [];
 }
 
 /** Offset numérico de la zona para la fecha elegida, p. ej. "-08:00". */
 export function zoneOffset(value: string, timezone: string): string {
   try {
-    const anchor = new Date((value || '').replace(' ', 'T') + 'Z');
+    const text = (value || '').replace(' ', 'T');
+    const anchor = new Date(/(?:Z|[+-]\d{2}:\d{2})$/.test(text) ? text : text + 'Z');
     const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: timezone || DEFAULT_TIMEZONE, timeZoneName: 'longOffset',
+      timeZone: timezone, timeZoneName: 'longOffset',
     }).formatToParts(isNaN(anchor.getTime()) ? new Date() : anchor);
     const raw = parts.find(p => p.type === 'timeZoneName')?.value ?? 'GMT';
     const m = raw.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
@@ -126,6 +125,6 @@ export async function validateToml(run: RunFn, prefillPy: string, toml: TomlInfo
   if (g) problems.push(g);
   const r = await run([prefillPy, toml.path, '--check']);
   if (r.code !== 0) problems.push((r.err || r.out || 'toml inválido').split('\n')[0]);
-  if (toml.publish_at) problems.push(...validatePublish(toml.publish_at, toml.timezone));
+  if (toml.publish_at) problems.push(...(await validatePublish(run, toml.publish_at, toml.timezone)));
   return problems;
 }
